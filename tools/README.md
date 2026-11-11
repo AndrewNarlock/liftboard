@@ -1,0 +1,10 @@
+# tools
+
+Scripts that support development but are not part of the app or the backend.
+
+| Folder | What it does |
+| --- | --- |
+| `api-client/` | Generates `mobile/src/api/schema.d.ts` from `docs/api/openapi.json`. Run it with `npm run generate:api` in `mobile/`. It has its own `package.json` because the generator needs TypeScript 5 while the app uses TypeScript 6 (see ADR 0003) |
+
+Coming in later phases: the OpenStreetMap gym import (Phase 2), the seed data generator and the k6
+load tests (Phases 2 and 3).

@@ -1,0 +1,13 @@
+{
+  "name": "liftboard-api-client-generator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Generates the mobile app's TypeScript API types from docs/api/openapi.json.",
+  "scripts": {
+    "generate": "openapi-typescript ../../docs/api/openapi.json --output ../../mobile/src/api/schema.d.ts --immutable --root-types --root-types-no-schema-prefix"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,14 @@
+# Smoke flow: the app starts and reaches the backend.
+# Run locally with:  maestro test .maestro/smoke.yaml   (needs an installed build and a running backend)
+# In CI it runs only when the E2E_ENABLED repository variable is set; see .github/workflows/README.md.
+appId: com.liftboard.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: "LiftBoard"
+- assertVisible: "Server status"
+- extendedWaitUntil:
+    visible: "Connected"
+    timeout: 20000
+- tapOn: "Check again"
+- assertVisible: "Connected"
