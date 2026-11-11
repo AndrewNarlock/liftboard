@@ -1,0 +1,15 @@
+# Local development. Activated by SPRING_PROFILES_ACTIVE=local (the default for ./gradlew bootRun
+# and for the local Docker Compose stack).
+#
+# The defaults below match infra/docker-compose.local.yml. That database listens on 127.0.0.1 only
+# and holds throwaway data, so its password is not a secret. Production has no defaults.
+
+spring:
+  datasource:
+    url: ${LIFTBOARD_DB_URL:jdbc:postgresql://localhost:5432/liftboard}
+    username: ${LIFTBOARD_DB_USER:liftboard}
+    password: ${LIFTBOARD_DB_PASSWORD:liftboard_local_only}
+
+springdoc:
+  api-docs:
+    enabled: true

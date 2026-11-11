@@ -1,0 +1,10 @@
+# Keep the build context small and keep local files out of the image.
+.gradle/
+build/
+out/
+.idea/
+*.iml
+.env
+.env.*
+*.log
+README.md

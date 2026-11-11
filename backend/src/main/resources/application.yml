@@ -1,0 +1,77 @@
+# Settings shared by every environment. Nothing secret lives here: connection details come from
+# environment variables (see .env.example at the repo root).
+
+spring:
+  application:
+    name: liftboard-api
+  autoconfigure:
+    exclude:
+      # Without this, Spring Security creates a default "user" account with a random password and
+      # prints it in the log. Real accounts arrive with the auth feature in Phase 1.
+      - org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  datasource:
+    url: ${LIFTBOARD_DB_URL}
+    username: ${LIFTBOARD_DB_USER}
+    password: ${LIFTBOARD_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      # Fail fast instead of queueing requests behind a dead database.
+      connection-timeout: 5000
+  jdbc:
+    template:
+      query-timeout: 10s
+  jpa:
+    # Never keep a database connection open while a response is being written.
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema. Hibernate only checks that entities match it.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+  jackson:
+    deserialization:
+      # Reject request bodies that contain fields we do not know (docs/PLAN.md section 7).
+      fail-on-unknown-properties: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: 8080
+  # Finish in-flight requests before stopping, so a deploy does not drop them.
+  shutdown: graceful
+  # Trust X-Forwarded-* from the reverse proxy (Caddy) so HTTPS is detected correctly.
+  forward-headers-strategy: native
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+    whitelabel:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+springdoc:
+  # Off unless a profile turns it on (local and test do). The committed copy is docs/api/openapi.json.
+  api-docs:
+    enabled: false
+  paths-to-match: /api/**
+  writer-with-order-by-keys: true
+
+liftboard:
+  cors:
+    # Exact origins of browser clients (the moderator web page). Empty: no browser origin allowed.
+    allowed-origins: ${LIFTBOARD_CORS_ALLOWED_ORIGINS:}
