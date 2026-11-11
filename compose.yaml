@@ -1,0 +1,4 @@
+# Lets "docker compose up --build" work from the repo root.
+# The real definitions live in infra/ (local development here; production in docker-compose.prod.yml).
+include:
+  - infra/docker-compose.local.yml
