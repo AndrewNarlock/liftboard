@@ -1,0 +1,18 @@
+# Store text with LF line endings everywhere, so files are identical on Windows, macOS and Linux
+# (shell scripts and Docker builds break on CRLF).
+* text=auto eol=lf
+
+# Windows batch files need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: never touch.
+*.jar binary
+*.png binary
+*.jpg binary
+*.ico binary
+
+# Generated files: collapse in pull request diffs.
+mobile/src/api/schema.d.ts linguist-generated=true
+mobile/package-lock.json linguist-generated=true
+tools/api-client/package-lock.json linguist-generated=true

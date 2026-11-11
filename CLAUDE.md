@@ -1,0 +1,49 @@
+# LiftBoard: instructions for Claude Code
+
+LiftBoard (working name) is a mobile app where lifters log lifts at real gyms and compete on per-gym leaderboards, like Strava segments for lifting. Each gym has a Verified board (lift has an approved video) and an Unverified board, a map of gyms, a feed, follows and friends, and an optional Premium subscription that unlocks verification.
+
+## Read this first
+
+The full build plan is in `docs/PLAN.md`. Read it before doing anything. Sections 12 to 15 were added later and win over sections 2 to 11 wherever they conflict (low-cost hosting, secure lift videos, follows and friends, subscription).
+
+## How to work
+
+- Build one phase at a time, in the order in section 10 of `docs/PLAN.md` (Phase 0 to Phase 8). Do only the phase the user names. Do not start the next phase.
+- Current phase: Phase 0 is built and awaiting review (next is Phase 1). See the end of `README.md` for how to start a phase.
+- Every feature ships with tests in the same commit. A feature without tests is not done.
+- Never disable a security check, lint rule or test to make something pass. Fix the cause.
+- No secrets in the repo, ever. Keep `.env.example` with placeholders only.
+- Conventional Commits, small pull requests, one concern each.
+- Record every significant technical decision as a short ADR in `docs/adr/` (copy `docs/adr/0000-template.md`).
+- Ask before adding a paid service or any dependency that is not in section 2 of the plan.
+- Public methods get Javadoc or TSDoc. Every folder with more than three files gets a short `README.md` saying what lives there.
+- At the end of each phase, run all tests, update the docs, and report what is done, what deviated from the plan, and any open risks.
+
+## Stack (details in the plan)
+
+- Mobile: React Native with Expo, TypeScript, Expo Router, TanStack Query, Zustand
+- Backend: Java 21, Spring Boot 4.1 (not 3, which lost free security support in June 2026; see `docs/adr/0001`), Spring Security, Spring Data JPA, Flyway, Gradle
+- Data: PostgreSQL 16 with PostGIS (Redis is optional and comes later), Cloudflare R2 for media
+- Hosting: one small server with Docker Compose behind Cloudflare's free plan, no AWS and no Terraform
+
+## Folder layout
+
+```
+backend/   Java Spring Boot API and worker, organized by feature
+mobile/    Expo app
+infra/     Docker Compose files and the deploy script
+tools/     API type generator, gym import script, seed data generator, load tests
+docs/      PLAN.md, architecture, security, api/openapi.json, adr/, runbooks/
+```
+
+## Security reminders
+
+The app stores birth dates, body measurements, location and videos. Treat all of it as sensitive. Never return another user's birth date, exact weight or height. Check ownership on every user-owned object. Decide who is a subscriber on the server only, from verified store data.
+
+## Commands
+
+- Backend fast tests (no database): `cd backend && ./gradlew test`
+- Backend everything (needs Docker, or `LIFTBOARD_TEST_DB_URL`; see `backend/README.md`): `./gradlew check`
+- Mobile: `cd mobile && npm run typecheck && npm run lint && npm run test:ci`
+- After an API change: `./gradlew integrationTest -PupdateOpenApi`, then `npm run generate:api` in `mobile/`
+- Add mobile packages with `npx expo install <name>` so versions match the Expo SDK
