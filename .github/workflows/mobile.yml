@@ -1,0 +1,165 @@
+name: Mobile
+
+# Checks the Expo app on every pull request and on main: types, lint, unit and component tests
+# with the coverage gate, the generated API types, and a production JavaScript bundle.
+#
+# Two jobs are switched off until the accounts they need exist (see .github/workflows/README.md):
+#   e2e          Maestro smoke test on an Android emulator   (repository variable E2E_ENABLED=true)
+#   eas-preview  Installable preview build through Expo EAS  (repository variable EAS_ENABLED=true)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, lint and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            mobile/package-lock.json
+            tools/api-client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit and component tests
+        run: npm run test:ci
+
+      - name: Expo project checks
+        run: npx --yes expo-doctor@latest
+
+      # The API types are generated from docs/api/openapi.json. If someone changes the contract
+      # without regenerating them, the app and the backend would silently drift apart.
+      - name: Generated API types are up to date
+        run: |
+          npm ci --prefix ../tools/api-client
+          npm run generate:api
+          git diff --exit-code -- src/api/schema.d.ts
+
+      - name: Production bundle builds
+        env:
+          EXPO_PUBLIC_API_URL: https://api.example.com
+        run: npx expo export --platform android --platform ios --output-dir "$RUNNER_TEMP/expo-export"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-coverage
+          path: mobile/coverage
+          retention-days: 14
+
+  e2e:
+    name: Maestro smoke test (Android)
+    # Off until a reachable HTTPS test backend exists. NOT YET EXERCISED: expect to adjust this job
+    # the first time it is switched on.
+    if: vars.E2E_ENABLED == 'true'
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      MAESTRO_VERSION: "2.12.0"
+      # Release builds refuse plain http, so this must be an https URL of a test backend.
+      EXPO_PUBLIC_API_URL: ${{ vars.E2E_API_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Android release APK
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android && ./gradlew assembleRelease --no-daemon
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Enable hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run smoke flow
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          working-directory: mobile
+          script: |
+            adb install android/app/build/outputs/apk/release/app-release.apk
+            maestro test .maestro/smoke.yaml
+
+  eas-preview:
+    name: EAS preview build
+    # Off until an Expo account and project exist ("npx eas-cli init" in mobile/, then add the
+    # EXPO_TOKEN secret). NOT YET EXERCISED.
+    if: vars.EAS_ENABLED == 'true' && github.event_name != 'pull_request'
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start preview build
+        run: eas build --profile preview --platform android --non-interactive --no-wait

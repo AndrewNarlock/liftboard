@@ -1,0 +1,100 @@
+name: Backend
+
+# Builds and tests the API on every pull request and on main:
+# unit, architecture and integration tests, the coverage gate, the API contract, and the image scan.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      # check = unit tests + integration tests (real PostGIS through Testcontainers)
+      #       + the API contract check + the 85% coverage gate on domain/ and service/.
+      - name: Test
+        run: ./gradlew check --no-daemon
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-reports
+          path: backend/build/reports
+          retention-days: 14
+
+  api-contract:
+    name: No breaking API change
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Old versions of the app keep calling the API after a release, so a pull request may add
+      # to the contract but may not break it. A deliberate break needs a new API version (/api/v2).
+      - name: Compare docs/api/openapi.json with the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if ! git cat-file -e "origin/${BASE_REF}:docs/api/openapi.json" 2>/dev/null; then
+            echo "The base branch has no API contract yet; nothing to compare."
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/contract"
+          git show "origin/${BASE_REF}:docs/api/openapi.json" > "$RUNNER_TEMP/contract/base.json"
+          cp docs/api/openapi.json "$RUNNER_TEMP/contract/head.json"
+          docker run --rm -v "$RUNNER_TEMP/contract:/contract:ro" tufin/oasdiff:v1.36.0 \
+            breaking /contract/base.json /contract/head.json --fail-on ERR
+
+  image:
+    name: Build and scan image
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend
+          load: true
+          tags: liftboard-api:ci
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+      - name: Scan image for known vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: liftboard-api:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
