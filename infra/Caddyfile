@@ -1,0 +1,32 @@
+# Caddy terminates HTTPS and forwards API traffic to the Spring Boot container.
+# Cloudflare sits in front of this server; set its SSL mode to "Full (strict)".
+
+{
+	email {$LIFTBOARD_ACME_EMAIL}
+}
+
+{$LIFTBOARD_DOMAIN} {
+	encode zstd gzip
+
+	# Operational endpoints are for Docker and the deploy script inside the server only.
+	@internal path /actuator /actuator/* /v3/api-docs /v3/api-docs/* /error
+	respond @internal 404
+
+	# Media goes straight to object storage through pre-signed URLs, so API bodies are small.
+	request_body {
+		max_size 1MB
+	}
+
+	reverse_proxy api:8080 {
+		health_uri /actuator/health/readiness
+		health_interval 10s
+		health_timeout 3s
+	}
+
+	header -Server
+
+	log {
+		output stdout
+		format json
+	}
+}

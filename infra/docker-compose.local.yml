@@ -1,0 +1,61 @@
+# Local development stack: PostgreSQL with PostGIS and the API.
+#
+# Start it from the repo root with:   docker compose up --build
+# (the root compose.yaml includes this file). Stop with Ctrl+C; add "-v" to "down" to wipe data.
+#
+# Everything here listens on 127.0.0.1 only and holds throwaway data. The default password is
+# for this local database alone and is not a secret; production has no defaults
+# (see docker-compose.prod.yml).
+
+name: liftboard
+
+services:
+  db:
+    # Keep this tag in step with TestDatabase.IMAGE in the backend tests and with the prod file.
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_DB: liftboard
+      POSTGRES_USER: liftboard
+      POSTGRES_PASSWORD: ${LIFTBOARD_DB_PASSWORD:-liftboard_local_only}
+    ports:
+      - "127.0.0.1:${LIFTBOARD_DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U liftboard -d liftboard"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  api:
+    build:
+      context: ../backend
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      LIFTBOARD_DB_URL: jdbc:postgresql://db:5432/liftboard
+      LIFTBOARD_DB_USER: liftboard
+      LIFTBOARD_DB_PASSWORD: ${LIFTBOARD_DB_PASSWORD:-liftboard_local_only}
+    ports:
+      # 127.0.0.1 is enough for the Android emulator and iOS simulator. To test on a real phone
+      # over Wi-Fi, set LIFTBOARD_API_BIND=0.0.0.0 in .env (this exposes the dev API to your LAN).
+      - "${LIFTBOARD_API_BIND:-127.0.0.1}:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Optional. Nothing uses Redis until the leaderboard load test says it is needed
+  # (docs/PLAN.md section 12). Start it with:  docker compose --profile redis up
+  redis:
+    image: redis:7-alpine
+    profiles: ["redis"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:
