@@ -1,0 +1,8 @@
+# Production. Activated by SPRING_PROFILES_ACTIVE=prod in infra/docker-compose.prod.yml.
+# Every connection setting must come from the server's environment file; there are no defaults.
+
+logging:
+  structured:
+    format:
+      # One JSON object per line, so logs can be searched by requestId.
+      console: ecs

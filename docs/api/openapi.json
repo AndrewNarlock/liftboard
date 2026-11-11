@@ -1,0 +1,131 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "description" : "Log lifts at real gyms and compete on per-gym leaderboards. Errors use RFC 9457 problem details (see the ApiError schema).",
+    "title" : "LiftBoard API",
+    "version" : "v1"
+  },
+  "servers" : [ {
+    "url" : "/",
+    "description" : "This server"
+  } ],
+  "tags" : [ {
+    "description" : "Service status",
+    "name" : "System"
+  } ],
+  "paths" : {
+    "/api/v1/health" : {
+      "get" : {
+        "description" : "Public. Returns 200 when the API can reach its database, 503 otherwise.",
+        "operationId" : "getHealth",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description" : "The service is up."
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The service is temporarily unavailable."
+          }
+        },
+        "summary" : "Check that the service is up",
+        "tags" : [ "System" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "ApiError" : {
+        "type" : "object",
+        "description" : "Error response in RFC 9457 problem-details form.",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "description" : "Machine-readable error code. Switch on this, not on the text.",
+            "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "PAYLOAD_TOO_LARGE", "UNSUPPORTED_MEDIA_TYPE", "RATE_LIMITED", "INTERNAL_ERROR", "SERVICE_UNAVAILABLE" ]
+          },
+          "detail" : {
+            "type" : "string",
+            "example" : "One or more fields are invalid."
+          },
+          "errors" : {
+            "type" : "array",
+            "description" : "Rejected fields. Present only when code is VALIDATION_FAILED.",
+            "items" : {
+              "$ref" : "#/components/schemas/FieldViolation"
+            }
+          },
+          "requestId" : {
+            "type" : "string",
+            "description" : "Quote this id when reporting a problem.",
+            "example" : "0b9d4c1e-6f1b-4a43-9d9e-2f3f1c7a5b10"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 400
+          },
+          "title" : {
+            "type" : "string",
+            "example" : "Validation failed"
+          },
+          "type" : {
+            "type" : "string",
+            "example" : "urn:liftboard:problem:validation-failed"
+          }
+        },
+        "required" : [ "code", "detail", "status", "title", "type" ]
+      },
+      "FieldViolation" : {
+        "type" : "object",
+        "description" : "One rejected field in a request.",
+        "properties" : {
+          "field" : {
+            "type" : "string",
+            "description" : "Field name; nested fields use dots.",
+            "example" : "username"
+          },
+          "message" : {
+            "type" : "string",
+            "description" : "Why the field was rejected.",
+            "example" : "must not be blank"
+          }
+        },
+        "required" : [ "field", "message" ]
+      },
+      "HealthResponse" : {
+        "type" : "object",
+        "description" : "Returned when the service is up and can reach its database.",
+        "properties" : {
+          "serverTime" : {
+            "type" : "string",
+            "format" : "date-time",
+            "example" : "2026-11-11T09:30:00Z"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "UP" ],
+            "example" : "UP"
+          },
+          "version" : {
+            "type" : "string",
+            "example" : "0.1.0"
+          }
+        },
+        "required" : [ "serverTime", "status", "version" ]
+      }
+    }
+  }
+}

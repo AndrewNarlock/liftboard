@@ -1,0 +1,64 @@
+# backend
+
+The LiftBoard API and background worker: Java 21, Spring Boot 4.1, PostgreSQL 16 with PostGIS.
+
+You need a JDK (17 or newer) to start Gradle. Gradle downloads Java 21 itself if you do not have
+it. On Windows use `gradlew.bat` instead of `./gradlew`.
+
+## Commands
+
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `./gradlew test` | Unit, web-layer and architecture tests | nothing |
+| `./gradlew integrationTest` | Whole application against a real PostGIS, over HTTP | Docker, or a database (below) |
+| `./gradlew check` | Both, plus the coverage gate. This is what CI runs | same |
+| `./gradlew bootRun --args='--spring.profiles.active=local'` | Run the API on port 8080 | a database on localhost:5432 |
+| `./gradlew integrationTest -PupdateOpenApi` | Refresh `docs/api/openapi.json` after an API change | same as integrationTest |
+
+The usual way to run everything is `docker compose up --build` from the repo root.
+
+### Integration tests without Docker
+
+Point them at any disposable PostgreSQL 16 with PostGIS and pg_trgm available:
+
+```bash
+export LIFTBOARD_TEST_DB_URL=jdbc:postgresql://localhost:5432/liftboard_test
+export LIFTBOARD_TEST_DB_USER=liftboard
+export LIFTBOARD_TEST_DB_PASSWORD=...
+./gradlew integrationTest
+```
+
+## Layout
+
+```
+src/main/java/com/liftboard/
+  common/        error format, request ids (shared by every feature)
+  config/        security, CORS, clock, OpenAPI, settings
+  system/        the health endpoint
+  auth/ users/ media/ gyms/ lifts/ leaderboard/ feed/ moderation/ notifications/
+                 empty until their phase; each will hold api/ service/ domain/ repository/
+src/main/resources/
+  application*.yml     settings per profile: local, prod, worker
+  db/migration/        Flyway SQL; never edit a merged file, add a new one
+src/test/java/com/liftboard/
+  ArchitectureTest     the package rules
+  integration/         tests that need the database
+  support/             shared test setup
+```
+
+## Rules that tests enforce
+
+- Controllers hold no logic and never return entities. Services never touch HTTP types; they throw
+  `ApiException` with an `ErrorCode`.
+- Every endpoint is closed unless `SecurityConfig` lists it as public.
+- Every error leaves in one format (`ApiError`), with no stack trace or SQL.
+- The running API must equal `docs/api/openapi.json`.
+- 85% line coverage on `domain/` and `service/` packages.
+
+## Endpoints today
+
+| Path | Who | Purpose |
+| --- | --- | --- |
+| `GET /api/v1/health` | public | The app checks that the service and its database work |
+| `GET /actuator/health`, `/liveness`, `/readiness` | Docker and the deploy script only | Container health; not forwarded by the proxy |
+| `GET /v3/api-docs` | local and test profiles only | The generated OpenAPI document |

@@ -1,0 +1,7 @@
+# Settings for integration tests (profile "test"). The database connection is supplied at runtime
+# by com.liftboard.integration.TestDatabase.
+
+springdoc:
+  api-docs:
+    # Lets OpenApiContractIT compare the live API description with docs/api/openapi.json.
+    enabled: true
