@@ -1,0 +1,15 @@
+# Architecture decision records
+
+One short file per significant technical decision: what was decided, why, and what it costs.
+To add one, copy `0000-template.md`, take the next number, and add it to this list.
+
+| ADR | Decision |
+| --- | --- |
+| [0001](0001-spring-boot-4-on-java-21.md) | Spring Boot 4.1 on Java 21, because Spring Boot 3 no longer gets free security patches |
+| [0002](0002-api-error-format.md) | One error format for the whole API (RFC 9457 problem details) |
+| [0003](0003-api-contract-and-typed-client.md) | Committed OpenAPI contract and a generated TypeScript client |
+| [0004](0004-single-server-deployment.md) | One image, one server, migrate on start, deploy by digest with rollback |
+| [0005](0005-test-tiers.md) | Two backend test tiers, split by whether they need a database |
+
+Decisions the plan asks for later: in-house auth versus a managed provider (before Phase 1),
+feed fan-out on read versus on write (Phase 4), billing integration (before Phase 8).
