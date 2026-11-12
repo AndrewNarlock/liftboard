@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Build stage: compiles the application and splits the jar into cacheable layers ----
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:24-jdk AS build
 WORKDIR /workspace
 
 # Copy the build definition first, so dependencies are only downloaded again when it changes.
@@ -17,7 +17,7 @@ RUN --mount=type=cache,target=/root/.gradle \
  && java -Djarmode=tools -jar build/libs/liftboard-api.jar extract --layers --destination extracted
 
 # ---- Runtime stage: a small image with only a Java runtime and the application ----
-FROM eclipse-temurin:21-jre-alpine AS runtime
+FROM eclipse-temurin:25-jre-alpine AS runtime
 
 # Run as an unprivileged user with a fixed id, never as root.
 RUN addgroup -S -g 10001 liftboard && adduser -S -u 10001 -G liftboard -H liftboard
