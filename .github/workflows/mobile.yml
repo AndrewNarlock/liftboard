@@ -112,10 +112,17 @@ jobs:
           npx expo prebuild --platform android --no-install
           cd android && ./gradlew assembleRelease --no-daemon
 
+      # A pinned release, checked against its published SHA-256, instead of piping an install
+      # script from the network into a shell. To upgrade, change both values together.
       - name: Install Maestro
+        env:
+          MAESTRO_SHA256: a6044a84542f522f434c5dc3d609e60c7446d423f3ed1b2ae513f5c48663ec5e
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          echo "${MAESTRO_SHA256}  $RUNNER_TEMP/maestro.zip" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$HOME/.maestro-cli"
+          echo "$HOME/.maestro-cli/maestro/bin" >> "$GITHUB_PATH"
 
       - name: Enable hardware acceleration for the emulator
         run: |
