@@ -33,6 +33,10 @@ development build instead.
 
 Add packages with `npx expo install <name>`, not `npm install`, so versions match the Expo SDK.
 
+Jest's per-test timeout is 20 seconds instead of the default 5 (`testTimeout` in `package.json`).
+On a cold cache, as in CI, the first test in a file also pays for compiling React Native, which
+alone can take longer than 5 seconds. Once warm, each test runs in well under a second.
+
 ## Layout
 
 ```
