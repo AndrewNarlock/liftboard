@@ -47,7 +47,7 @@ services:
   # Optional. Nothing uses Redis until the leaderboard load test says it is needed
   # (docs/PLAN.md section 12). Start it with:  docker compose --profile redis up
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     profiles: ["redis"]
     ports:
       - "127.0.0.1:6379:6379"
