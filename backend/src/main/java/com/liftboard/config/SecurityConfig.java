@@ -7,11 +7,13 @@ import com.liftboard.common.web.RequestId;
 import jakarta.servlet.DispatcherType;
 import java.time.Duration;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -29,8 +31,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 /**
  * The HTTP security rules for the whole API.
  *
- * <p>The rule is deny by default: a path is closed unless it is listed here as public. Phase 1 adds
- * token authentication; until then only the public paths below can be called at all.
+ * <p>The rule is deny by default: a path is closed unless it is listed here as public. Everything
+ * else needs a valid access token in the {@code Authorization: Bearer} header.
  */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
@@ -46,7 +48,33 @@ public class SecurityConfig {
         // The API description. Only served when springdoc is switched on (local and test).
         "/v3/api-docs",
         "/v3/api-docs/**",
+        // The signup form checks whether a username is free. Usernames are public anyway.
+        "/api/v1/auth/username-availability",
     };
+
+    /**
+     * Sign-in endpoints anyone may call with POST. Each one is rate limited, and none of them reveal
+     * whether an email address has an account. A refresh or logout call is authorized by the
+     * refresh token in its body, not by an access token.
+     */
+    static final String[] PUBLIC_POST_PATHS = {
+        "/api/v1/auth/signup",
+        "/api/v1/auth/signup/verify",
+        "/api/v1/auth/signup/resend",
+        "/api/v1/auth/login",
+        "/api/v1/auth/social",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/logout",
+        "/api/v1/auth/password-reset",
+        "/api/v1/auth/password-reset/confirm",
+    };
+
+    /**
+     * Local-disk media (development only). Each request carries an HMAC signature that the
+     * controller checks, so the signature is the credential. Never open in production, which uses
+     * pre-signed R2 URLs instead.
+     */
+    static final String LOCAL_MEDIA_PATH = "/api/v1/media/local/**";
 
     /**
      * Builds the security filter chain.
@@ -59,7 +87,10 @@ public class SecurityConfig {
      */
     @Bean
     public SecurityFilterChain apiSecurity(HttpSecurity http, CorsConfigurationSource corsConfigurationSource,
-            ApiErrorWriter errors) throws Exception {
+            ApiErrorWriter errors, @Value("${liftboard.media.storage:local}") String mediaStorage) throws Exception {
+        boolean localMedia = "local".equalsIgnoreCase(mediaStorage);
+        AuthenticationEntryPoint unauthenticated = authenticationEntryPoint(errors);
+        AccessDeniedHandler denied = accessDeniedHandler(errors);
         http
                 // CSRF attacks rely on the browser attaching a cookie automatically. This API has no
                 // cookies or sessions: every call must carry a bearer token in a header, which a
@@ -87,14 +118,26 @@ public class SecurityConfig {
                         .crossOriginResourcePolicy(corp -> corp.policy(CrossOriginResourcePolicy.SAME_ORIGIN))
                         .crossOriginOpenerPolicy(coop -> coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN))
                         .crossOriginEmbedderPolicy(coep -> coep.policy(CrossOriginEmbedderPolicy.REQUIRE_CORP)))
-                .authorizeHttpRequests(authorize -> authorize
-                        // Lets the container show our error page for a request that already failed.
-                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS).permitAll()
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(authorize -> {
+                    // Lets the container show our error page for a request that already failed.
+                    authorize.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                            .requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS).permitAll()
+                            .requestMatchers(HttpMethod.POST, PUBLIC_POST_PATHS).permitAll();
+                    if (localMedia) {
+                        authorize.requestMatchers(HttpMethod.GET, LOCAL_MEDIA_PATH).permitAll()
+                                .requestMatchers(HttpMethod.PUT, LOCAL_MEDIA_PATH).permitAll();
+                    }
+                    authorize.anyRequest().authenticated();
+                })
+                // Every other call needs a valid access token (a JWT we signed), checked by the
+                // JwtDecoder bean from the auth feature.
+                .oauth2ResourceServer(resourceServer -> resourceServer
+                        .jwt(Customizer.withDefaults())
+                        .authenticationEntryPoint(unauthenticated)
+                        .accessDeniedHandler(denied))
                 .exceptionHandling(handling -> handling
-                        .authenticationEntryPoint(authenticationEntryPoint(errors))
-                        .accessDeniedHandler(accessDeniedHandler(errors)));
+                        .authenticationEntryPoint(unauthenticated)
+                        .accessDeniedHandler(denied));
         return http.build();
     }
 

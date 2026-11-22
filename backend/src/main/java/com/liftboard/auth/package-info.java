@@ -1,5 +1,6 @@
 /**
- * Sign-up, login, tokens and social login. Built in Phase 1.
+ * Sign-up, login, sessions, password reset and Apple and Google sign-in (Phase 1).
+ * Design: docs/adr/0006; controls: docs/security.md.
  *
  * <p>Layout inside a feature package: {@code api} (controllers and DTOs), {@code domain}
  * (entities and rules), {@code service} (use cases) and {@code repository} (database access).

@@ -11,5 +11,13 @@ with `./gradlew test`. See `docs/adr/0005-test-tiers.md`.
 | `ApplicationIT` | The app starts, migrates, answers; nothing is reachable without a token |
 | `OpenApiContractIT` | The running API equals `docs/api/openapi.json` |
 | `WorkerModeIT` | The `worker` profile starts with no web server and no migrations |
+| `TestBeans` | The only test doubles: an email recorder and Apple/Google tokens signed with a test key |
+| `AuthFlowIT` | Signup, login, refresh, logout and password reset, including enumeration, brute-force and token-theft cases |
+| `SocialSignInIT` | Sign in with Apple and Google: profile step, nonce, audience and issuer checks, no account linking |
+| `AccessTokenIT` | Only unexpired tokens we signed, for our audience, open protected endpoints |
+| `UserAccountIT` | Profiles, privacy, avatars (end to end), export, deletion, purge; user B cannot touch user A's data |
+
+Tests share one application context. Keep data unique (`newEmail()`, `newUsername()`, and a random client IP
+per test instance) instead of cleaning tables; the audit log cannot be cleaned anyway.
 
 There are no database mocks here, by rule.

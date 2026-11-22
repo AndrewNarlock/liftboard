@@ -6,3 +6,27 @@ logging:
     format:
       # One JSON object per line, so logs can be searched by requestId.
       console: ecs
+
+liftboard:
+  secrets:
+    # The API refuses to start without real keys, and refuses the development-only modes
+    # (logged emails, local media storage).
+    required: true
+  email:
+    mode: smtp
+  media:
+    storage: r2
+
+spring:
+  mail:
+    host: ${LIFTBOARD_SMTP_HOST}
+    port: ${LIFTBOARD_SMTP_PORT:587}
+    username: ${LIFTBOARD_SMTP_USERNAME}
+    password: ${LIFTBOARD_SMTP_PASSWORD}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
