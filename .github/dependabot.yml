@@ -1,11 +1,20 @@
-# Weekly update pull requests for every kind of dependency in the repo (docs/PLAN.md section 7).
+# Monthly update pull requests for every kind of dependency in the repo (docs/PLAN.md section 7).
 # Each pull request runs the full CI, so an update that breaks something does not merge.
+#
+# Only minor and patch versions are proposed. Major upgrades (a new Java, PostgreSQL, ESLint or
+# TypeScript generation, for example) change behaviour and often conflict with decisions in
+# docs/adr/, so they are done by hand, deliberately, in their own pull request. Known
+# vulnerabilities still show up as Dependabot alerts in the Security tab, and the Trivy, npm audit
+# and Dependency-Check jobs in security.yml fail on them.
 version: 2
 updates:
   - package-ecosystem: gradle
     directory: /backend
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       backend:
         patterns: ["*"]
@@ -14,10 +23,12 @@ updates:
   - package-ecosystem: npm
     directory: /mobile
     schedule:
-      interval: weekly
+      interval: monthly
     # Expo pins the versions of React, React Native and its own packages for each SDK release.
     # Those move together with "npx expo install --fix", not one by one.
     ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "expo"
       - dependency-name: "expo-*"
       - dependency-name: "jest-expo"
@@ -38,22 +49,38 @@ updates:
   - package-ecosystem: npm
     directory: /tools/api-client
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      api-client:
+        patterns: ["*"]
+        update-types: [minor, patch]
 
   - package-ecosystem: docker
     directory: /backend
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
     directory: /infra
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       actions:
         patterns: ["*"]
