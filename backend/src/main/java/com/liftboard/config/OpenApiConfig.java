@@ -1,11 +1,14 @@
 package com.liftboard.config;
 
+import com.liftboard.common.web.AuthenticatedUser;
+import com.liftboard.common.web.ClientInfo;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.servers.Server;
 import java.util.List;
+import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -23,6 +26,12 @@ public class OpenApiConfig {
 
     /** Name of the security scheme that endpoints needing an access token refer to. */
     public static final String BEARER = "bearer";
+
+    static {
+        // These controller parameters come from the access token and the connection, not from the
+        // request, so they must not appear in the contract as parameters the app has to send.
+        SpringDocUtils.getConfig().addRequestWrapperToIgnore(AuthenticatedUser.class, ClientInfo.class);
+    }
 
     /**
      * Returns the fixed top-level part of the OpenAPI document.
