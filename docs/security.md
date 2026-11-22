@@ -1,0 +1,131 @@
+# Security and privacy
+
+What LiftBoard protects, who might attack it, and how each risk is handled. Targets: OWASP API
+Security Top 10, OWASP ASVS Level 2 for the backend, OWASP MASVS Level 1 for the app
+(docs/PLAN.md section 7). Keep this file current: a change that adds an asset, an entry point or a
+control updates it in the same pull request.
+
+Status legend: **done** (built and tested), **planned** (phase named), **accepted** (a known risk we
+live with for now, with the reason).
+
+## 1. Assets
+
+| Asset | Where it lives | Why it matters |
+| --- | --- | --- |
+| Account credentials | `auth_identities.password_hash` (Argon2id), Apple and Google subjects | Account takeover |
+| Sessions | Refresh tokens (hash only) in `refresh_tokens`; access tokens on the phone | Impersonation |
+| Email addresses | `users.email` | Personal data; enables phishing and account recovery attacks |
+| Birth date, height, body weight | `users`, `body_weight_log` | Sensitive personal data; never shown to other users |
+| Location | Lift check-ins (Phase 3), gym searches | Reveals where a person trains and when |
+| Photos and videos | R2 buckets `quarantine` and `media` | Personal images; abuse material risk |
+| Signing keys and secrets | Server `.env` (root only), GitHub Actions secrets | Forge tokens, read storage, send mail |
+| Leaderboard integrity | `lifts`, `gym_records` (Phase 3) | The product's value; cheating |
+
+## 2. Who might attack, and how
+
+| Actor | Goal | Main entry points |
+| --- | --- | --- |
+| Credential stuffer | Take over accounts with leaked passwords | `POST /auth/login` |
+| Account enumerator | Learn who uses the app, for phishing or stalking | Signup, login, password reset |
+| Curious or hostile user | Read or change another user's data by changing an id | Every endpoint with an id |
+| Stalker | Find where someone trains, their age or weight | Profiles, leaderboards, feed |
+| Token thief | Reuse a stolen refresh token | `POST /auth/refresh` |
+| Malicious uploader | Hide GPS data, exploit an image parser, store illegal content | Media uploads |
+| Cheater | Fake lifts to top a board | Lift logging (Phase 3), videos (Phase 7) |
+| Server intruder | Read the database or secrets | SSH, Docker, dependencies |
+
+## 3. Controls
+
+### Authentication and sessions (Phase 1)
+
+| Control | Status |
+| --- | --- |
+| Passwords hashed with Argon2id (19 MiB memory, 2 iterations, 1 lane, 16-byte salt: the OWASP minimum) | done |
+| Passwords 10 to 128 characters, rejected if on the bundled common-passwords list or equal to the email or username; no composition rules (NIST SP 800-63B) | done |
+| Access tokens: signed JWT (HS256, 256-bit key from the server environment), 15 minutes, checked for issuer, audience and expiry | done |
+| Refresh tokens: 256 random bits, stored only as a SHA-256 hash, 30 days, rotated on every use | done |
+| Refresh token families: reusing a rotated token revokes the whole family and writes `REFRESH_TOKEN_REUSE` to the audit log | done |
+| Password reset and logout-everywhere revoke every session of the account | done |
+| Email ownership proven before an account exists: signup creates a pending request, and the account is created only after the 6-digit emailed code is entered | done |
+| Codes (signup and password reset): 6 digits, 15 minutes, single use, 5 wrong attempts and the code is dead, stored as an HMAC with a server-side key so a database leak does not reveal them | done |
+| No account enumeration: signup and password reset always answer `202`; login failures always answer the same `401`; login for an unknown email still runs a hash check so timing matches; per-email back-off applies whether or not the account exists | done |
+| Rate limits per IP and per email on signup, login, code entry, password reset and refresh, with exponential back-off after repeated login failures | done |
+| Sign in with Apple and Google: ID token signature checked against the provider's published keys, plus issuer, audience, expiry, and (Apple) the nonce; Google email must be verified | done |
+| No automatic linking of a social login to an existing password account with the same email (prevents takeover through a provider account) | done |
+| On the phone: tokens only in the iOS Keychain or Android Keystore through `expo-secure-store`, never in AsyncStorage or logs | done |
+| Second factor for moderators and admins | planned, Phase 5 |
+| Access tokens of a deleted or banned account stay valid until they expire (at most 15 minutes) | accepted until Phase 5 adds immediate revocation for bans |
+| Per-IP limits need the real client IP. Behind Cloudflare, Caddy must trust Cloudflare's ranges and pass the client address on | planned, Phase 6 (production setup) |
+
+### Authorization
+
+| Control | Status |
+| --- | --- |
+| Deny by default: every path is closed unless `SecurityConfig` lists it as public | done |
+| The caller's identity comes only from the verified access token, never from an id in the request | done |
+| `/users/me/...` endpoints act only on the caller; there is no endpoint that edits another user | done |
+| Every owned-object endpoint has a test that signs in as user B and tries user A's object (expects 404, so existence is not revealed) | done for Phase 1 objects (media uploads); repeated for every later feature |
+| Followers-only profiles show only the username, display name and avatar to others | done |
+| Moderator and admin roles | planned, Phase 5 |
+
+### Input and output
+
+| Control | Status |
+| --- | --- |
+| Bean Validation on every request body, with explicit maximum lengths; unknown JSON fields rejected | done |
+| Parameterized queries only (Spring Data JPA, `JdbcTemplate` with bind parameters) | done |
+| DTOs only in responses; ArchUnit fails the build if a controller touches an entity | done |
+| One error format (RFC 9457), never a stack trace, SQL or class name | done |
+| Text fields: control characters stripped and length-checked on input; the app renders text as plain text, never HTML | done |
+| Security headers on every response: HSTS, CSP `default-src 'none'`, frame denial, no referrer, cross-origin isolation (CORP, COOP, COEP) | done |
+
+### Uploads and media
+
+| Control | Status |
+| --- | --- |
+| Uploads go straight to storage through a pre-signed URL that expires in 5 minutes, names one object key, and signs the content type and exact length | done |
+| An upload is tied to the user who requested it; finishing someone else's upload returns 404 | done |
+| Avatars are re-encoded on the server: size checked, real image type checked from the file's bytes, dimensions checked before decoding (no decompression bombs), cropped square, resized to 512 px and written as a new JPEG with no metadata (removes GPS and camera data) | done |
+| Uploads land in a private `quarantine` area and only the re-encoded file reaches `media` | done |
+| Files served only through short-lived signed URLs; buckets are private | done |
+| Local development stores files on disk behind HMAC-signed URLs; that controller exists only when `liftboard.media.storage=local`, which production refuses | done |
+| Videos: sandboxed transcoding, scanning and human review | planned, Phase 7 |
+
+### Data protection and privacy
+
+| Control | Status |
+| --- | --- |
+| Birth date, height and body weight are returned only to their owner | done |
+| Account deletion in the app: personal fields are wiped, sign-in methods, sessions, weight history and the avatar are deleted immediately, and the remaining row is purged after 30 days by the worker | done |
+| Data export in the app: one JSON document with everything stored about the account | done |
+| Logs carry user ids, never emails, tokens, codes or body data. In local development only, emailed codes are written to the log so you can sign up without a mail server; production refuses that mode | done |
+| IP addresses in the audit log are stored as an HMAC, not in the clear | done |
+| The audit log is append-only: a database trigger rejects updates and deletes | done |
+| TLS 1.2+ (Cloudflare and Caddy), HSTS | done in config; verified at deployment |
+| Database and bucket encryption at rest | planned, Phase 6 (provider settings) |
+| Privacy policy and terms | planned, Phase 6 |
+
+### Infrastructure and supply chain
+
+See docs/PLAN.md section 12 for server hardening. In the repository today:
+
+| Control | Status |
+| --- | --- |
+| No secrets in the repo; `.env.example` holds placeholders; gitleaks scans every push | done |
+| Signing keys are required in production and the API refuses to start without them; development generates throwaway keys at startup | done |
+| Semgrep, Trivy, npm audit on every push; OWASP Dependency-Check and ZAP weekly (nightly from Phase 6) | done |
+| Health checks on an internal port that is never published | done |
+| Actions pinned to commit hashes; Dependabot monthly for minor and patch updates | done |
+
+## 4. Known gaps and open risks
+
+- **No independent penetration test yet.** Required before public launch (docs/PLAN.md section 11).
+- **Rate-limit state lives in memory.** It resets when the API restarts and would not be shared
+  between two API instances. Fine for one server; move it to PostgreSQL or Redis before scaling out.
+- **Refresh-token races.** If the app sends the same refresh token twice (for example after a lost
+  response), the second use counts as reuse and signs the device out. The app sends refreshes one
+  at a time to avoid this. Safer than a grace window, at the cost of a rare forced sign-in.
+- **Account deletion does not ask for the password again.** A stolen, unlocked phone could delete
+  the account. The app asks for confirmation. Revisit if abuse appears.
+- **Email change is not built yet.** Users who need it contact support until a later phase adds a
+  verified change flow.

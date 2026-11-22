@@ -10,6 +10,7 @@ To add one, copy `0000-template.md`, take the next number, and add it to this li
 | [0003](0003-api-contract-and-typed-client.md) | Committed OpenAPI contract and a generated TypeScript client |
 | [0004](0004-single-server-deployment.md) | One image, one server, migrate on start, deploy by digest with rollback |
 | [0005](0005-test-tiers.md) | Two backend test tiers, split by whether they need a database |
+| [0006](0006-in-house-authentication.md) | In-house authentication: short JWTs, rotating refresh tokens, emailed codes |
+| [0007](0007-media-storage-and-avatars.md) | Media behind one storage interface (R2 or local disk); avatars re-encoded on the server |
 
-Decisions the plan asks for later: in-house auth versus a managed provider (before Phase 1),
-feed fan-out on read versus on write (Phase 4), billing integration (before Phase 8).
+Decisions the plan asks for later: feed fan-out on read versus on write (Phase 4), billing integration (before Phase 8).
