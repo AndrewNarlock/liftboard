@@ -33,7 +33,12 @@ On the server:
 
 - Docker Engine with the Compose plugin.
 - `/opt/liftboard/` owned by the deploy user.
-- `/opt/liftboard/.env` with the values marked REQUIRED in `.env.example`, `chmod 600`.
+- `/opt/liftboard/.env` with the values marked REQUIRED in `.env.example`, `chmod 600`. Since
+  Phase 1 that includes the two secret keys (`openssl rand -base64 32` each), an SMTP account from
+  an email provider's free tier, and an R2 API token limited to the two buckets. The API refuses
+  to start if any is missing, so the deploy's health check fails and it rolls back.
+- Two private R2 buckets (`liftboard-quarantine`, `liftboard-media`). Add a lifecycle rule that
+  deletes objects in the quarantine bucket after 1 day, as a backstop to the clean-up job.
 - `docker login ghcr.io` with a token that can only read packages (the repository is private).
 - DNS for the API host name pointing at the server through Cloudflare, SSL mode "Full (strict)".
 

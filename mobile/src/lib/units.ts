@@ -1,0 +1,43 @@
+/** Weight units. The API always uses kilograms; the app converts for display and input. */
+export type WeightUnit = 'KG' | 'LB';
+
+/** Exact international pound. */
+export const KG_PER_LB = 0.45359237;
+
+/** Converts kilograms to pounds. */
+export function kgToLb(kg: number): number {
+  return kg / KG_PER_LB;
+}
+
+/** Converts pounds to kilograms, rounded to 2 decimals as the API stores them. */
+export function lbToKg(lb: number): number {
+  return Math.round(lb * KG_PER_LB * 100) / 100;
+}
+
+/**
+ * Shows a weight in the user's unit, with one decimal place when needed.
+ *
+ * @param kg the weight in kilograms
+ * @param unit the unit to show
+ * @returns for example `82.5 kg` or `181.9 lb`
+ */
+export function formatWeight(kg: number, unit: WeightUnit): string {
+  const value = unit === 'KG' ? kg : kgToLb(kg);
+  const rounded = Math.round(value * 10) / 10;
+  return `${Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1)} ${unit === 'KG' ? 'kg' : 'lb'}`;
+}
+
+/**
+ * Reads a weight the user typed, in their unit, as kilograms.
+ *
+ * @param text the typed value; a comma works as the decimal separator
+ * @param unit the unit it was typed in
+ * @returns kilograms, or `null` if it is not a positive number
+ */
+export function parseWeight(text: string, unit: WeightUnit): number | null {
+  const value = Number(text.trim().replace(',', '.'));
+  if (!Number.isFinite(value) || value <= 0) {
+    return null;
+  }
+  return unit === 'KG' ? Math.round(value * 100) / 100 : lbToKg(value);
+}

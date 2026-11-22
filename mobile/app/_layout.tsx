@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { installAuthHooks } from '@/features/auth/sessionManager';
+import { useSessionStore } from '@/features/auth/sessionStore';
 import { createQueryClient } from '@/lib/queryClient';
 import { useTheme } from '@/theme';
 
@@ -12,6 +14,23 @@ import { useTheme } from '@/theme';
 export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
   const { colors } = useTheme();
+
+  // Connect the API client to the session and load the saved session from the keychain.
+  useEffect(() => {
+    installAuthHooks();
+    void useSessionStore.getState().hydrate();
+  }, []);
+
+  // When the session ends (sign-out, expiry, deletion), drop cached data from the previous user.
+  useEffect(
+    () =>
+      useSessionStore.subscribe((state, previous) => {
+        if (previous.status === 'signedIn' && state.status === 'signedOut') {
+          queryClient.clear();
+        }
+      }),
+    [queryClient],
+  );
 
   // Tell the query cache when the app returns to the foreground, so stale data is refreshed.
   useEffect(() => {

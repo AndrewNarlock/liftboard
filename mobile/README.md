@@ -21,6 +21,22 @@ Then open it one of these ways:
 From Phase 2 the map needs native code that Expo Go does not include, so the app will need a
 development build instead.
 
+## Trying sign-up in development
+
+1. Start the backend as above. With no mail server configured it writes every email to its log.
+2. In the app, tap **Create an account** and fill in the form.
+3. Find the line `DEVELOPMENT EMAIL (not sent)` in the backend's log. The 6-digit code is in it.
+   Type it into the app and you are signed in.
+
+Password reset works the same way. Profile pictures are stored on this computer, in
+`~/.liftboard/media`.
+
+**Sign in with Apple** works in Expo Go on an iPhone, but Expo Go signs in as Expo's own app, so the
+backend must accept that audience: start it with
+`LIFTBOARD_APPLE_AUDIENCES=com.liftboard.app,host.exp.Exponent`. In a real build only
+`com.liftboard.app` is needed. **Google sign-in** is not in the app yet: it needs Google OAuth
+client ids and a development build (it cannot run in Expo Go). The server already supports it.
+
 ## Commands
 
 | Command | What it does |

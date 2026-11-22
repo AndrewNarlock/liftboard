@@ -1,14 +1,23 @@
-# Smoke flow: the app starts and reaches the backend.
+# Smoke flow: the app starts signed out and reaches the backend.
 # Run locally with:  maestro test .maestro/smoke.yaml   (needs an installed build and a running backend)
 # In CI it runs only when the E2E_ENABLED repository variable is set; see .github/workflows/README.md.
+#
+# A login with an unknown email proves the whole chain (app, network, API, database) without needing
+# an account or an email inbox: only the server can answer "The email or password is incorrect."
 appId: com.liftboard.app
 ---
 - launchApp:
     clearState: true
 - assertVisible: "LiftBoard"
-- assertVisible: "Server status"
+- assertVisible: "Create an account"
+- tapOn: "Log in"
+- tapOn: "Email"
+- inputText: "maestro-smoke@example.com"
+- tapOn: "Password"
+- inputText: "not-a-real-password"
+- tapOn:
+    text: "Log in"
+    index: 1
 - extendedWaitUntil:
-    visible: "Connected"
+    visible: "The email or password is incorrect."
     timeout: 20000
-- tapOn: "Check again"
-- assertVisible: "Connected"

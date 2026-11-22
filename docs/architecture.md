@@ -6,21 +6,48 @@ the picture.
 
 ## What exists today
 
-Phase 0 is the foundation: both projects build, test and talk to each other, but there are no
-product features yet. The only endpoint is the health check.
+Phase 0 built the foundation. Phase 1 added accounts: email signup with an emailed code, password
+login, Sign in with Apple and Google (Google on the server only so far), sessions with rotating
+refresh tokens, password reset, profiles and settings, avatar uploads, data export and account
+deletion. The worker now runs clean-up jobs.
 
 ```mermaid
 flowchart LR
     Mobile["Mobile app<br/>Expo, React Native"] -->|"HTTPS, JSON"| Caddy
     subgraph Server["One server, Docker Compose"]
         Caddy["Caddy<br/>HTTPS, blocks /actuator"] --> API["Spring Boot API"]
-        Worker["Worker<br/>same image, profile 'worker'<br/>idle until Phase 3"]
+        Worker["Worker<br/>same image, profile 'worker'<br/>clean-up and purge jobs"]
         API --> PG[("PostgreSQL 16<br/>+ PostGIS")]
         Worker --> PG
     end
 ```
 
-Cloudflare (in front of Caddy), Cloudflare R2 (media) and Redis (optional) arrive in later phases.
+Uploaded files go from the app straight to Cloudflare R2 through pre-signed URLs (local disk in
+development). Cloudflare in front of Caddy and Redis (optional) arrive in later phases.
+
+### Signing in
+
+Design in [ADR 0006](adr/0006-in-house-authentication.md); every control is listed in
+[security.md](security.md).
+
+1. **Signup** (`POST /auth/signup`) stores a pending request with the password already hashed
+   (Argon2id) and emails a 6-digit code. If the email already has an account, its owner gets a
+   warning email instead. The answer is `202` either way.
+2. **Verify** (`POST /auth/signup/verify`) checks the code (stored as an HMAC, 15 minutes, 5
+   attempts), creates the user and signs in.
+3. A **session** is a 15-minute JWT access token plus a 30-day opaque refresh token, stored only
+   as a SHA-256 hash. Each refresh claims the token with one conditional UPDATE and issues the next
+   one in the same family; presenting a used token again revokes the whole family.
+4. **Apple and Google**: the app sends the provider's ID token; the server checks the signature
+   against the provider's keys, then issuer, audience and (Apple) nonce. A first-time user is asked
+   for a username, birth date and division before the account is created.
+5. The app keeps the tokens in the Keychain or Keystore, attaches the access token to protected
+   calls, refreshes it shortly before it expires (one refresh at a time), and on a `401` refreshes
+   once and repeats the call.
+
+Account deletion wipes personal fields in one transaction, publishes `AccountDeletedEvent` so the
+auth feature removes sign-in methods and revokes sessions, and leaves the row for the worker to
+purge after 30 days.
 
 ## Repository layout
 
@@ -69,7 +96,9 @@ Inside a feature the layers are `api` (controllers, DTOs), `service` (use cases)
 
 PostgreSQL is the source of truth. Flyway owns the schema: every change is a new file in
 `backend/src/main/resources/db/migration/`, and Hibernate only validates. `V1__init.sql` installs
-the PostGIS and pg_trgm extensions. Tables arrive with their features.
+the PostGIS and pg_trgm extensions. `V2__accounts.sql` adds users, sign-in methods, refresh tokens,
+pending signups, one-time codes, body weight, uploads and the append-only audit log (a trigger
+rejects updates and deletes). Tables arrive with their features.
 
 ## API contract
 
@@ -85,7 +114,7 @@ app/                  Expo Router screens (file name = route)
 src/api/              generated types (schema.d.ts), the typed client, the ApiFailure error type
 src/features/<name>/  one folder per feature: screens, hooks and their tests
 src/components/       shared UI
-src/lib/              configuration, query client
+src/lib/              configuration, query client, keychain storage, form rules, units
 src/theme/            colors, spacing, light and dark
 ```
 
