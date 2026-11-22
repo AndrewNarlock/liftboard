@@ -60,5 +60,5 @@ src/test/java/com/liftboard/
 | Path | Who | Purpose |
 | --- | --- | --- |
 | `GET /api/v1/health` | public | The app checks that the service and its database work |
-| `GET /actuator/health`, `/liveness`, `/readiness` | Docker and the deploy script only | Container health; not forwarded by the proxy |
+| `GET /actuator/health`, `/liveness`, `/readiness` | Docker and Caddy only | Container health, on the internal management port 8081 (never published) |
 | `GET /v3/api-docs` | local and test profiles only | The generated OpenAPI document |

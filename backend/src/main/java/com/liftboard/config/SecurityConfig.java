@@ -18,6 +18,9 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.header.writers.CrossOriginEmbedderPolicyHeaderWriter.CrossOriginEmbedderPolicy;
+import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy;
+import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -36,8 +39,8 @@ public class SecurityConfig {
     /** Paths anyone may call with GET, without credentials. Keep this list short. */
     static final String[] PUBLIC_GET_PATHS = {
         "/api/v1/health",
-        // Liveness and readiness for Docker and the deploy script. The reverse proxy does not
-        // forward /actuator to the internet, and no details are shown.
+        // Liveness and readiness for Docker and the deploy script. These are served only on the
+        // internal management port (8081), which is never published or proxied, and show no details.
         "/actuator/health",
         "/actuator/health/**",
         // The API description. Only served when springdoc is switched on (local and test).
@@ -78,7 +81,12 @@ public class SecurityConfig {
                         // The API returns JSON only, so a browser should never load anything from it.
                         .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
                         .permissionsPolicyHeader(permissions -> permissions
-                                .policy("camera=(), geolocation=(), microphone=()")))
+                                .policy("camera=(), geolocation=(), microphone=()"))
+                        // Keep other websites from reading or embedding API responses, which
+                        // also shuts out Spectre-style side channels in browsers.
+                        .crossOriginResourcePolicy(corp -> corp.policy(CrossOriginResourcePolicy.SAME_ORIGIN))
+                        .crossOriginOpenerPolicy(coop -> coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN))
+                        .crossOriginEmbedderPolicy(coep -> coep.policy(CrossOriginEmbedderPolicy.REQUIRE_CORP)))
                 .authorizeHttpRequests(authorize -> authorize
                         // Lets the container show our error page for a request that already failed.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()

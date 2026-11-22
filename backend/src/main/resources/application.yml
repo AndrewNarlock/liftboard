@@ -54,6 +54,10 @@ server:
       enabled: false
 
 management:
+  server:
+    # Health checks live on their own port, which is never published or proxied. Only Docker, Caddy's
+    # health check and the deploy script reach it, from inside the server.
+    port: ${LIFTBOARD_MANAGEMENT_PORT:8081}
   endpoints:
     web:
       exposure:

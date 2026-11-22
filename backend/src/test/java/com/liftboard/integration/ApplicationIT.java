@@ -87,7 +87,7 @@ class ApplicationIT extends IntegrationTest {
 
     @Test
     void actuatorHealthIsUpAndShowsNoDetails() throws Exception {
-        HttpResponse<String> response = get("/actuator/health");
+        HttpResponse<String> response = getManagement("/actuator/health");
 
         assertThat(response.statusCode()).isEqualTo(200);
         JsonNode body = json.readTree(response.body());
@@ -99,10 +99,28 @@ class ApplicationIT extends IntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"/actuator/health/liveness", "/actuator/health/readiness"})
     void probesUsedByDockerAndTheDeployScriptAreUp(String path) throws Exception {
-        HttpResponse<String> response = get(path);
+        HttpResponse<String> response = getManagement(path);
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(json.readTree(response.body()).get("status").asString()).isEqualTo("UP");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness"})
+    void healthChecksAreNotServedOnThePublicPort(String path) throws Exception {
+        HttpResponse<String> response = get(path);
+
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertProblem(response, "NOT_FOUND");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/actuator", "/actuator/env", "/actuator/beans", "/actuator/heapdump", "/actuator/metrics"})
+    void theManagementPortServesNothingButHealth(String path) throws Exception {
+        HttpResponse<String> response = getManagement(path);
+
+        assertThat(response.statusCode()).isIn(401, 404);
+        assertThat(response.body()).doesNotContain("\"_links\"", "propertySources", "\"beans\"");
     }
 
     @ParameterizedTest

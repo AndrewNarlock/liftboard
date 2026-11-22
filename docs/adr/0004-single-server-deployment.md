@@ -23,8 +23,10 @@ the new version starts". Phase 0 has to turn that into files without a server to
   `ghcr.io/...@sha256:...` to `infra/deploy.sh`, so the server runs exactly the scanned bytes.
 - **Rollback is automatic.** `deploy.sh` waits for healthy containers and a working
   `/api/v1/health`; on failure it restarts the previous image, recorded in `.deployed-image`.
-- **Two health endpoints.** `/actuator/health/*` is for Docker and the deploy script and is not
-  forwarded by Caddy. `/api/v1/health` is the public, documented endpoint the app calls.
+- **Two health endpoints.** `/actuator/health/*` is for Docker and Caddy's health check and is
+  served only on the internal management port 8081, which is never published or proxied (Caddy
+  also refuses `/actuator` paths, as a second guard). `/api/v1/health` is the public, documented
+  endpoint the app and the deploy script call.
 - **Containers are locked down:** non-root user, read-only filesystem, all Linux capabilities
   dropped, memory limits, and a database network with no route to the internet.
 
