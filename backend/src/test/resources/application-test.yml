@@ -1,6 +1,11 @@
 # Settings for integration tests (profile "test"). The database connection is supplied at runtime
 # by com.liftboard.integration.TestDatabase.
 
+management:
+  server:
+    # A free random port, like the API's, so parallel test runs never collide.
+    port: 0
+
 springdoc:
   api-docs:
     # Lets OpenApiContractIT compare the live API description with docs/api/openapi.json.

@@ -33,6 +33,9 @@ public abstract class IntegrationTest {
     @Value("${local.server.port}")
     private int port;
 
+    @Value("${local.management.port}")
+    private int managementPort;
+
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
         TestDatabase.register(registry);
@@ -48,8 +51,13 @@ public abstract class IntegrationTest {
         return HTTP.send(request.timeout(Duration.ofSeconds(10)).build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    /** Builds an absolute URL for a path on the running application. */
+    /** Builds an absolute URL for a path on the running application's public port. */
     protected URI uri(String path) {
         return URI.create("http://localhost:" + port + path);
+    }
+
+    /** Sends a GET to the internal management port, where the health checks live. */
+    protected HttpResponse<String> getManagement(String path) throws IOException, InterruptedException {
+        return send(HttpRequest.newBuilder(URI.create("http://localhost:" + managementPort + path)).GET());
     }
 }

@@ -30,6 +30,7 @@ COPY --from=build /workspace/extracted/snapshot-dependencies/ ./
 COPY --from=build /workspace/extracted/application/ ./
 
 USER 10001:10001
+# 8080 is the API. Health checks answer on 8081, which is deliberately not published anywhere.
 EXPOSE 8080
 
 # Size the heap from the container's memory limit and stop cleanly if memory runs out, so Docker
@@ -39,6 +40,6 @@ ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
 # Readiness covers the database connection. The worker overrides this check in Compose because it
 # serves no HTTP.
 HEALTHCHECK --interval=15s --timeout=3s --start-period=90s --retries=4 \
-    CMD wget -q -O /dev/null http://127.0.0.1:8080/actuator/health/readiness || exit 1
+    CMD wget -q -O /dev/null http://127.0.0.1:8081/actuator/health/readiness || exit 1
 
 ENTRYPOINT ["java", "-jar", "liftboard-api.jar"]
