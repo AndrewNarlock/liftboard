@@ -26,14 +26,6 @@
     "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "login",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "client",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/ClientInfo"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -115,21 +107,6 @@
     "/api/v1/auth/logout-all" : {
       "post" : {
         "operationId" : "logoutEverywhere",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "caller",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        }, {
-          "in" : "query",
-          "name" : "client",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/ClientInfo"
-          }
-        } ],
         "responses" : {
           "204" : {
             "description" : "Every session was ended."
@@ -156,14 +133,6 @@
       "post" : {
         "description" : "The answer is the same whether or not the email has an account.",
         "operationId" : "requestPasswordReset",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "client",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/ClientInfo"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -196,14 +165,6 @@
     "/api/v1/auth/password-reset/confirm" : {
       "post" : {
         "operationId" : "confirmPasswordReset",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "client",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/ClientInfo"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -247,14 +208,6 @@
       "post" : {
         "description" : "Each refresh token works once. Using one twice signs out that session everywhere.",
         "operationId" : "refreshSession",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "client",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/ClientInfo"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -305,14 +258,6 @@
       "post" : {
         "description" : "Emails a 6-digit code. The answer is the same whether or not the email has an account.",
         "operationId" : "startSignup",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "client",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/ClientInfo"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -355,14 +300,6 @@
     "/api/v1/auth/signup/resend" : {
       "post" : {
         "operationId" : "resendSignupCode",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "client",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/ClientInfo"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -395,14 +332,6 @@
     "/api/v1/auth/signup/verify" : {
       "post" : {
         "operationId" : "verifySignup",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "client",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/ClientInfo"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -463,14 +392,6 @@
       "post" : {
         "description" : "New users get outcome PROFILE_REQUIRED; call again with the same token and a profile.",
         "operationId" : "socialSignIn",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "client",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/ClientInfo"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -539,13 +460,6 @@
             "maxLength" : 50,
             "minLength" : 0
           }
-        }, {
-          "in" : "query",
-          "name" : "client",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/ClientInfo"
-          }
         } ],
         "responses" : {
           "429" : {
@@ -597,14 +511,6 @@
       "post" : {
         "description" : "The URL accepts exactly the declared type and size and expires in 5 minutes.",
         "operationId" : "createUpload",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "caller",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -658,21 +564,6 @@
       "delete" : {
         "description" : "Cannot be undone. Signs out every device.",
         "operationId" : "deleteMyAccount",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "caller",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        }, {
-          "in" : "query",
-          "name" : "client",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/ClientInfo"
-          }
-        } ],
         "responses" : {
           "204" : {
             "description" : "The account was deleted."
@@ -686,14 +577,6 @@
       },
       "get" : {
         "operationId" : "getMyProfile",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "caller",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -715,14 +598,6 @@
       "patch" : {
         "description" : "Only the fields sent are changed.",
         "operationId" : "updateMyProfile",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "caller",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -765,14 +640,6 @@
     "/api/v1/users/me/avatar" : {
       "delete" : {
         "operationId" : "removeMyAvatar",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "caller",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -794,14 +661,6 @@
       "put" : {
         "description" : "The image is checked, cropped square, resized and re-encoded without metadata.",
         "operationId" : "setMyAvatar",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "caller",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -855,14 +714,6 @@
       "post" : {
         "description" : "Private: other users only ever see the weight class.",
         "operationId" : "recordBodyWeight",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "caller",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -905,14 +756,6 @@
     "/api/v1/users/me/export" : {
       "get" : {
         "operationId" : "exportMyData",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "caller",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -937,13 +780,6 @@
         "description" : "Never includes email, birth date, height or weight.",
         "operationId" : "getProfile",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "caller",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/AuthenticatedUser"
-          }
-        }, {
           "in" : "path",
           "name" : "username",
           "required" : true,
@@ -1025,15 +861,6 @@
         },
         "required" : [ "code", "detail", "status", "title", "type" ]
       },
-      "AuthenticatedUser" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }
-      },
       "BodyWeight" : {
         "type" : "object",
         "properties" : {
@@ -1060,17 +887,6 @@
           }
         },
         "required" : [ "weightKg" ]
-      },
-      "ClientInfo" : {
-        "type" : "object",
-        "properties" : {
-          "ipAddress" : {
-            "type" : "string"
-          },
-          "userAgent" : {
-            "type" : "string"
-          }
-        }
       },
       "CreateUploadRequest" : {
         "type" : "object",

@@ -65,4 +65,13 @@ class OpenApiContractIT extends IntegrationTest {
         // Only /api paths are part of the contract; operational endpoints are not advertised.
         spec.at("/paths").propertyNames().forEach(path -> assertThat(path).startsWith("/api/"));
     }
+
+    @Test
+    void identityAndDeviceFactsAreNeverRequestParameters() throws Exception {
+        String spec = get("/v3/api-docs").body();
+
+        // The caller comes from the access token and the client facts from the connection.
+        assertThat(spec).doesNotContain("\"name\":\"caller\"", "\"name\":\"client\"", "AuthenticatedUser", "ClientInfo");
+        assertThat(json.readTree(spec).at("/paths/~1api~1v1~1users~1me/get/security/0").has("bearer")).isTrue();
+    }
 }
