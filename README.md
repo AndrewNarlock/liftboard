@@ -74,6 +74,6 @@ service with TestFlight once the app needs native code (Phase 2 onward).
 
 ## Decisions still open
 
-Listed in section 11 of the plan: app name and domain, first launch city, auth approach (in-house
-is the default, to be recorded in an ADR before Phase 1), and the subscription policy. The app
+Listed in section 11 of the plan: app name and domain, first launch city, and the subscription
+policy. Auth is decided: built in-house ([ADR 0006](docs/adr/0006-in-house-authentication.md)). The app
 identifier is `com.liftboard.app` for now; it can change freely until the first store submission.

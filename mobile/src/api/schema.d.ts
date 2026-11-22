@@ -4,6 +4,205 @@
  */
 
 export interface paths {
+    readonly "/api/v1/auth/login": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /** Sign in with email and password */
+        readonly post: operations["login"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/auth/logout": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /** Sign out on this device */
+        readonly post: operations["logout"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/auth/logout-all": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /** Sign out on every device */
+        readonly post: operations["logoutEverywhere"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/auth/password-reset": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Email a password reset code
+         * @description The answer is the same whether or not the email has an account.
+         */
+        readonly post: operations["requestPasswordReset"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/auth/password-reset/confirm": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /** Set a new password with the emailed code */
+        readonly post: operations["confirmPasswordReset"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/auth/refresh": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Refresh the session
+         * @description Each refresh token works once. Using one twice signs out that session everywhere.
+         */
+        readonly post: operations["refreshSession"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/auth/signup": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Start signing up
+         * @description Emails a 6-digit code. The answer is the same whether or not the email has an account.
+         */
+        readonly post: operations["startSignup"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/auth/signup/resend": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /** Send a new signup code */
+        readonly post: operations["resendSignupCode"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/auth/signup/verify": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /** Finish signing up with the emailed code */
+        readonly post: operations["verifySignup"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/auth/social": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Sign in with Apple or Google
+         * @description New users get outcome PROFILE_REQUIRED; call again with the same token and a profile.
+         */
+        readonly post: operations["socialSignIn"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/auth/username-availability": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /** Check whether a username is free */
+        readonly get: operations["checkUsername"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/health": {
         readonly parameters: {
             readonly query?: never;
@@ -24,6 +223,129 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/media/uploads": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Get a URL to upload one file
+         * @description The URL accepts exactly the declared type and size and expires in 5 minutes.
+         */
+        readonly post: operations["createUpload"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /** Get my profile */
+        readonly get: operations["getMyProfile"];
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Delete my account
+         * @description Cannot be undone. Signs out every device.
+         */
+        readonly delete: operations["deleteMyAccount"];
+        readonly options?: never;
+        readonly head?: never;
+        /**
+         * Change my profile or settings
+         * @description Only the fields sent are changed.
+         */
+        readonly patch: operations["updateMyProfile"];
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/avatar": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Set my avatar from an upload
+         * @description The image is checked, cropped square, resized and re-encoded without metadata.
+         */
+        readonly put: operations["setMyAvatar"];
+        readonly post?: never;
+        /** Remove my avatar */
+        readonly delete: operations["removeMyAvatar"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/body-weight": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Record my body weight
+         * @description Private: other users only ever see the weight class.
+         */
+        readonly post: operations["recordBodyWeight"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/export": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /** Download my data */
+        readonly get: operations["exportMyData"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/{username}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get a user's profile
+         * @description Never includes email, birth date, height or weight.
+         */
+        readonly get: operations["getProfile"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -34,7 +356,7 @@ export interface components {
              * @description Machine-readable error code. Switch on this, not on the text.
              * @enum {string}
              */
-            readonly code: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE";
+            readonly code: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "INVALID_CODE" | "UNAUTHENTICATED" | "INVALID_CREDENTIALS" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "NOT_ACCEPTABLE" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE";
             /** @example One or more fields are invalid. */
             readonly detail: string;
             /** @description Rejected fields. Present only when code is VALIDATION_FAILED. */
@@ -53,6 +375,41 @@ export interface components {
             readonly title: string;
             /** @example urn:liftboard:problem:validation-failed */
             readonly type: string;
+        };
+        readonly BodyWeight: {
+            /** Format: date-time */
+            readonly recordedAt: string;
+            readonly weightKg: number;
+        };
+        readonly BodyWeightRequest: {
+            /** Format: date-time */
+            readonly recordedAt?: string;
+            /** @example 82.5 */
+            readonly weightKg: number;
+        };
+        readonly CreateUploadRequest: {
+            /** @example image/jpeg */
+            readonly contentType: string;
+            /** @enum {string} */
+            readonly purpose: "AVATAR";
+            /**
+             * Format: int64
+             * @example 348112
+             */
+            readonly sizeBytes: number;
+        };
+        readonly DataExport: {
+            readonly bodyWeight: readonly components["schemas"]["BodyWeight"][];
+            /** Format: date-time */
+            readonly generatedAt: string;
+            readonly other: {
+                readonly [key: string]: unknown;
+            };
+            readonly profile: components["schemas"]["MyProfile"];
+        };
+        readonly EmailRequest: {
+            /** Format: email */
+            readonly email: string;
         };
         /** @description One rejected field in a request. */
         readonly FieldViolation: {
@@ -82,6 +439,143 @@ export interface components {
             /** @example 0.1.0 */
             readonly version: string;
         };
+        readonly LoginRequest: {
+            readonly deviceName?: string;
+            /** Format: email */
+            readonly email: string;
+            readonly password: string;
+        };
+        readonly MyProfile: {
+            readonly avatarUrl?: string;
+            readonly bio?: string;
+            /** Format: date */
+            readonly birthDate: string;
+            readonly bodyWeightKg?: number;
+            /** Format: date-time */
+            readonly bodyWeightRecordedAt?: string;
+            /** Format: date-time */
+            readonly createdAt: string;
+            readonly displayName?: string;
+            /** @enum {string} */
+            readonly division: "MEN" | "WOMEN" | "OPEN";
+            readonly email: string;
+            /** Format: int32 */
+            readonly heightCm?: number;
+            readonly hideBodyStats: boolean;
+            /** Format: uuid */
+            readonly id: string;
+            /** @enum {string} */
+            readonly profileVisibility: "PUBLIC" | "FOLLOWERS";
+            readonly showOnLeaderboards: boolean;
+            /** @enum {string} */
+            readonly unitPreference: "KG" | "LB";
+            readonly username: string;
+        };
+        readonly PasswordResetConfirmRequest: {
+            readonly code: string;
+            /** Format: email */
+            readonly email: string;
+            readonly newPassword: string;
+        };
+        readonly PublicProfile: {
+            readonly avatarUrl?: string;
+            readonly bio?: string;
+            readonly displayName?: string;
+            /** @enum {string} */
+            readonly division?: "MEN" | "WOMEN" | "OPEN";
+            readonly isPrivate: boolean;
+            readonly isSelf: boolean;
+            /** Format: date-time */
+            readonly memberSince: string;
+            readonly username: string;
+        };
+        readonly RefreshRequest: {
+            readonly refreshToken: string;
+        };
+        readonly Session: {
+            readonly accessToken: string;
+            /** Format: date-time */
+            readonly accessTokenExpiresAt: string;
+            readonly refreshToken: string;
+            /** Format: date-time */
+            readonly refreshTokenExpiresAt: string;
+            /** @example Bearer */
+            readonly tokenType: string;
+            /** Format: uuid */
+            readonly userId: string;
+        };
+        readonly SetAvatarRequest: {
+            /** Format: uuid */
+            readonly uploadId: string;
+        };
+        readonly SignupRequest: {
+            /** Format: date */
+            readonly birthDate: string;
+            readonly confirmAdult?: boolean;
+            /** @enum {string} */
+            readonly division: "MEN" | "WOMEN" | "OPEN";
+            /** Format: email */
+            readonly email: string;
+            readonly password: string;
+            readonly username: string;
+        };
+        readonly SocialProfile: {
+            /** Format: date */
+            readonly birthDate: string;
+            readonly confirmAdult?: boolean;
+            /** @enum {string} */
+            readonly division: "MEN" | "WOMEN" | "OPEN";
+            readonly username: string;
+        };
+        readonly SocialSignInRequest: {
+            readonly deviceName?: string;
+            readonly idToken: string;
+            readonly nonce?: string;
+            readonly profile?: components["schemas"]["SocialProfile"];
+            /** @enum {string} */
+            readonly provider: "APPLE" | "GOOGLE";
+        };
+        readonly SocialSignInResult: {
+            readonly email?: string;
+            /** @enum {string} */
+            readonly outcome: "SIGNED_IN" | "PROFILE_REQUIRED";
+            readonly session?: components["schemas"]["Session"];
+        };
+        readonly UpdateProfileRequest: {
+            readonly bio?: string;
+            /** Format: date */
+            readonly birthDate?: string;
+            readonly displayName?: string;
+            /** @enum {string} */
+            readonly division?: "MEN" | "WOMEN" | "OPEN";
+            /** Format: int32 */
+            readonly heightCm?: number;
+            readonly hideBodyStats?: boolean;
+            /** @enum {string} */
+            readonly profileVisibility?: "PUBLIC" | "FOLLOWERS";
+            readonly showOnLeaderboards?: boolean;
+            /** @enum {string} */
+            readonly unitPreference?: "KG" | "LB";
+        };
+        readonly UploadTicket: {
+            /** Format: date-time */
+            readonly expiresAt: string;
+            readonly headers: {
+                readonly [key: string]: string;
+            };
+            /** @example PUT */
+            readonly method: string;
+            /** Format: uuid */
+            readonly uploadId: string;
+            readonly url: string;
+        };
+        readonly VerifySignupRequest: {
+            /** @example 042917 */
+            readonly code: string;
+            readonly deviceName?: string;
+            /** Format: email */
+            readonly email: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -90,10 +584,437 @@ export interface components {
     pathItems: never;
 }
 export type ApiError = components['schemas']['ApiError'];
+export type BodyWeight = components['schemas']['BodyWeight'];
+export type BodyWeightRequest = components['schemas']['BodyWeightRequest'];
+export type CreateUploadRequest = components['schemas']['CreateUploadRequest'];
+export type DataExport = components['schemas']['DataExport'];
+export type EmailRequest = components['schemas']['EmailRequest'];
 export type FieldViolation = components['schemas']['FieldViolation'];
 export type HealthResponse = components['schemas']['HealthResponse'];
+export type LoginRequest = components['schemas']['LoginRequest'];
+export type MyProfile = components['schemas']['MyProfile'];
+export type PasswordResetConfirmRequest = components['schemas']['PasswordResetConfirmRequest'];
+export type PublicProfile = components['schemas']['PublicProfile'];
+export type RefreshRequest = components['schemas']['RefreshRequest'];
+export type Session = components['schemas']['Session'];
+export type SetAvatarRequest = components['schemas']['SetAvatarRequest'];
+export type SignupRequest = components['schemas']['SignupRequest'];
+export type SocialProfile = components['schemas']['SocialProfile'];
+export type SocialSignInRequest = components['schemas']['SocialSignInRequest'];
+export type SocialSignInResult = components['schemas']['SocialSignInResult'];
+export type UpdateProfileRequest = components['schemas']['UpdateProfileRequest'];
+export type UploadTicket = components['schemas']['UploadTicket'];
+export type VerifySignupRequest = components['schemas']['VerifySignupRequest'];
 export type $defs = Record<string, never>;
 export interface operations {
+    readonly login: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description Signed in. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description The email or password is incorrect (INVALID_CREDENTIALS). */
+            readonly 401: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many attempts; see the Retry-After header. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly logout: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["RefreshRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description Signed out. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts; see the Retry-After header. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly logoutEverywhere: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Every session was ended. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts; see the Retry-After header. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly requestPasswordReset: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["EmailRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description If the account exists, a code was sent. */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts; see the Retry-After header. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly confirmPasswordReset: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PasswordResetConfirmRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The password was changed. Sign in with it. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The code or new password was not accepted. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many attempts; see the Retry-After header. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly refreshSession: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["RefreshRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description New tokens. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description The session has ended; sign in again. */
+            readonly 401: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many attempts; see the Retry-After header. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly startSignup: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SignupRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description Check your email for a code. */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A field was not accepted. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many attempts; see the Retry-After header. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly resendSignupCode: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["EmailRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description If a signup is waiting, a new code was sent. */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts; see the Retry-After header. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly verifySignup: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["VerifySignupRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The account was created and you are signed in. */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description The code is wrong, expired or used up (INVALID_CODE). */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The username or email was taken meanwhile. */
+            readonly 409: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many attempts; see the Retry-After header. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly socialSignIn: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SocialSignInRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description Signed in, or a profile is required. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SocialSignInResult"];
+                };
+            };
+            /** @description The ID token could not be verified. */
+            readonly 401: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description A password account already uses this email. */
+            readonly 409: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many attempts; see the Retry-After header. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly checkUsername: {
+        readonly parameters: {
+            readonly query: {
+                readonly username: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Too many attempts; see the Retry-After header. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     readonly getHealth: {
         readonly parameters: {
             readonly query?: never;
@@ -114,6 +1035,265 @@ export interface operations {
             };
             /** @description The service is temporarily unavailable. */
             readonly 503: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly createUpload: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreateUploadRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description Upload the file to the returned URL. */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["UploadTicket"];
+                };
+            };
+            /** @description Type or size not accepted. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many uploads. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getMyProfile: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MyProfile"];
+                };
+            };
+        };
+    };
+    readonly deleteMyAccount: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The account was deleted. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readonly updateMyProfile: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["UpdateProfileRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The updated profile. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MyProfile"];
+                };
+            };
+            /** @description A value was not accepted. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly setMyAvatar: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SetAvatarRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The updated profile. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MyProfile"];
+                };
+            };
+            /** @description The file is missing or is not an acceptable image. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such pending upload for this user. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly removeMyAvatar: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MyProfile"];
+                };
+            };
+        };
+    };
+    readonly recordBodyWeight: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["BodyWeightRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The saved measurement. */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BodyWeight"];
+                };
+            };
+            /** @description A value was out of range. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly exportMyData: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DataExport"];
+                };
+            };
+        };
+    };
+    readonly getProfile: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The profile. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PublicProfile"];
+                };
+            };
+            /** @description No such user. */
+            readonly 404: {
                 headers: {
                     readonly [name: string]: unknown;
                 };

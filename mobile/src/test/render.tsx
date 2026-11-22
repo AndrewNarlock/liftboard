@@ -26,7 +26,12 @@ export function jsonResponse(status: number, body: unknown, contentType = 'appli
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': contentType } });
 }
 
-/** Replaces `fetch` for one test and returns the mock so calls can be inspected. */
+/**
+ * Replaces `fetch` for one test and returns the mock so calls can be inspected. Calls made with a
+ * URL and options (rather than a `Request`) are turned into a `Request` first, so tests see one shape.
+ */
 export function mockFetch(implementation: (request: Request) => Promise<Response>) {
-  return jest.spyOn(globalThis, 'fetch').mockImplementation((input) => implementation(input as Request));
+  return jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation((input, init) => implementation(input instanceof Request ? input : new Request(input, init)));
 }
