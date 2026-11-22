@@ -12,7 +12,7 @@ name: liftboard
 services:
   db:
     # Keep this tag in step with TestDatabase.IMAGE in the backend tests and with the prod file.
-    image: postgis/postgis:16-3.5
+    image: postgis/postgis:16-3.6
     environment:
       POSTGRES_DB: liftboard
       POSTGRES_USER: liftboard
