@@ -1,6 +1,8 @@
 package com.liftboard.common.error;
 
+import java.util.EnumSet;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Every error the API can return, with the HTTP status that goes with it.
@@ -13,8 +15,12 @@ public enum ErrorCode {
     VALIDATION_FAILED(400, "Validation failed"),
     /** The request could not be read: bad JSON, an unknown field, or a parameter of the wrong type. */
     MALFORMED_REQUEST(400, "Malformed request"),
+    /** The emailed code is wrong, expired, already used, or has had too many wrong attempts. */
+    INVALID_CODE(400, "Invalid code"),
     /** No valid credentials were supplied. */
     UNAUTHENTICATED(401, "Authentication required"),
+    /** The email and password do not match an account. Never says which of the two was wrong. */
+    INVALID_CREDENTIALS(401, "Invalid credentials"),
     /** The caller is known but is not allowed to do this. */
     FORBIDDEN(403, "Forbidden"),
     /** The resource does not exist, or the caller is not allowed to know that it does. */
@@ -37,6 +43,13 @@ public enum ErrorCode {
     SERVICE_UNAVAILABLE(503, "Service unavailable");
 
     private static final String TYPE_PREFIX = "urn:liftboard:problem:";
+
+    /**
+     * Codes that promise something a bare HTTP status from the framework cannot give (a list of
+     * fields, or a statement about credentials or codes), so they are never picked by status alone.
+     */
+    private static final Set<ErrorCode> ONLY_RAISED_BY_OUR_CODE =
+            EnumSet.of(VALIDATION_FAILED, INVALID_CODE, INVALID_CREDENTIALS);
 
     private final int httpStatus;
     private final String title;
@@ -83,7 +96,7 @@ public enum ErrorCode {
      */
     public static ErrorCode fromHttpStatus(int status) {
         for (ErrorCode code : values()) {
-            if (code.httpStatus == status && code != VALIDATION_FAILED) {
+            if (code.httpStatus == status && !ONLY_RAISED_BY_OUR_CODE.contains(code)) {
                 return code;
             }
         }

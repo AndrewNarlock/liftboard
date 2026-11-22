@@ -6,6 +6,18 @@ management:
     # A free random port, like the API's, so parallel test runs never collide.
     port: 0
 
+liftboard:
+  auth:
+    # Tokens for these audiences are made by TestBeans.FakeIdentityProviders.
+    apple:
+      audiences: com.liftboard.app
+    google:
+      audiences: test-web-client.apps.googleusercontent.com
+  media:
+    local:
+      # A fresh folder per run, in the system temp folder.
+      directory: ${java.io.tmpdir}/liftboard-test-media-${random.uuid}
+
 springdoc:
   api-docs:
     # Lets OpenApiContractIT compare the live API description with docs/api/openapi.json.

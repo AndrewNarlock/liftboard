@@ -1,0 +1,252 @@
+package com.liftboard.users.service;
+
+import com.liftboard.common.error.ApiException;
+import com.liftboard.common.error.ErrorCode;
+import com.liftboard.common.error.FieldViolation;
+import com.liftboard.common.id.Ids;
+import com.liftboard.common.text.Text;
+import com.liftboard.media.service.MediaUrls;
+import com.liftboard.media.service.UploadService;
+import com.liftboard.users.domain.AgePolicy;
+import com.liftboard.users.domain.BodyWeightEntry;
+import com.liftboard.users.domain.ProfileVisibility;
+import com.liftboard.users.domain.User;
+import com.liftboard.users.repository.BodyWeightRepository;
+import com.liftboard.users.repository.UserRepository;
+import com.liftboard.users.service.ProfileViews.BodyWeight;
+import com.liftboard.users.service.ProfileViews.MyProfile;
+import com.liftboard.users.service.ProfileViews.ProfileChanges;
+import com.liftboard.users.service.ProfileViews.PublicProfile;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Reading and editing profiles. Every method that changes data acts only on the caller's own
+ * account: the user id always comes from the access token, never from the request.
+ */
+@Service
+public class ProfileService {
+
+    /** How far in the future a body-weight time may be, to allow for clock differences. */
+    static final Duration CLOCK_SKEW = Duration.ofMinutes(5);
+    /** How far back a body-weight measurement may be entered. */
+    static final Duration MAX_BACKDATE = Duration.ofDays(365);
+
+    private final UserRepository users;
+    private final BodyWeightRepository bodyWeights;
+    private final UploadService uploads;
+    private final MediaUrls mediaUrls;
+    private final Clock clock;
+
+    /**
+     * Creates the service.
+     *
+     * @param users user records
+     * @param bodyWeights body-weight history
+     * @param uploads finishes avatar uploads
+     * @param mediaUrls signs avatar URLs
+     * @param clock the application clock
+     */
+    public ProfileService(UserRepository users, BodyWeightRepository bodyWeights, UploadService uploads,
+            MediaUrls mediaUrls, Clock clock) {
+        this.users = users;
+        this.bodyWeights = bodyWeights;
+        this.uploads = uploads;
+        this.mediaUrls = mediaUrls;
+        this.clock = clock;
+    }
+
+    /**
+     * Returns the caller's own profile, including private fields.
+     *
+     * @param userId the caller
+     * @return the full profile
+     * @throws ApiException {@code UNAUTHENTICATED} if the account no longer exists
+     */
+    @Transactional(readOnly = true)
+    public MyProfile me(UUID userId) {
+        return toMyProfile(requireLive(userId));
+    }
+
+    /**
+     * Applies changes to the caller's profile.
+     *
+     * @param userId the caller
+     * @param changes the fields to change; {@code null} fields stay as they are
+     * @return the updated profile
+     * @throws ApiException {@code VALIDATION_FAILED} if a value is not acceptable
+     */
+    @Transactional
+    public MyProfile update(UUID userId, ProfileChanges changes) {
+        User user = requireLive(userId);
+        Instant now = clock.instant();
+        List<FieldViolation> problems = new ArrayList<>();
+        if (changes.birthDate() != null) {
+            AgePolicy.problemWith(changes.birthDate(), LocalDate.now(clock.withZone(ZoneOffset.UTC)))
+                    .ifPresent(p -> problems.add(new FieldViolation("birthDate", p)));
+        }
+        String displayName = changes.displayName() == null ? null : Text.singleLine(changes.displayName());
+        if (displayName != null && displayName.length() > User.MAX_DISPLAY_NAME) {
+            problems.add(new FieldViolation("displayName", "must be at most " + User.MAX_DISPLAY_NAME + " characters"));
+        }
+        String bio = changes.bio() == null ? null : Text.multiLine(changes.bio());
+        if (bio != null && bio.length() > User.MAX_BIO) {
+            problems.add(new FieldViolation("bio", "must be at most " + User.MAX_BIO + " characters"));
+        }
+        if (!problems.isEmpty()) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "One or more fields are invalid.", problems, null);
+        }
+
+        if (changes.displayName() != null) {
+            user.changeDisplayName(displayName, now);
+        }
+        if (changes.bio() != null) {
+            user.changeBio(bio, now);
+        }
+        if (changes.birthDate() != null) {
+            user.changeBirthDate(changes.birthDate(), now);
+        }
+        if (changes.division() != null) {
+            user.changeDivision(changes.division(), now);
+        }
+        if (changes.heightCm() != null) {
+            user.changeHeight(changes.heightCm(), now);
+        }
+        if (changes.unitPreference() != null) {
+            user.changeUnitPreference(changes.unitPreference(), now);
+        }
+        if (changes.profileVisibility() != null) {
+            user.changeProfileVisibility(changes.profileVisibility(), now);
+        }
+        if (changes.hideBodyStats() != null) {
+            user.changeHideBodyStats(changes.hideBodyStats(), now);
+        }
+        if (changes.showOnLeaderboards() != null) {
+            user.changeShowOnLeaderboards(changes.showOnLeaderboards(), now);
+        }
+        return toMyProfile(users.saveAndFlush(user));
+    }
+
+    /**
+     * Returns the profile another signed-in user may see.
+     *
+     * @param viewerId the caller
+     * @param username whose profile, ignoring case
+     * @return the profile; limited to name and avatar when it is private to the viewer
+     * @throws ApiException {@code NOT_FOUND} if there is no live account with that username
+     */
+    @Transactional(readOnly = true)
+    public PublicProfile publicProfile(UUID viewerId, String username) {
+        User user = users.findLiveByUsername(username)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "No such user."));
+        boolean self = user.id().equals(viewerId);
+        // Followers arrive in Phase 4; until then a followers-only profile is private to everyone else.
+        boolean isPrivate = !self && user.profileVisibility() == ProfileVisibility.FOLLOWERS;
+        return new PublicProfile(user.username(), user.displayName(), mediaUrls.signedUrl(user.avatarKey()),
+                isPrivate ? null : user.bio(), isPrivate ? null : user.division(), isPrivate, self, user.createdAt());
+    }
+
+    /**
+     * Sets the caller's avatar from a finished upload. The previous avatar file is deleted after the
+     * change commits.
+     *
+     * @param userId the caller
+     * @param uploadId an upload the caller requested with purpose {@code AVATAR}
+     * @return the updated profile
+     * @throws ApiException {@code NOT_FOUND} if the upload is not the caller's pending avatar
+     *     upload; {@code VALIDATION_FAILED} if the file is missing or not an acceptable image
+     */
+    // A rejected upload is marked rejected even though the request fails, so it cannot be retried.
+    @Transactional(noRollbackFor = ApiException.class)
+    public MyProfile setAvatar(UUID userId, UUID uploadId) {
+        User user = requireLive(userId);
+        String newKey = uploads.finishAvatar(userId, uploadId);
+        String oldKey = user.avatarKey();
+        user.changeAvatar(newKey, clock.instant());
+        uploads.deleteMediaAfterCommit(oldKey);
+        return toMyProfile(users.saveAndFlush(user));
+    }
+
+    /**
+     * Removes the caller's avatar.
+     *
+     * @param userId the caller
+     * @return the updated profile
+     */
+    @Transactional
+    public MyProfile removeAvatar(UUID userId) {
+        User user = requireLive(userId);
+        String oldKey = user.avatarKey();
+        if (oldKey != null) {
+            user.changeAvatar(null, clock.instant());
+            uploads.deleteMediaAfterCommit(oldKey);
+        }
+        return toMyProfile(users.saveAndFlush(user));
+    }
+
+    /**
+     * Records the caller's body weight.
+     *
+     * @param userId the caller
+     * @param weightKg kilograms, 25 to 350, at most 2 decimals
+     * @param recordedAt when it was measured, or {@code null} for now; not in the future and not
+     *     more than a year ago
+     * @return the saved measurement
+     * @throws ApiException {@code VALIDATION_FAILED} if a value is out of range
+     */
+    @Transactional
+    public BodyWeight recordBodyWeight(UUID userId, BigDecimal weightKg, Instant recordedAt) {
+        requireLive(userId);
+        Instant now = clock.instant();
+        Instant when = recordedAt == null ? now : recordedAt;
+        List<FieldViolation> problems = new ArrayList<>();
+        if (weightKg == null || weightKg.compareTo(BodyWeightEntry.MIN_KG) < 0
+                || weightKg.compareTo(BodyWeightEntry.MAX_KG) > 0) {
+            problems.add(new FieldViolation("weightKg", "must be between 25 and 350 kg"));
+        } else if (weightKg.stripTrailingZeros().scale() > 2) {
+            problems.add(new FieldViolation("weightKg", "must have at most 2 decimals"));
+        }
+        if (when.isAfter(now.plus(CLOCK_SKEW))) {
+            problems.add(new FieldViolation("recordedAt", "must not be in the future"));
+        } else if (when.isBefore(now.minus(MAX_BACKDATE))) {
+            problems.add(new FieldViolation("recordedAt", "must be within the last year"));
+        }
+        if (!problems.isEmpty()) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "One or more fields are invalid.", problems, null);
+        }
+        BodyWeightEntry entry = bodyWeights.save(new BodyWeightEntry(Ids.newId(clock), userId, weightKg, when, now));
+        return new BodyWeight(entry.weightKg(), entry.recordedAt());
+    }
+
+    /**
+     * Loads a live account or fails as unauthenticated, so a client holding a token for a deleted
+     * account is told to sign in again.
+     *
+     * @param userId the caller
+     * @return the user
+     */
+    User requireLive(UUID userId) {
+        return users.findById(userId).filter(u -> !u.isDeleted())
+                .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED));
+    }
+
+    MyProfile toMyProfile(User user) {
+        Optional<BodyWeightEntry> latest = bodyWeights.findFirstByUserIdOrderByRecordedAtDesc(user.id());
+        return new MyProfile(user.id(), user.email(), user.username(), user.displayName(), user.bio(),
+                mediaUrls.signedUrl(user.avatarKey()), user.birthDate(), user.division(), user.heightCm(),
+                latest.map(BodyWeightEntry::weightKg).orElse(null),
+                latest.map(BodyWeightEntry::recordedAt).orElse(null),
+                user.unitPreference(), user.profileVisibility(), user.hideBodyStats(), user.showOnLeaderboards(),
+                user.createdAt());
+    }
+}

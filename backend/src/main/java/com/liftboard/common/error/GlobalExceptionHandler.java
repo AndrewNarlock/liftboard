@@ -48,7 +48,12 @@ public class GlobalExceptionHandler {
         } else {
             log.debug("Request rejected with {}: {}", ex.code(), ex.getMessage());
         }
-        return respond(ApiError.of(ex.code(), ex.getMessage(), ex.violations()), HttpHeaders.EMPTY);
+        HttpHeaders headers = HttpHeaders.EMPTY;
+        if (ex instanceof RateLimitedException limited) {
+            headers = new HttpHeaders();
+            headers.set(HttpHeaders.RETRY_AFTER, Long.toString(limited.retryAfterSeconds()));
+        }
+        return respond(ApiError.of(ex.code(), ex.getMessage(), ex.violations()), headers);
     }
 
     /**

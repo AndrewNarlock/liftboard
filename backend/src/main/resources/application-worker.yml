@@ -1,13 +1,18 @@
 # Background worker. Add this profile next to the environment profile, for example
 # SPRING_PROFILES_ACTIVE=prod,worker. The worker runs the same code as the API but serves no HTTP.
-# It has no jobs yet; the outbox processor arrives in Phase 3.
+# It runs the scheduled clean-up jobs (expired sign-in rows, abandoned uploads, purging deleted
+# accounts); the outbox processor arrives in Phase 3.
 
 spring:
   main:
     web-application-type: none
-    # Nothing else keeps the process running until the first scheduled job exists.
+    # Keeps the process running between scheduled jobs.
     keep-alive: true
   flyway:
     # The API applies migrations when it starts. The worker never does, so two processes cannot
     # race to change the schema.
     enabled: false
+
+liftboard:
+  worker:
+    enabled: true

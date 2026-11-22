@@ -12,8 +12,557 @@
   "tags" : [ {
     "description" : "Service status",
     "name" : "System"
+  }, {
+    "description" : "Uploads",
+    "name" : "Media"
+  }, {
+    "description" : "Profiles, settings, account deletion and data export",
+    "name" : "Users"
+  }, {
+    "description" : "Sign-up, sign-in and sessions",
+    "name" : "Auth"
   } ],
   "paths" : {
+    "/api/v1/auth/login" : {
+      "post" : {
+        "operationId" : "login",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "client",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ClientInfo"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Session"
+                }
+              }
+            },
+            "description" : "Signed in."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The email or password is incorrect (INVALID_CREDENTIALS)."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many attempts; see the Retry-After header."
+          }
+        },
+        "summary" : "Sign in with email and password",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "operationId" : "logout",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Signed out."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many attempts; see the Retry-After header."
+          }
+        },
+        "summary" : "Sign out on this device",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/logout-all" : {
+      "post" : {
+        "operationId" : "logoutEverywhere",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "caller",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        }, {
+          "in" : "query",
+          "name" : "client",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ClientInfo"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Every session was ended."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many attempts; see the Retry-After header."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Sign out on every device",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/password-reset" : {
+      "post" : {
+        "description" : "The answer is the same whether or not the email has an account.",
+        "operationId" : "requestPasswordReset",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "client",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ClientInfo"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "If the account exists, a code was sent."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many attempts; see the Retry-After header."
+          }
+        },
+        "summary" : "Email a password reset code",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/password-reset/confirm" : {
+      "post" : {
+        "operationId" : "confirmPasswordReset",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "client",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ClientInfo"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordResetConfirmRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "The password was changed. Sign in with it."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The code or new password was not accepted."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many attempts; see the Retry-After header."
+          }
+        },
+        "summary" : "Set a new password with the emailed code",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/refresh" : {
+      "post" : {
+        "description" : "Each refresh token works once. Using one twice signs out that session everywhere.",
+        "operationId" : "refreshSession",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "client",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ClientInfo"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Session"
+                }
+              }
+            },
+            "description" : "New tokens."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The session has ended; sign in again."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many attempts; see the Retry-After header."
+          }
+        },
+        "summary" : "Refresh the session",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/signup" : {
+      "post" : {
+        "description" : "Emails a 6-digit code. The answer is the same whether or not the email has an account.",
+        "operationId" : "startSignup",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "client",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ClientInfo"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Check your email for a code."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A field was not accepted."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many attempts; see the Retry-After header."
+          }
+        },
+        "summary" : "Start signing up",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/signup/resend" : {
+      "post" : {
+        "operationId" : "resendSignupCode",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "client",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ClientInfo"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "If a signup is waiting, a new code was sent."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many attempts; see the Retry-After header."
+          }
+        },
+        "summary" : "Send a new signup code",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/signup/verify" : {
+      "post" : {
+        "operationId" : "verifySignup",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "client",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ClientInfo"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VerifySignupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Session"
+                }
+              }
+            },
+            "description" : "The account was created and you are signed in."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The code is wrong, expired or used up (INVALID_CODE)."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The username or email was taken meanwhile."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many attempts; see the Retry-After header."
+          }
+        },
+        "summary" : "Finish signing up with the emailed code",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/social" : {
+      "post" : {
+        "description" : "New users get outcome PROFILE_REQUIRED; call again with the same token and a profile.",
+        "operationId" : "socialSignIn",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "client",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ClientInfo"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SocialSignInRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SocialSignInResult"
+                }
+              }
+            },
+            "description" : "Signed in, or a profile is required."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The ID token could not be verified."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A password account already uses this email."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many attempts; see the Retry-After header."
+          }
+        },
+        "summary" : "Sign in with Apple or Google",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/auth/username-availability" : {
+      "get" : {
+        "operationId" : "checkUsername",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 50,
+            "minLength" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "client",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ClientInfo"
+          }
+        } ],
+        "responses" : {
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many attempts; see the Retry-After header."
+          }
+        },
+        "summary" : "Check whether a username is free",
+        "tags" : [ "Auth" ]
+      }
+    },
     "/api/v1/health" : {
       "get" : {
         "description" : "Public. Returns 200 when the API can reach its database, 503 otherwise.",
@@ -43,6 +592,394 @@
         "summary" : "Check that the service is up",
         "tags" : [ "System" ]
       }
+    },
+    "/api/v1/media/uploads" : {
+      "post" : {
+        "description" : "The URL accepts exactly the declared type and size and expires in 5 minutes.",
+        "operationId" : "createUpload",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "caller",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateUploadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadTicket"
+                }
+              }
+            },
+            "description" : "Upload the file to the returned URL."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Type or size not accepted."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many uploads."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Get a URL to upload one file",
+        "tags" : [ "Media" ]
+      }
+    },
+    "/api/v1/users/me" : {
+      "delete" : {
+        "description" : "Cannot be undone. Signs out every device.",
+        "operationId" : "deleteMyAccount",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "caller",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        }, {
+          "in" : "query",
+          "name" : "client",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/ClientInfo"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The account was deleted."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Delete my account",
+        "tags" : [ "Users" ]
+      },
+      "get" : {
+        "operationId" : "getMyProfile",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "caller",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Get my profile",
+        "tags" : [ "Users" ]
+      },
+      "patch" : {
+        "description" : "Only the fields sent are changed.",
+        "operationId" : "updateMyProfile",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "caller",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyProfile"
+                }
+              }
+            },
+            "description" : "The updated profile."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A value was not accepted."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Change my profile or settings",
+        "tags" : [ "Users" ]
+      }
+    },
+    "/api/v1/users/me/avatar" : {
+      "delete" : {
+        "operationId" : "removeMyAvatar",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "caller",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Remove my avatar",
+        "tags" : [ "Users" ]
+      },
+      "put" : {
+        "description" : "The image is checked, cropped square, resized and re-encoded without metadata.",
+        "operationId" : "setMyAvatar",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "caller",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetAvatarRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyProfile"
+                }
+              }
+            },
+            "description" : "The updated profile."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The file is missing or is not an acceptable image."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such pending upload for this user."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Set my avatar from an upload",
+        "tags" : [ "Users" ]
+      }
+    },
+    "/api/v1/users/me/body-weight" : {
+      "post" : {
+        "description" : "Private: other users only ever see the weight class.",
+        "operationId" : "recordBodyWeight",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "caller",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BodyWeightRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BodyWeight"
+                }
+              }
+            },
+            "description" : "The saved measurement."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A value was out of range."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Record my body weight",
+        "tags" : [ "Users" ]
+      }
+    },
+    "/api/v1/users/me/export" : {
+      "get" : {
+        "operationId" : "exportMyData",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "caller",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DataExport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Download my data",
+        "tags" : [ "Users" ]
+      }
+    },
+    "/api/v1/users/{username}" : {
+      "get" : {
+        "description" : "Never includes email, birth date, height or weight.",
+        "operationId" : "getProfile",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "caller",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/AuthenticatedUser"
+          }
+        }, {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicProfile"
+                }
+              }
+            },
+            "description" : "The profile."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such user."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Get a user's profile",
+        "tags" : [ "Users" ]
+      }
     }
   },
   "components" : {
@@ -54,7 +991,7 @@
           "code" : {
             "type" : "string",
             "description" : "Machine-readable error code. Switch on this, not on the text.",
-            "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "PAYLOAD_TOO_LARGE", "UNSUPPORTED_MEDIA_TYPE", "RATE_LIMITED", "INTERNAL_ERROR", "SERVICE_UNAVAILABLE" ]
+            "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "INVALID_CODE", "UNAUTHENTICATED", "INVALID_CREDENTIALS", "FORBIDDEN", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "PAYLOAD_TOO_LARGE", "UNSUPPORTED_MEDIA_TYPE", "RATE_LIMITED", "INTERNAL_ERROR", "SERVICE_UNAVAILABLE" ]
           },
           "detail" : {
             "type" : "string",
@@ -87,6 +1024,110 @@
           }
         },
         "required" : [ "code", "detail", "status", "title", "type" ]
+      },
+      "AuthenticatedUser" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "BodyWeight" : {
+        "type" : "object",
+        "properties" : {
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "recordedAt", "weightKg" ]
+      },
+      "BodyWeightRequest" : {
+        "type" : "object",
+        "properties" : {
+          "recordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "weightKg" : {
+            "type" : "number",
+            "example" : 82.5
+          }
+        },
+        "required" : [ "weightKg" ]
+      },
+      "ClientInfo" : {
+        "type" : "object",
+        "properties" : {
+          "ipAddress" : {
+            "type" : "string"
+          },
+          "userAgent" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CreateUploadRequest" : {
+        "type" : "object",
+        "properties" : {
+          "contentType" : {
+            "type" : "string",
+            "example" : "image/jpeg",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "purpose" : {
+            "type" : "string",
+            "enum" : [ "AVATAR" ]
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64",
+            "example" : 348112,
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "contentType", "purpose", "sizeBytes" ]
+      },
+      "DataExport" : {
+        "type" : "object",
+        "properties" : {
+          "bodyWeight" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BodyWeight"
+            }
+          },
+          "generatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "other" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "profile" : {
+            "$ref" : "#/components/schemas/MyProfile"
+          }
+        },
+        "required" : [ "bodyWeight", "generatedAt", "other", "profile" ]
+      },
+      "EmailRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email" ]
       },
       "FieldViolation" : {
         "type" : "object",
@@ -125,6 +1166,393 @@
           }
         },
         "required" : [ "serverTime", "status", "version" ]
+      },
+      "LoginRequest" : {
+        "type" : "object",
+        "properties" : {
+          "deviceName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 512,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email", "password" ]
+      },
+      "MyProfile" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string"
+          },
+          "bio" : {
+            "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "bodyWeightKg" : {
+            "type" : "number"
+          },
+          "bodyWeightRecordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "division" : {
+            "type" : "string",
+            "enum" : [ "MEN", "WOMEN", "OPEN" ]
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "heightCm" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hideBodyStats" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "profileVisibility" : {
+            "type" : "string",
+            "enum" : [ "PUBLIC", "FOLLOWERS" ]
+          },
+          "showOnLeaderboards" : {
+            "type" : "boolean"
+          },
+          "unitPreference" : {
+            "type" : "string",
+            "enum" : [ "KG", "LB" ]
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "birthDate", "createdAt", "division", "email", "hideBodyStats", "id", "profileVisibility", "showOnLeaderboards", "unitPreference", "username" ]
+      },
+      "PasswordResetConfirmRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "newPassword" : {
+            "type" : "string",
+            "maxLength" : 512,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "code", "email", "newPassword" ]
+      },
+      "PublicProfile" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string"
+          },
+          "bio" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "division" : {
+            "type" : "string",
+            "enum" : [ "MEN", "WOMEN", "OPEN" ]
+          },
+          "isPrivate" : {
+            "type" : "boolean"
+          },
+          "isSelf" : {
+            "type" : "boolean"
+          },
+          "memberSince" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "isPrivate", "isSelf", "memberSince", "username" ]
+      },
+      "RefreshRequest" : {
+        "type" : "object",
+        "properties" : {
+          "refreshToken" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "refreshToken" ]
+      },
+      "Session" : {
+        "type" : "object",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "accessTokenExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "refreshToken" : {
+            "type" : "string"
+          },
+          "refreshTokenExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "tokenType" : {
+            "type" : "string",
+            "example" : "Bearer"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "accessToken", "accessTokenExpiresAt", "refreshToken", "refreshTokenExpiresAt", "tokenType", "userId" ]
+      },
+      "SetAvatarRequest" : {
+        "type" : "object",
+        "properties" : {
+          "uploadId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "uploadId" ]
+      },
+      "SignupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "confirmAdult" : {
+            "type" : "boolean"
+          },
+          "division" : {
+            "type" : "string",
+            "enum" : [ "MEN", "WOMEN", "OPEN" ]
+          },
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 512,
+            "minLength" : 0
+          },
+          "username" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "birthDate", "division", "email", "password", "username" ]
+      },
+      "SocialProfile" : {
+        "type" : "object",
+        "properties" : {
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "confirmAdult" : {
+            "type" : "boolean"
+          },
+          "division" : {
+            "type" : "string",
+            "enum" : [ "MEN", "WOMEN", "OPEN" ]
+          },
+          "username" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "birthDate", "division", "username" ]
+      },
+      "SocialSignInRequest" : {
+        "type" : "object",
+        "properties" : {
+          "deviceName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "idToken" : {
+            "type" : "string",
+            "maxLength" : 8192,
+            "minLength" : 0
+          },
+          "nonce" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "profile" : {
+            "$ref" : "#/components/schemas/SocialProfile"
+          },
+          "provider" : {
+            "type" : "string",
+            "enum" : [ "APPLE", "GOOGLE" ]
+          }
+        },
+        "required" : [ "idToken", "provider" ]
+      },
+      "SocialSignInResult" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string",
+            "enum" : [ "SIGNED_IN", "PROFILE_REQUIRED" ]
+          },
+          "session" : {
+            "$ref" : "#/components/schemas/Session"
+          }
+        },
+        "required" : [ "outcome" ]
+      },
+      "UpdateProfileRequest" : {
+        "type" : "object",
+        "properties" : {
+          "bio" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "displayName" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "division" : {
+            "type" : "string",
+            "enum" : [ "MEN", "WOMEN", "OPEN" ]
+          },
+          "heightCm" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 250,
+            "minimum" : 100
+          },
+          "hideBodyStats" : {
+            "type" : "boolean"
+          },
+          "profileVisibility" : {
+            "type" : "string",
+            "enum" : [ "PUBLIC", "FOLLOWERS" ]
+          },
+          "showOnLeaderboards" : {
+            "type" : "boolean"
+          },
+          "unitPreference" : {
+            "type" : "string",
+            "enum" : [ "KG", "LB" ]
+          }
+        }
+      },
+      "UploadTicket" : {
+        "type" : "object",
+        "properties" : {
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "headers" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "method" : {
+            "type" : "string",
+            "example" : "PUT"
+          },
+          "uploadId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "expiresAt", "headers", "method", "uploadId", "url" ]
+      },
+      "VerifySignupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "example" : "042917",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "deviceName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "code", "email" ]
+      }
+    },
+    "securitySchemes" : {
+      "bearer" : {
+        "bearerFormat" : "JWT",
+        "description" : "The access token from a Session. Lasts 15 minutes.",
+        "scheme" : "bearer",
+        "type" : "http"
       }
     }
   }

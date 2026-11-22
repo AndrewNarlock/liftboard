@@ -1,0 +1,87 @@
+package com.liftboard.users.service;
+
+import com.liftboard.users.domain.Division;
+import com.liftboard.users.domain.ProfileVisibility;
+import com.liftboard.users.domain.UnitPreference;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+
+/** Read models returned by {@link ProfileService}. Controllers turn them into API responses. */
+public final class ProfileViews {
+
+    private ProfileViews() {
+    }
+
+    /**
+     * Everything about the caller's own account. Contains private fields, so it is only ever
+     * returned to the account's owner.
+     *
+     * @param id the user id
+     * @param email the email address
+     * @param username the username
+     * @param displayName the display name, or {@code null}
+     * @param bio the bio, or {@code null}
+     * @param avatarUrl a signed URL of the avatar, or {@code null}
+     * @param birthDate the birth date
+     * @param division the division
+     * @param heightCm the height, or {@code null}
+     * @param bodyWeightKg the latest body weight, or {@code null}
+     * @param bodyWeightRecordedAt when it was measured, or {@code null}
+     * @param unitPreference kilograms or pounds
+     * @param profileVisibility who can see the profile
+     * @param hideBodyStats whether age group and weight class are hidden from others
+     * @param showOnLeaderboards whether lifts appear on leaderboards
+     * @param createdAt when the account was created
+     */
+    public record MyProfile(UUID id, String email, String username, String displayName, String bio,
+            String avatarUrl, LocalDate birthDate, Division division, Integer heightCm, BigDecimal bodyWeightKg,
+            Instant bodyWeightRecordedAt, UnitPreference unitPreference, ProfileVisibility profileVisibility,
+            boolean hideBodyStats, boolean showOnLeaderboards, Instant createdAt) {
+    }
+
+    /**
+     * What another signed-in user may see. Never contains the email, birth date, height or weight.
+     *
+     * @param username the username
+     * @param displayName the display name, or {@code null}
+     * @param avatarUrl a signed URL of the avatar, or {@code null}
+     * @param bio the bio; {@code null} when the profile is private to the viewer
+     * @param division the division; {@code null} when the profile is private to the viewer
+     * @param isPrivate {@code true} when the viewer may not see the full profile
+     * @param isSelf {@code true} when viewers look at their own profile
+     * @param memberSince when the account was created
+     */
+    public record PublicProfile(String username, String displayName, String avatarUrl, String bio,
+            Division division, boolean isPrivate, boolean isSelf, Instant memberSince) {
+    }
+
+    /**
+     * Changes to the caller's profile. A {@code null} field is left unchanged. An empty display
+     * name or bio clears it.
+     *
+     * @param displayName the new display name
+     * @param bio the new bio
+     * @param birthDate the new birth date
+     * @param division the new division
+     * @param heightCm the new height in centimetres
+     * @param unitPreference the new unit preference
+     * @param profileVisibility the new visibility
+     * @param hideBodyStats whether to hide age group and weight class
+     * @param showOnLeaderboards whether to appear on leaderboards
+     */
+    public record ProfileChanges(String displayName, String bio, LocalDate birthDate, Division division,
+            Integer heightCm, UnitPreference unitPreference, ProfileVisibility profileVisibility,
+            Boolean hideBodyStats, Boolean showOnLeaderboards) {
+    }
+
+    /**
+     * One body-weight measurement, for its owner.
+     *
+     * @param weightKg kilograms
+     * @param recordedAt when it was measured
+     */
+    public record BodyWeight(BigDecimal weightKg, Instant recordedAt) {
+    }
+}
