@@ -4,8 +4,9 @@ name: Security
 #
 #   every pull request and main:  secrets (gitleaks), static analysis (Semgrep),
 #                                 dependency and config scan (Trivy), npm audit
-#   nightly:                      all of the above, plus OWASP Dependency-Check and an OWASP ZAP
-#                                 scan of a throwaway copy of the stack
+#   weekly (Monday):              all of the above, plus OWASP Dependency-Check and an OWASP ZAP
+#                                 scan of a throwaway copy of the stack. Weekly while the app is
+#                                 unreleased; Phase 6 (hardening) moves this back to nightly.
 #   public repositories only:     CodeQL (it is not free for private repositories)
 
 on:
@@ -13,7 +14,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "17 3 * * *" # nightly, 03:17 UTC
+    - cron: "17 3 * * 1" # weekly, Monday 03:17 UTC (nightly from Phase 6)
   workflow_dispatch:
 
 permissions:
@@ -92,7 +93,7 @@ jobs:
 
   dependency-check:
     name: Backend dependencies (OWASP Dependency-Check)
-    # Nightly only: the first run downloads the whole vulnerability database.
+    # Scheduled runs only: the first run downloads the whole vulnerability database.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
