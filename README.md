@@ -3,17 +3,20 @@
 A mobile app where lifters log lifts at real gyms and compete on per-gym leaderboards, like Strava
 segments for lifting. (LiftBoard is a working name.)
 
-**Status:** Phase 0 (foundations) is built. The backend and the app build, test and talk to each
-other; the only feature so far is a server status screen. Product features start in Phase 1.
-The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** Phase 1 (accounts and profiles) is built: sign-up with an emailed code, sign-in with a
+password or Apple, profiles, profile pictures, data export and account deletion. Phase 2 (gyms and
+the map) is next. The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it in five minutes
 
-You need Git, a JDK (17 or newer), Node.js 24, and Docker Desktop.
+You need Git, a JDK (17 or newer), Node.js 24, and a database: either Docker Desktop, or PostgreSQL
+16 with PostGIS installed directly ([backend/README.md](backend/README.md#running-without-docker)).
 
 ```bash
 # 1. Backend and database (API on http://localhost:8080)
 docker compose up --build
+# or, without Docker, once the database is installed:
+cd backend && ./gradlew bootRun --args='--spring.profiles.active=local'
 
 # 2. In a second terminal: the app
 cd mobile
@@ -27,13 +30,10 @@ opens on a screen that says **Connected** with the server version.
 
 Check the backend by hand: `curl http://localhost:8080/api/v1/health`
 
-No Docker? The backend tests can run against any PostgreSQL with PostGIS instead; see
-[backend/README.md](backend/README.md).
-
 ## Test it
 
 ```bash
-cd backend && ./gradlew check        # unit + integration tests + coverage gate (integration needs Docker)
+cd backend && ./gradlew check        # unit + integration tests + coverage gate (integration needs a database)
 cd mobile  && npm run typecheck && npm run lint && npm run test:ci
 ```
 

@@ -9,6 +9,7 @@ no Terraform: these files are the whole infrastructure (docs/PLAN.md section 12)
 | `docker-compose.prod.yml` | Production on one server: Caddy, API, worker, PostGIS |
 | `Caddyfile` | HTTPS and reverse proxy; hides operational endpoints from the internet |
 | `deploy.sh` | Runs on the server: start a new version, verify it, roll back if unhealthy |
+| `local-postgres-setup.sql` | Local development without Docker: creates the databases in a directly installed PostgreSQL (see `backend/README.md`) |
 
 ## Local
 

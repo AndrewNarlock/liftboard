@@ -15,18 +15,48 @@ it. On Windows use `gradlew.bat` instead of `./gradlew`.
 | `./gradlew bootRun --args='--spring.profiles.active=local'` | Run the API on port 8080 | a database on localhost:5432 |
 | `./gradlew integrationTest -PupdateOpenApi` | Refresh `docs/api/openapi.json` after an API change | same as integrationTest |
 
-The usual way to run everything is `docker compose up --build` from the repo root.
+You can run the database in Docker (`docker compose up --build` from the repo root) or install it
+directly on the computer, as below. Production always uses Docker; local development does not have to.
 
-### Integration tests without Docker
+### Running without Docker
 
-Point them at any disposable PostgreSQL 16 with PostGIS and pg_trgm available:
+1. Install PostgreSQL 16 with the EDB installer from postgresql.org (Windows: Downloads > Windows).
+   Keep the default port 5432 and remember the superuser password you choose.
+2. When the installer finishes, let it open Stack Builder. Pick your PostgreSQL 16, then
+   Spatial Extensions > PostGIS 3.5 bundle (the version CI and production use). Do not create the
+   sample database it offers. Wait for it to finish before step 3.
 
-```bash
-export LIFTBOARD_TEST_DB_URL=jdbc:postgresql://localhost:5432/liftboard_test
-export LIFTBOARD_TEST_DB_USER=liftboard
-export LIFTBOARD_TEST_DB_PASSWORD=...
-./gradlew integrationTest
-```
+   If step 3 later fails with `could not load library ".../postgis-3.dll"`, the PostGIS 3.5.3
+   installer left `libwinpthread-1.dll` only in `bin\postgisgui`. From an administrator Command
+   Prompt, copy it next to PostgreSQL's other libraries, then run step 3 again:
+
+   ```cmd
+   copy "C:\Program Files\PostgreSQL\16\bin\postgisgui\libwinpthread-1.dll" "C:\Program Files\PostgreSQL\16\bin\"
+   ```
+3. Create the databases once, from the repo root, as the superuser (it asks for that password):
+
+   ```powershell
+   & "C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -f infra\local-postgres-setup.sql
+   ```
+
+4. Start the API from `backend/`. With the `local` profile it finds the database without any
+   settings:
+
+   ```powershell
+   .\gradlew.bat bootRun --args='--spring.profiles.active=local'
+   ```
+
+5. Run the integration tests against the `liftboard_test` database:
+
+   ```powershell
+   $env:LIFTBOARD_TEST_DB_URL = 'jdbc:postgresql://localhost:5432/liftboard_test'
+   $env:LIFTBOARD_TEST_DB_USER = 'liftboard'
+   $env:LIFTBOARD_TEST_DB_PASSWORD = 'liftboard_local_only'
+   .\gradlew.bat check
+   ```
+
+The tests never clean tables (they keep their data unique), so `liftboard_test` grows slowly. To
+start over, drop both databases and the role in pgAdmin, then run the setup script again.
 
 ## Layout
 
