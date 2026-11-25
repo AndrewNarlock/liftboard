@@ -4,7 +4,7 @@ Nov 11, 2026
 
 ## 1. Product overview and rules for Claude Code
 
-LiftBoard (working name) is a mobile app where lifters log their lifts at real gyms and compete on a per-gym leaderboard, the way Strava segments work for running. The headline feature is a map of nearby gyms; tapping a gym opens its record board for squat, bench press, deadlift and overhead press, filterable by age group, weight class and gender.
+LiftBoard (working name) is a mobile app where lifters log their lifts at real gyms and compete on a per-gym leaderboard. The headline feature is a map of nearby gyms; tapping a gym opens its record board for squat, bench press, deadlift and overhead press, filterable by age group, weight class and gender.
 
 **How to use this document.** Save it as `docs/PLAN.md` in a new repo, then tell Claude Code to read it and build one phase at a time (section 10 has a prompt per phase). Do not let it start a phase until the previous phase's definition of done passes in CI.
 
