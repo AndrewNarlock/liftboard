@@ -12,5 +12,7 @@ To add one, copy `0000-template.md`, take the next number, and add it to this li
 | [0005](0005-test-tiers.md) | Two backend test tiers, split by whether they need a database |
 | [0006](0006-in-house-authentication.md) | In-house authentication: short JWTs, rotating refresh tokens, emailed codes |
 | [0007](0007-media-storage-and-avatars.md) | Media behind one storage interface (R2 or local disk); avatars re-encoded on the server |
+| [0008](0008-maplibre-and-openstreetmap.md) | MapLibre with free OpenFreeMap tiles instead of Mapbox; gyms imported from OpenStreetMap |
+| [0009](0009-in-memory-map-cache.md) | Map answers cached in the API's memory (Caffeine) instead of Redis |
 
 Decisions the plan asks for later: feed fan-out on read versus on write (Phase 4), billing integration (before Phase 8).

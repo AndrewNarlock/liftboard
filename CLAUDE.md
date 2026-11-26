@@ -9,7 +9,7 @@ The full build plan is in `docs/PLAN.md`. Read it before doing anything. Section
 ## How to work
 
 - Build one phase at a time, in the order in section 10 of `docs/PLAN.md` (Phase 0 to Phase 8). Do only the phase the user names. Do not start the next phase.
-- Current phase: Phase 1 (accounts and profiles) is done, reviewed and tested on a real phone. Next is Phase 2 (gyms and the map), once the user starts it. See the end of `README.md` for how to start a phase.
+- Current phase: Phase 2 (gyms and the map) is built and awaiting review and a phone test (next is Phase 3). See the end of `README.md` for how to start a phase.
 - Every feature ships with tests in the same commit. A feature without tests is not done.
 - Never disable a security check, lint rule or test to make something pass. Fix the cause.
 - No secrets in the repo, ever. Keep `.env.example` with placeholders only.

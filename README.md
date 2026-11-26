@@ -3,9 +3,10 @@
 A mobile app where lifters log lifts at real gyms and compete on per-gym leaderboards, like Strava
 segments for lifting. (LiftBoard is a working name.)
 
-**Status:** Phase 1 (accounts and profiles) is built: sign-up with an emailed code, sign-in with a
-password or Apple, profiles, profile pictures, data export and account deletion. Phase 2 (gyms and
-the map) is next. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** Phase 2 (gyms and the map) is built and awaiting review: gyms imported from
+OpenStreetMap, a clustered map, search, gym pages, and suggestions and reports. Phase 1 (accounts
+and profiles) is done. Phase 3 (lifts and leaderboards) is next. Since Phase 2 the app needs a
+development build instead of Expo Go ([mobile/README.md](mobile/README.md)). The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it in five minutes
 

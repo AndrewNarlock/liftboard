@@ -6,5 +6,7 @@ Scripts that support development but are not part of the app or the backend.
 | --- | --- |
 | `api-client/` | Generates `mobile/src/api/schema.d.ts` from `docs/api/openapi.json`. Run it with `npm run generate:api` in `mobile/`. It has its own `package.json` because the generator needs TypeScript 5 while the app uses TypeScript 6 (see ADR 0003) |
 
-Coming in later phases: the OpenStreetMap gym import (Phase 2), the seed data generator and the k6
-load tests (Phases 2 and 3).
+| `gym-import/` | How to import gyms from OpenStreetMap (the code is in the backend) |
+| `loadtest/` | k6 load tests; `map.js` checks the map latency target |
+
+Coming in later phases: the seed data generator (Phase 3).
