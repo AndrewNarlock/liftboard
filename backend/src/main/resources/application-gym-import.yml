@@ -1,0 +1,14 @@
+# One-off OpenStreetMap gym import (tools/gym-import/README.md). Add this profile next to the
+# environment profile, for example: --spring.profiles.active=local,gym-import
+# --liftboard.gyms.osm-import.area=south-puget-sound
+#
+# The process serves no HTTP, applies migrations like the API does, imports once, and exits.
+
+spring:
+  main:
+    web-application-type: none
+
+liftboard:
+  gyms:
+    osm-import:
+      run: true
