@@ -104,6 +104,8 @@ live with for now, with the reason).
 | TLS 1.2+ (Cloudflare and Caddy), HSTS | done in config; verified at deployment |
 | Database and bucket encryption at rest | planned, Phase 6 (provider settings) |
 | Privacy policy and terms | planned, Phase 6 |
+| The user's location stays on the phone, except that search sends it with that one request to rank nearby gyms; the API never stores or logs it. The app asks only for "while using the app" permission, never background location | done |
+| Gym suggestions and reports are personal data: included in the export and deleted with the account | done |
 
 ### Infrastructure and supply chain
 
@@ -118,6 +120,15 @@ See docs/PLAN.md section 12 for server hardening. In the repository today:
 | Actions pinned to commit hashes; Dependabot monthly for minor and patch updates | done |
 
 ## 4. Known gaps and open risks
+
+- **Map tiles come from OpenFreeMap**, a free service with no guarantee. Each phone fetches tiles
+  from it directly, so OpenFreeMap sees the phone's IP address and the map area it shows (the same
+  as any map provider). If it changes terms or goes down, switch `EXPO_PUBLIC_MAP_STYLE_URL`
+  (ADR 0008).
+- **OpenStreetMap licence (ODbL).** Attribution is shown. Whether our gym table is a derivative
+  database that must be shared goes to the legal review before launch (ADR 0008).
+- **Gym submissions wait for a moderator queue that arrives in Phase 5.** Until then they are only
+  stored (10 a day per user), so spam cannot reach the map.
 
 - **No independent penetration test yet.** Required before public launch (docs/PLAN.md section 11).
 - **Rate-limit state lives in memory.** It resets when the API restarts and would not be shared

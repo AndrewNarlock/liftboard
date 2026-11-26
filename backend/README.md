@@ -65,10 +65,12 @@ src/main/java/com/liftboard/
   common/        error format, request ids (shared by every feature)
   config/        security, CORS, clock, OpenAPI, settings
   system/        the health endpoint
-  auth/ users/ media/ gyms/ lifts/ leaderboard/ feed/ moderation/ notifications/
+  auth/ users/ media/   accounts, profiles, uploads (Phase 1)
+  gyms/                 the map, search, OSM import, suggestions (Phase 2)
+  lifts/ leaderboard/ feed/ moderation/ notifications/
                  empty until their phase; each will hold api/ service/ domain/ repository/
 src/main/resources/
-  application*.yml     settings per profile: local, prod, worker
+  application*.yml     settings per profile: local, prod, worker, gym-import
   db/migration/        Flyway SQL; never edit a merged file, add a new one
 src/test/java/com/liftboard/
   ArchitectureTest     the package rules
@@ -104,6 +106,9 @@ src/test/java/com/liftboard/
 | `POST /api/v1/users/me/body-weight` | signed in | Record body weight (private) |
 | `GET /api/v1/users/{username}` | signed in | Another user's public profile |
 | `POST /api/v1/media/uploads` | signed in | Pre-signed URL for one upload |
+| `GET /api/v1/gyms?bbox=` | signed in | Gyms in the visible map area (at most 200) |
+| `GET /api/v1/gyms/search`, `/gyms/nearby`, `/gyms/{id}` | signed in | Search by name or address, gyms near a point, one gym |
+| `POST /api/v1/gyms/suggestions`, `/gyms/{id}/reports` | signed in, 10 a day | A missing gym or a problem, for a moderator |
 
 The full contract, with every field, is `docs/api/openapi.json`.
 

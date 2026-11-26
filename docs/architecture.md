@@ -1,6 +1,6 @@
 # Architecture
 
-How LiftBoard is put together as of Phase 0. The target design is in [PLAN.md](PLAN.md); the
+How LiftBoard is put together as of Phase 2. The target design is in [PLAN.md](PLAN.md); the
 reasons behind individual choices are in [adr/](adr/). Update this file whenever a phase changes
 the picture.
 
@@ -9,7 +9,9 @@ the picture.
 Phase 0 built the foundation. Phase 1 added accounts: email signup with an emailed code, password
 login, Sign in with Apple and Google (Google on the server only so far), sessions with rotating
 refresh tokens, password reset, profiles and settings, avatar uploads, data export and account
-deletion. The worker now runs clean-up jobs.
+deletion. The worker now runs clean-up jobs. Phase 2 added gyms: an OpenStreetMap import, the map
+(gyms in the visible area, clustered on the phone), search, nearby gyms, and suggestions and reports
+that wait for a moderator.
 
 ```mermaid
 flowchart LR
@@ -23,7 +25,7 @@ flowchart LR
 ```
 
 Uploaded files go from the app straight to Cloudflare R2 through pre-signed URLs (local disk in
-development). Cloudflare in front of Caddy and Redis (optional) arrive in later phases.
+development). Map tiles come straight from OpenFreeMap to the phone; the API only sends gym points. Cloudflare in front of Caddy and Redis (optional) arrive in later phases.
 
 ### Signing in
 
@@ -49,13 +51,29 @@ Account deletion wipes personal fields in one transaction, publishes `AccountDel
 auth feature removes sign-in methods and revokes sessions, and leaves the row for the worker to
 purge after 30 days.
 
+### Gyms and the map
+
+Design in [ADR 0008](adr/0008-maplibre-and-openstreetmap.md) and [ADR 0009](adr/0009-in-memory-map-cache.md).
+
+1. **Import** (run by hand, see `tools/gym-import/README.md`): the API jar with the `gym-import`
+   profile downloads one named area from the Overpass API, keeps places where people lift
+   (`OsmGymRules`), and upserts them by OSM type and id. Re-running adds nothing twice.
+2. **Map**: the app sends its visible rectangle (`GET /gyms?bbox=w,s,e,n`). The API grows it to a
+   grid, answers from its in-memory cache or runs a GiST bounding-box query, and returns at most
+   200 gyms with `truncated` if there were more. The phone clusters the pins.
+3. **Search** (`/gyms/search`) matches partial names and addresses and small typos (trigram
+   indexes), ranking nearer gyms first when the app sends the user's position. **Nearby**
+   (`/gyms/nearby`) uses `ST_DWithin` on the geography index.
+4. **Suggestions and reports** are stored as pending `gym_submissions` (10 a day per user). The
+   moderator queue that approves them arrives in Phase 5.
+
 ## Repository layout
 
 ```
 backend/   Spring Boot API and worker (Java 21, Gradle), organized by feature
 mobile/    Expo app (TypeScript, Expo Router, TanStack Query)
 infra/     Docker Compose files, Caddy config and the deploy script
-tools/     api-client/ generates the app's API types; import and load tools come later
+tools/     api-client/ (app API types), gym-import/ (OpenStreetMap import), loadtest/ (k6)
 docs/      PLAN.md, this file, api/openapi.json (the API contract), adr/, runbooks/
 .github/   CI workflows and Dependabot
 ```
@@ -69,7 +87,9 @@ Packages under `com.liftboard` are features, plus two shared ones:
 | `common` | Error format, request ids. Depends on no feature |
 | `config` | Security rules, CORS, clock, OpenAPI description, settings |
 | `system` | The public health endpoint |
-| `auth`, `users`, `media`, `gyms`, `lifts`, `leaderboard`, `feed`, `moderation`, `notifications` | Empty until their phase |
+| `auth`, `users`, `media` | Accounts, profiles and uploads (Phase 1) |
+| `gyms` | Gyms, the map, search, the OSM import, suggestions and reports (Phase 2) |
+| `lifts`, `leaderboard`, `feed`, `moderation`, `notifications` | Empty until their phase |
 
 Inside a feature the layers are `api` (controllers, DTOs), `service` (use cases), `domain`
 (entities, rules) and `repository` (database access). `ArchitectureTest` enforces:
@@ -98,7 +118,9 @@ PostgreSQL is the source of truth. Flyway owns the schema: every change is a new
 `backend/src/main/resources/db/migration/`, and Hibernate only validates. `V1__init.sql` installs
 the PostGIS and pg_trgm extensions. `V2__accounts.sql` adds users, sign-in methods, refresh tokens,
 pending signups, one-time codes, body weight, uploads and the append-only audit log (a trigger
-rejects updates and deletes). Tables arrive with their features.
+rejects updates and deletes). `V3__gyms.sql` adds gyms (latitude and longitude, plus a PostGIS
+geography column the database derives from them, with GiST and trigram indexes) and gym submissions.
+Tables arrive with their features.
 
 ## API contract
 
@@ -121,6 +143,9 @@ src/theme/            colors, spacing, light and dark
 Server data goes through TanStack Query. Every failed call becomes an `ApiFailure` (`network`,
 `timeout` or `api`), so screens handle errors one way. The backend URL comes from
 `EXPO_PUBLIC_API_URL`; a release build refuses anything that is not HTTPS.
+
+The map (`GymMap`, the only file that uses MapLibre) needs native code, so the app runs in a
+development build, not Expo Go. The signed-in home screen is `/map`.
 
 ## Environments
 
