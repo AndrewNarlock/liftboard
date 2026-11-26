@@ -68,7 +68,7 @@ export function ResetPasswordScreen() {
       const session = await login({ email, password, deviceName: Platform.OS });
       await signedIn(session);
     },
-    onSuccess: () => router.replace('/profile'),
+    onSuccess: () => router.replace('/map'),
     onError: (error) => setPasswordError(serverFieldErrors(error).newPassword),
   });
 

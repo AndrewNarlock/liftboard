@@ -1,7 +1,7 @@
 # mobile
 
 The LiftBoard app for iOS and Android: Expo SDK 58, React Native, TypeScript, Expo Router,
-TanStack Query.
+TanStack Query, MapLibre for the gym map.
 
 ## Run it
 
@@ -12,14 +12,32 @@ npm start
 
 Then open it one of these ways:
 
-- **Your own phone (simplest):** install Expo Go, scan the QR code. The phone must reach the
+- **Your own phone (simplest):** install the development build (below), scan the QR code. The phone must reach the
   backend, so start the backend with `LIFTBOARD_API_BIND=0.0.0.0` (see `infra/README.md`) and set
   `EXPO_PUBLIC_API_URL=http://<this computer's Wi-Fi address>:8080` in `mobile/.env`.
 - **Android emulator:** press `a`. It reaches the backend on this computer with no configuration.
-- **iOS simulator:** needs a Mac. On Windows, use a real iPhone with Expo Go.
+- **iOS simulator:** needs a Mac. On Windows, use an Android phone for now.
 
-From Phase 2 the map needs native code that Expo Go does not include, so the app will need a
-development build instead.
+**Since Phase 2 the app does not open in Expo Go**: the map needs native code that Expo Go does
+not include. Use a development build instead (below). The Android emulator works the same way.
+
+## Development build (needed since Phase 2)
+
+A development build is your own copy of the app with the native code it needs. You make it once
+with EAS, Expo's free build service, and only rebuild when native packages change. JavaScript
+changes still load instantly from `npm start`.
+
+1. Sign in once: `npx eas-cli login` (your free Expo account).
+2. Android: `npx eas-cli build --platform android --profile development`. It builds in the cloud
+   (the free plan queues builds, so it can take a while) and gives you a link and QR code.
+3. Open the link on your phone and install the app (allow installing from your browser if asked).
+4. Start the bundler with `npm start`, open the LiftBoard app, and pick this computer from the list
+   or scan the QR code.
+
+iPhone builds need the Apple Developer Program; that comes at the end of the project.
+
+The map loads OpenFreeMap's free style unless `EXPO_PUBLIC_MAP_STYLE_URL` is set (docs/adr/0008).
+Gyms come from your local database; import them first (tools/gym-import/README.md).
 
 ## Trying sign-up in development
 
@@ -31,11 +49,9 @@ development build instead.
 Password reset works the same way. Profile pictures are stored on this computer, in
 `~/.liftboard/media`.
 
-**Sign in with Apple** works in Expo Go on an iPhone, but Expo Go signs in as Expo's own app, so the
-backend must accept that audience: start it with
-`LIFTBOARD_APPLE_AUDIENCES=com.liftboard.app,host.exp.Exponent`. In a real build only
-`com.liftboard.app` is needed. **Google sign-in** is not in the app yet: it needs Google OAuth
-client ids and a development build (it cannot run in Expo Go). The server already supports it.
+**Sign in with Apple** needs an iPhone build; the backend must accept the audience
+`com.liftboard.app` (`LIFTBOARD_APPLE_AUDIENCES`). **Google sign-in** is not in the app yet: it needs Google OAuth
+client ids and a development build (the development build can carry it once the client ids exist). The server already supports it.
 
 ## Commands
 

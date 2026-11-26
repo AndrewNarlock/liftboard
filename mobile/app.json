@@ -38,6 +38,16 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "LiftBoard uses your location to show gyms near you. It is not stored.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
       ]
     ],
     "scheme": "liftboard",

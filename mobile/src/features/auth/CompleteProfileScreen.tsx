@@ -58,7 +58,7 @@ export function CompleteProfileScreen() {
     },
     onSuccess: () => {
       clearPending(null);
-      router.replace('/profile');
+      router.replace('/map');
     },
     onError: (error) => setErrors(serverFieldErrors(error)),
   });

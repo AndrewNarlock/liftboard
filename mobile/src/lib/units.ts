@@ -41,3 +41,26 @@ export function parseWeight(text: string, unit: WeightUnit): number | null {
   }
   return unit === 'KG' ? Math.round(value * 100) / 100 : lbToKg(value);
 }
+
+/** Metres in an international mile. */
+const METERS_PER_MILE = 1609.344;
+
+/**
+ * Shows a distance in the unit system that goes with the user's weight unit (kg users see
+ * kilometres, lb users see miles).
+ *
+ * @param meters the distance in metres
+ * @param unit the user's weight unit
+ * @returns for example `850 m`, `2.4 km` or `1.5 mi`
+ */
+export function formatDistance(meters: number, unit: WeightUnit): string {
+  if (unit === 'LB') {
+    const miles = meters / METERS_PER_MILE;
+    return `${miles < 10 ? miles.toFixed(1) : Math.round(miles).toString()} mi`;
+  }
+  if (meters < 1000) {
+    return `${Math.round(meters / 10) * 10} m`;
+  }
+  const km = meters / 1000;
+  return `${km < 10 ? km.toFixed(1) : Math.round(km).toString()} km`;
+}

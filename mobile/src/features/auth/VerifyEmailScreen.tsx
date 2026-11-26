@@ -25,7 +25,7 @@ export function VerifyEmailScreen() {
       const session = await verifySignup({ email, code: code.trim(), deviceName: Platform.OS });
       await signedIn(session);
     },
-    onSuccess: () => router.replace('/profile'),
+    onSuccess: () => router.replace('/map'),
   });
 
   const resend = useMutation({
