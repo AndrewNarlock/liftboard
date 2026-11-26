@@ -110,3 +110,10 @@ liftboard:
   worker:
     # Scheduled jobs run only in the worker process (application-worker.yml turns this on).
     enabled: false
+  gyms:
+    osm-import:
+      # Areas the OpenStreetMap import can download, as west,south,east,north. Launch is one metro
+      # area (docs/PLAN.md section 9); add more here. See tools/gym-import/README.md.
+      areas:
+        # About 25 km around University Place, WA: Tacoma, Lakewood, Gig Harbor, Puyallup, Federal Way.
+        south-puget-sound: "-122.88,47.01,-122.22,47.46"

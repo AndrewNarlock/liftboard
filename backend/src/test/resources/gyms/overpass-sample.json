@@ -1,0 +1,16 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API (sample written for tests; not real OpenStreetMap data)",
+  "elements": [
+    {"type": "node", "id": 1001, "lat": 47.2357, "lon": -122.5504,
+     "tags": {"leisure": "fitness_centre", "name": "Sample Barbell Club", "addr:city": "University Place"}},
+    {"type": "way", "id": 2002, "center": {"lat": 47.25, "lon": -122.45},
+     "tags": {"leisure": "fitness_centre", "name": "Sample Strength", "sport": "powerlifting", "building": "yes", "levels": 2}},
+    {"type": "node", "id": 3003, "lat": 47.26, "lon": -122.44,
+     "tags": {"leisure": "fitness_centre", "name": "Sample Yoga", "sport": "yoga"}},
+    {"type": "area", "id": 4004, "tags": {"name": "Not an element type the import reads"}},
+    {"type": "node", "lat": 47.27, "lon": -122.43, "tags": {"name": "No id"}},
+    {"type": "relation", "id": 5005, "tags": {"name": "No centre"}},
+    {"type": "node", "id": 6006, "lat": 95.0, "lon": -122.43, "tags": {"name": "Impossible latitude"}}
+  ]
+}

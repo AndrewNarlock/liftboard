@@ -13,6 +13,9 @@ liftboard:
       audiences: com.liftboard.app
     google:
       audiences: test-web-client.apps.googleusercontent.com
+  gyms:
+    # Small, so GymIT can show a truncated map answer without importing 200 gyms.
+    map-limit: 5
   media:
     local:
       # A fresh folder per run, in the system temp folder.
