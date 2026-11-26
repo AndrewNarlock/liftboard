@@ -108,7 +108,7 @@ describe('VerifyEmailScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Code'), '12 34-56');
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/profile'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/map'));
     expect((await bodyOf(fetchMock)).code).toBe('123456');
     expect(useSessionStore.getState().status).toBe('signedIn');
   });
@@ -144,7 +144,7 @@ describe('SignInScreen', () => {
     await fireEvent.changeText(screen.getByLabelText('Password'), 'correct horse battery');
     await fireEvent.press(screen.getByRole('button', { name: 'Log in' }));
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/profile'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/map'));
     expect(useSessionStore.getState().session?.accessToken).toBe('access');
   });
 
@@ -201,7 +201,7 @@ describe('password reset', () => {
     await fireEvent.changeText(screen.getByLabelText('New password'), 'a brand new passphrase');
     await fireEvent.press(screen.getByRole('button', { name: 'Set new password' }));
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/profile'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/map'));
     expect(await bodyOf(fetchMock, 0)).toEqual({ email: 'sam@example.com', code: '123456', newPassword: 'a brand new passphrase' });
     expect(await bodyOf(fetchMock, 1)).toMatchObject({ email: 'sam@example.com', password: 'a brand new passphrase' });
   });
@@ -236,7 +236,7 @@ describe('CompleteProfileScreen', () => {
     await fireEvent.press(screen.getByRole('checkbox', { name: 'I am 18 or older' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/profile'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/map'));
     expect(await bodyOf(fetchMock)).toMatchObject({
       provider: 'APPLE',
       idToken: 'apple-jwt',

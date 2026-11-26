@@ -51,3 +51,38 @@ export const apiBaseUrl = resolveApiBaseUrl({
   platform: Platform.OS,
   isDev: __DEV__,
 });
+
+/** Inputs for {@link resolveMapStyleUrl}. */
+export interface MapStyleInput {
+  /** The value of `EXPO_PUBLIC_MAP_STYLE_URL`, if set. */
+  readonly configured: string | undefined;
+}
+
+/** OpenFreeMap's "liberty" style: free, no account or key, OpenStreetMap data (docs/adr/0008). */
+export const DEFAULT_MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+
+/**
+ * Decides which map style (streets, labels, colors) the map loads.
+ *
+ * @returns `EXPO_PUBLIC_MAP_STYLE_URL` if set, otherwise {@link DEFAULT_MAP_STYLE_URL}
+ * @throws if the configured value is not an https URL
+ */
+export function resolveMapStyleUrl({ configured }: MapStyleInput): string {
+  const value = configured?.trim();
+  if (!value) {
+    return DEFAULT_MAP_STYLE_URL;
+  }
+  if (!/^https:\/\/[^\s]+$/i.test(value)) {
+    throw new Error('EXPO_PUBLIC_MAP_STYLE_URL must be an https URL.');
+  }
+  return value;
+}
+
+/** The map style this build loads. Public by design. */
+export const mapStyleUrl = resolveMapStyleUrl({ configured: process.env.EXPO_PUBLIC_MAP_STYLE_URL });
+
+/**
+ * Where the map opens when the user's location is unknown: the launch area, University Place, WA
+ * (docs/PLAN.md section 9 launches in one metro area first).
+ */
+export const DEFAULT_MAP_CENTER = { latitude: 47.2357, longitude: -122.5504 } as const;

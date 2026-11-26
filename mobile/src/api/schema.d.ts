@@ -203,6 +203,120 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/gyms": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Gyms in a map area
+         * @description Returns at most 200 gyms; `truncated` says there were more. The area may be rounded outward a little, so gyms just off screen can be included.
+         */
+        readonly get: operations["getGymsInArea"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/gyms/nearby": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /** Gyms near a point, nearest first */
+        readonly get: operations["getNearbyGyms"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/gyms/search": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Search gyms by name or address
+         * @description Small typos still match. Give latitude and longitude together to rank nearer gyms first and get distances.
+         */
+        readonly get: operations["searchGyms"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/gyms/suggestions": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Suggest a missing gym
+         * @description A moderator reviews it before it appears on the map.
+         */
+        readonly post: operations["suggestGym"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/gyms/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /** Get a gym */
+        readonly get: operations["getGym"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/gyms/{id}/reports": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Report a problem with a gym
+         * @description A moderator reviews it. Sending the same report again changes nothing.
+         */
+        readonly post: operations["reportGym"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/health": {
         readonly parameters: {
             readonly query?: never;
@@ -424,6 +538,49 @@ export interface components {
              */
             readonly message: string;
         };
+        readonly Gym: {
+            readonly address?: string;
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: double */
+            readonly latitude: number;
+            /** Format: double */
+            readonly longitude: number;
+            readonly name: string;
+            /** @enum {string} */
+            readonly source: "OSM" | "USER";
+            /** @enum {string} */
+            readonly status: "ACTIVE" | "CLOSED";
+        };
+        readonly GymList: {
+            readonly gyms: readonly components["schemas"]["GymSummary"][];
+        };
+        readonly GymMap: {
+            readonly gyms: readonly components["schemas"]["GymSummary"][];
+            readonly truncated: boolean;
+        };
+        readonly GymSubmission: {
+            /** Format: date-time */
+            readonly createdAt: string;
+            /** Format: uuid */
+            readonly id: string;
+            /** @enum {string} */
+            readonly kind: "NEW_GYM" | "REPORT";
+            /** @enum {string} */
+            readonly status: "PENDING" | "APPROVED" | "REJECTED";
+        };
+        readonly GymSummary: {
+            readonly address?: string;
+            /** Format: double */
+            readonly distanceMeters?: number;
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: double */
+            readonly latitude: number;
+            /** Format: double */
+            readonly longitude: number;
+            readonly name: string;
+        };
         /** @description Returned when the service is up and can reach its database. */
         readonly HealthResponse: {
             /**
@@ -492,6 +649,11 @@ export interface components {
         readonly RefreshRequest: {
             readonly refreshToken: string;
         };
+        readonly ReportGymRequest: {
+            readonly note?: string;
+            /** @enum {string} */
+            readonly reason: "CLOSED" | "WRONG_LOCATION" | "WRONG_DETAILS" | "DUPLICATE" | "NOT_A_GYM";
+        };
         readonly Session: {
             readonly accessToken: string;
             /** Format: date-time */
@@ -540,6 +702,15 @@ export interface components {
             /** @enum {string} */
             readonly outcome: "SIGNED_IN" | "PROFILE_REQUIRED";
             readonly session?: components["schemas"]["Session"];
+        };
+        readonly SuggestGymRequest: {
+            readonly address?: string;
+            /** Format: double */
+            readonly latitude: number;
+            /** Format: double */
+            readonly longitude: number;
+            readonly name: string;
+            readonly note?: string;
         };
         readonly UpdateProfileRequest: {
             readonly bio?: string;
@@ -590,18 +761,25 @@ export type CreateUploadRequest = components['schemas']['CreateUploadRequest'];
 export type DataExport = components['schemas']['DataExport'];
 export type EmailRequest = components['schemas']['EmailRequest'];
 export type FieldViolation = components['schemas']['FieldViolation'];
+export type Gym = components['schemas']['Gym'];
+export type GymList = components['schemas']['GymList'];
+export type GymMap = components['schemas']['GymMap'];
+export type GymSubmission = components['schemas']['GymSubmission'];
+export type GymSummary = components['schemas']['GymSummary'];
 export type HealthResponse = components['schemas']['HealthResponse'];
 export type LoginRequest = components['schemas']['LoginRequest'];
 export type MyProfile = components['schemas']['MyProfile'];
 export type PasswordResetConfirmRequest = components['schemas']['PasswordResetConfirmRequest'];
 export type PublicProfile = components['schemas']['PublicProfile'];
 export type RefreshRequest = components['schemas']['RefreshRequest'];
+export type ReportGymRequest = components['schemas']['ReportGymRequest'];
 export type Session = components['schemas']['Session'];
 export type SetAvatarRequest = components['schemas']['SetAvatarRequest'];
 export type SignupRequest = components['schemas']['SignupRequest'];
 export type SocialProfile = components['schemas']['SocialProfile'];
 export type SocialSignInRequest = components['schemas']['SocialSignInRequest'];
 export type SocialSignInResult = components['schemas']['SocialSignInResult'];
+export type SuggestGymRequest = components['schemas']['SuggestGymRequest'];
 export type UpdateProfileRequest = components['schemas']['UpdateProfileRequest'];
 export type UploadTicket = components['schemas']['UploadTicket'];
 export type VerifySignupRequest = components['schemas']['VerifySignupRequest'];
@@ -1005,6 +1183,233 @@ export interface operations {
         readonly requestBody?: never;
         readonly responses: {
             /** @description Too many attempts; see the Retry-After header. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getGymsInArea: {
+        readonly parameters: {
+            readonly query: {
+                /**
+                 * @description west,south,east,north in degrees; west > east crosses longitude 180
+                 * @example -122.6,47.2,-122.5,47.3
+                 */
+                readonly bbox: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The gyms. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["GymMap"];
+                };
+            };
+            /** @description The box is not valid. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getNearbyGyms: {
+        readonly parameters: {
+            readonly query: {
+                readonly latitude: number;
+                readonly longitude: number;
+                /** @description 1 to 50 km */
+                readonly radiusKm?: number;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Up to 50 gyms with distances. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["GymList"];
+                };
+            };
+            /** @description The point or radius is not valid. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly searchGyms: {
+        readonly parameters: {
+            readonly query: {
+                /** @description 2 to 100 characters */
+                readonly q: string;
+                readonly latitude?: number;
+                readonly longitude?: number;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Up to 20 matches. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["GymList"];
+                };
+            };
+            /** @description The search is too short or too long. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly suggestGym: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SuggestGymRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The suggestion was received. */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["GymSubmission"];
+                };
+            };
+            /** @description A value was not accepted. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many submissions today. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getGym: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The gym, open or closed. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Gym"];
+                };
+            };
+            /** @description No such gym. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly reportGym: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ReportGymRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The report was received. */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A value was not accepted. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such gym. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many submissions today. */
             readonly 429: {
                 headers: {
                     readonly [name: string]: unknown;

@@ -15,5 +15,5 @@ export default function Index() {
       </View>
     );
   }
-  return <Redirect href={status === 'signedIn' ? '/profile' : '/welcome'} />;
+  return <Redirect href={status === 'signedIn' ? '/map' : '/welcome'} />;
 }

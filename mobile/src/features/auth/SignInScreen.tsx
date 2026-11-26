@@ -25,7 +25,7 @@ export function SignInScreen() {
       const session = await login({ email: email.trim(), password, deviceName: Platform.OS });
       await signedIn(session);
     },
-    onSuccess: () => router.replace('/profile'),
+    onSuccess: () => router.replace('/map'),
   });
 
   const submit = () => {

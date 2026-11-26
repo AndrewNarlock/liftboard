@@ -20,6 +20,11 @@ export default function SignedInLayout() {
         contentStyle: { backgroundColor: colors.background },
       }}
     >
+      <Stack.Screen name="map" options={{ headerShown: false }} />
+      <Stack.Screen name="gyms/search" options={{ title: 'Find a gym' }} />
+      <Stack.Screen name="gyms/suggest" options={{ title: 'Suggest a gym' }} />
+      <Stack.Screen name="gyms/[id]/index" options={{ title: 'Gym' }} />
+      <Stack.Screen name="gyms/[id]/report" options={{ title: 'Report a problem' }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />

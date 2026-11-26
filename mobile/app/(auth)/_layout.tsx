@@ -8,7 +8,7 @@ export default function AuthLayout() {
   const status = useSessionStore((s) => s.status);
   const { colors } = useTheme();
   if (status === 'signedIn') {
-    return <Redirect href="/profile" />;
+    return <Redirect href="/map" />;
   }
   return (
     <Stack
