@@ -3,9 +3,9 @@
 A mobile app where lifters log lifts at real gyms and compete on per-gym leaderboards, like Strava
 segments for lifting. (LiftBoard is a working name.)
 
-**Status:** Phase 2 (gyms and the map) is built and awaiting review: gyms imported from
-OpenStreetMap, a clustered map, search, gym pages, and suggestions and reports. Phase 1 (accounts
-and profiles) is done. Phase 3 (lifts and leaderboards) is next. Since Phase 2 the app needs a
+**Status:** Phases 1 to 3 are done and tested on an Android phone: accounts and profiles, the gym
+map, and lifts and leaderboards (logging lifts, per-gym boards with filters, the "Beat this" card,
+gym records and lifter stats). Phase 4 (feed and social) is next. Since Phase 2 the app needs a
 development build instead of Expo Go ([mobile/README.md](mobile/README.md)). The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it in five minutes
@@ -25,9 +25,9 @@ npm install
 npm start
 ```
 
-Press `a` for the Android emulator, or scan the QR code with Expo Go on your phone (a phone needs
-two settings so it can reach your computer; see [mobile/README.md](mobile/README.md)). The app
-opens on a screen that says **Connected** with the server version.
+Open the LiftBoard development build on your phone and scan the QR code (a phone needs a
+development build and two settings so it can reach your computer; see
+[mobile/README.md](mobile/README.md)). After you sign in, the app opens on the gym map.
 
 Check the backend by hand: `curl http://localhost:8080/api/v1/health`
 
@@ -70,8 +70,9 @@ Start with [docs/architecture.md](docs/architecture.md) for how the pieces fit, 
 
 ## Testing on iPhone from Windows
 
-Windows cannot run the iOS simulator. Use Expo Go on a real iPhone for now, and Expo's cloud build
-service with TestFlight once the app needs native code (Phase 2 onward).
+Windows cannot run the iOS simulator. Since Phase 2 the app needs native code, so an iPhone needs
+an iOS build from Expo's cloud build service (EAS), installed through TestFlight. iPhone testing is
+planned for the end of the project.
 
 ## Decisions still open
 
