@@ -12,7 +12,11 @@ import com.liftboard.gyms.repository.GymQueries;
 import com.liftboard.gyms.repository.GymRepository;
 import com.liftboard.gyms.service.GymViews.GymArea;
 import com.liftboard.gyms.service.GymViews.GymDetails;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Service;
@@ -105,6 +109,24 @@ public class GymMapService {
         Gym gym = gyms.findById(id).orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Gym not found."));
         return new GymDetails(gym.id(), gym.name(), gym.address().orElse(null), gym.position(), gym.status(),
                 gym.source());
+    }
+
+    /**
+     * Returns the names of several gyms in one query, open or closed, for lists that show where
+     * something happened (lift history, records).
+     *
+     * @param ids the gyms
+     * @return name by id; ids that do not exist are left out
+     */
+    public Map<UUID, String> names(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, String> names = new HashMap<>();
+        for (Gym gym : gyms.findAllById(Set.copyOf(ids))) {
+            names.put(gym.id(), gym.name());
+        }
+        return names;
     }
 
     private GymArea loadArea(BoundingBox snapped) {

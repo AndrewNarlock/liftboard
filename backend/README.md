@@ -14,6 +14,7 @@ it. On Windows use `gradlew.bat` instead of `./gradlew`.
 | `./gradlew check` | Both, plus the coverage gate. This is what CI runs | same |
 | `./gradlew bootRun --args='--spring.profiles.active=local'` | Run the API on port 8080 | a database on localhost:5432 |
 | `./gradlew integrationTest -PupdateOpenApi` | Refresh `docs/api/openapi.json` after an API change | same as integrationTest |
+| `./gradlew seedCheck` | Leaderboard against an independent ranking on the 1,000,000-lift seed, with timings | a database seeded with `tools/seed/seed.sql` |
 
 You can run the database in Docker (`docker compose up --build` from the repo root) or install it
 directly on the computer, as below. Production always uses Docker; local development does not have to.
@@ -67,7 +68,9 @@ src/main/java/com/liftboard/
   system/        the health endpoint
   auth/ users/ media/   accounts, profiles, uploads (Phase 1)
   gyms/                 the map, search, OSM import, suggestions (Phase 2)
-  lifts/ leaderboard/ feed/ moderation/ notifications/
+  lifts/ leaderboard/   lift logging, boards, records, stats (Phase 3)
+  common/outbox/        the transactional outbox (Phase 3)
+  feed/ moderation/ notifications/
                  empty until their phase; each will hold api/ service/ domain/ repository/
 src/main/resources/
   application*.yml     settings per profile: local, prod, worker, gym-import
@@ -109,6 +112,12 @@ src/test/java/com/liftboard/
 | `GET /api/v1/gyms?bbox=` | signed in | Gyms in the visible map area (at most 200) |
 | `GET /api/v1/gyms/search`, `/gyms/nearby`, `/gyms/{id}` | signed in | Search by name or address, gyms near a point, one gym |
 | `POST /api/v1/gyms/suggestions`, `/gyms/{id}/reports` | signed in, 10 a day | A missing gym or a problem, for a moderator |
+| `POST /api/v1/lifts` | signed in, 20 a day | Log a lift; it goes on the Unverified board |
+| `DELETE /api/v1/lifts/{id}` | the lift's owner | Delete one of my lifts |
+| `GET /api/v1/users/{username}/lifts`, `/lift-stats` | signed in; private profiles only to their owner | Lift history; bests, progress and records held |
+| `GET /api/v1/gyms/{id}/leaderboard`, `/leaderboard/beat-this` | signed in | A gym's board with filters and my row; the number to beat in my bracket |
+| `GET /api/v1/gyms/{id}/records` | signed in | First place for each lift at a gym |
+| `GET /api/v1/leaderboard/options` | signed in | Age groups, weight classes, and whether the Verified board is on |
 
 The full contract, with every field, is `docs/api/openapi.json`.
 

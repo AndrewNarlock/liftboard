@@ -1,7 +1,7 @@
 # Background worker. Add this profile next to the environment profile, for example
 # SPRING_PROFILES_ACTIVE=prod,worker. The worker runs the same code as the API but serves no HTTP.
-# It runs the scheduled clean-up jobs (expired sign-in rows, abandoned uploads, purging deleted
-# accounts); the outbox processor arrives in Phase 3.
+# It runs the scheduled jobs: the outbox sweep (events the API did not finish, see docs/adr/0011),
+# and clean-up (expired sign-in rows, abandoned uploads, purging deleted accounts, old outbox events).
 
 spring:
   main:

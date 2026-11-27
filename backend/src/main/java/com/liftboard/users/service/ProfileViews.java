@@ -84,4 +84,34 @@ public final class ProfileViews {
      */
     public record BodyWeight(BigDecimal weightKg, Instant recordedAt) {
     }
+
+    /**
+     * The private facts that place a user's lifts in brackets. Server-side only: never returned to
+     * anyone, not even the owner, through this type.
+     *
+     * @param division the current division
+     * @param birthDate the birth date
+     * @param bodyWeightKg the latest body weight, or {@code null} if none was recorded
+     * @param bodyWeightRecordedAt when it was measured, or {@code null}
+     */
+    public record LifterFacts(Division division, LocalDate birthDate, BigDecimal bodyWeightKg,
+            Instant bodyWeightRecordedAt) {
+
+        /** Never prints the private values. */
+        @Override
+        public String toString() {
+            return "LifterFacts[division=" + division + "]";
+        }
+    }
+
+    /**
+     * Whether a viewer may see a user's activity (lifts and stats) on their profile.
+     *
+     * @param userId the profile's owner
+     * @param username their username
+     * @param visible {@code true} if the viewer may see it
+     * @param isSelf {@code true} if the viewer is the owner
+     */
+    public record ActivityAccess(UUID userId, String username, boolean visible, boolean isSelf) {
+    }
 }

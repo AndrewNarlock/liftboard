@@ -10,6 +10,12 @@ spring:
     username: ${LIFTBOARD_DB_USER:liftboard}
     password: ${LIFTBOARD_DB_PASSWORD:liftboard_local_only}
 
+management:
+  server:
+    # The health checks' internal port. Production uses 8081, but locally Expo's bundler
+    # (npm start) also defaults to 8081, so whichever started second failed.
+    port: ${LIFTBOARD_MANAGEMENT_PORT:9081}
+
 springdoc:
   api-docs:
     enabled: true

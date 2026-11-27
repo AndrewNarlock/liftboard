@@ -110,6 +110,10 @@ liftboard:
   worker:
     # Scheduled jobs run only in the worker process (application-worker.yml turns this on).
     enabled: false
+  leaderboard:
+    # The Verified board (docs/adr/0010). Off until lift videos ship in Phase 7: the API refuses that
+    # tier and the app hides its tab.
+    verified-board-enabled: ${LIFTBOARD_VERIFIED_BOARD_ENABLED:false}
   gyms:
     osm-import:
       # Areas the OpenStreetMap import can download, as west,south,east,north. Launch is one metro

@@ -124,8 +124,24 @@ tasks.withType<Test>().configureEach {
 // Fast tests: no database, no Docker. Runs in seconds on any machine.
 tasks.test {
     useJUnitPlatform {
-        excludeTags("integration")
+        excludeTags("integration", "seed")
     }
+}
+
+// The Phase 3 check on the 1,000,000-lift seed: run tools/seed/seed.sql against the test database
+// first (tools/seed/README.md). Not part of check, because it needs the seed and takes minutes.
+tasks.register<Test>("seedCheck") {
+    description = "Checks the SQL leaderboard against a reference ranking on the seeded database."
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform {
+        includeTags("seed")
+    }
+    testLogging {
+        showStandardStreams = true
+    }
+    outputs.upToDateWhen { false }
 }
 
 // Integration tests: real PostgreSQL with PostGIS through Testcontainers (needs Docker),
