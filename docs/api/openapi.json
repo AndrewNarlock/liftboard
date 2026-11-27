@@ -13,6 +13,9 @@
     "description" : "Service status",
     "name" : "System"
   }, {
+    "description" : "Log lifts at a gym and see lift history",
+    "name" : "Lifts"
+  }, {
     "description" : "Uploads",
     "name" : "Media"
   }, {
@@ -24,6 +27,9 @@
   }, {
     "description" : "The gym map, search, and suggestions and reports for moderators",
     "name" : "Gyms"
+  }, {
+    "description" : "Per-gym boards, records and lifter stats",
+    "name" : "Leaderboards"
   } ],
   "paths" : {
     "/api/v1/auth/login" : {
@@ -734,6 +740,234 @@
         "tags" : [ "Gyms" ]
       }
     },
+    "/api/v1/gyms/{id}/leaderboard" : {
+      "get" : {
+        "description" : "Each lifter appears once, with their best lift matching every filter, ranked by estimated one-rep max (equal scores: whoever lifted first). Age group and weight class are the lifter's when they lifted. Lifters who hide body stats are left out of age-group and weight-class boards.",
+        "operationId" : "getLeaderboard",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "board",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "SQUAT", "BENCH", "DEADLIFT", "OHP", "TOTAL" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "tier",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "UNVERIFIED",
+            "enum" : [ "UNVERIFIED", "VERIFIED" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "division",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "MEN", "WOMEN", "OPEN" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "ageGroup",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "AGE_18_24", "AGE_25_29", "AGE_30_34", "AGE_35_39", "AGE_40_44", "AGE_45_49", "AGE_50_54", "AGE_55_59", "AGE_60_PLUS" ]
+          }
+        }, {
+          "description" : "A code from `GET /leaderboard/options`, for example `83` or `120+`; needs `division`",
+          "in" : "query",
+          "name" : "weightClass",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "range",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ALL_TIME",
+            "enum" : [ "ALL_TIME", "THIS_YEAR", "THIS_MONTH" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "singlesOnly",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "description" : "From the previous page's `nextCursor`",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "1 to 100; 50 when left out",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Board"
+                }
+              }
+            },
+            "description" : "One page, with the caller's own row."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A filter, cursor or limit is not valid."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such gym, or the Verified board is not available yet."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "A gym's board",
+        "tags" : [ "Leaderboards" ]
+      }
+    },
+    "/api/v1/gyms/{id}/leaderboard/beat-this" : {
+      "get" : {
+        "description" : "Uses the caller's division, age group today and weight class at their latest body weight, on the all-time board.",
+        "operationId" : "getBeatThis",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "board",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "SQUAT", "BENCH", "DEADLIFT", "OHP", "TOTAL" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "tier",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "UNVERIFIED",
+            "enum" : [ "UNVERIFIED", "VERIFIED" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BeatThis"
+                }
+              }
+            },
+            "description" : "The card."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such gym, or the Verified board is not available yet."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "The number to beat in my bracket",
+        "tags" : [ "Leaderboards" ]
+      }
+    },
+    "/api/v1/gyms/{id}/records" : {
+      "get" : {
+        "description" : "First place on each lift's all-time board. Shows the Verified record when there is one and that board is on; otherwise the Unverified record, labeled by `tier`.",
+        "operationId" : "getGymRecords",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GymRecords"
+                }
+              }
+            },
+            "description" : "At most one record per lift."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such gym."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "A gym's record holders",
+        "tags" : [ "Leaderboards" ]
+      }
+    },
     "/api/v1/gyms/{id}/reports" : {
       "post" : {
         "description" : "A moderator reviews it. Sending the same report again changes nothing.",
@@ -827,6 +1061,127 @@
         },
         "summary" : "Check that the service is up",
         "tags" : [ "System" ]
+      }
+    },
+    "/api/v1/leaderboard/options" : {
+      "get" : {
+        "description" : "Age groups, each division's weight classes, and whether the Verified board is available.",
+        "operationId" : "getBoardOptions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BoardOptions"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Board filter choices",
+        "tags" : [ "Leaderboards" ]
+      }
+    },
+    "/api/v1/lifts" : {
+      "post" : {
+        "description" : "The lift goes on the gym's Unverified board straight away. Needs a body weight less than 30 days old (send `bodyWeightKg` to record one). At most 20 lifts in 24 hours.",
+        "operationId" : "logLift",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LogLiftRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Lift"
+                }
+              }
+            },
+            "description" : "The saved lift."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A value was not accepted, the gym is closed, or the body weight is missing or too old."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such gym."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "20 lifts in the last 24 hours already."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Log a lift",
+        "tags" : [ "Lifts" ]
+      }
+    },
+    "/api/v1/lifts/{id}" : {
+      "delete" : {
+        "description" : "Boards and records update straight away.",
+        "operationId" : "deleteLift",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The lift was deleted."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such lift among yours."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Delete one of my lifts",
+        "tags" : [ "Lifts" ]
       }
     },
     "/api/v1/media/uploads" : {
@@ -1138,10 +1493,155 @@
         "summary" : "Get a user's profile",
         "tags" : [ "Users" ]
       }
+    },
+    "/api/v1/users/{username}/lift-stats" : {
+      "get" : {
+        "description" : "Best of each lift on each board, a progress chart per lift, and gym records held. Private (followers-only) profiles show their stats only to their owner.",
+        "operationId" : "getLifterStats",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LifterStats"
+                }
+              }
+            },
+            "description" : "The stats."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The profile is private."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such user."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "A lifter's stats",
+        "tags" : [ "Leaderboards" ]
+      }
+    },
+    "/api/v1/users/{username}/lifts" : {
+      "get" : {
+        "description" : "Newest first. Private (followers-only) profiles show their lifts only to their owner.",
+        "operationId" : "getUserLifts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        }, {
+          "description" : "From the previous page's `nextCursor`",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "1 to 50",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LiftPage"
+                }
+              }
+            },
+            "description" : "One page of lifts."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The cursor or limit is not valid."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The profile is private."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such user."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "A user's lift history",
+        "tags" : [ "Lifts" ]
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "AgeGroupOption" : {
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string",
+            "enum" : [ "AGE_18_24", "AGE_25_29", "AGE_30_34", "AGE_35_39", "AGE_40_44", "AGE_45_49", "AGE_50_54", "AGE_55_59", "AGE_60_PLUS" ]
+          }
+        },
+        "required" : [ "label", "value" ]
+      },
       "ApiError" : {
         "type" : "object",
         "description" : "Error response in RFC 9457 problem-details form.",
@@ -1183,6 +1683,152 @@
         },
         "required" : [ "code", "detail", "status", "title", "type" ]
       },
+      "BeatThis" : {
+        "type" : "object",
+        "properties" : {
+          "board" : {
+            "type" : "string",
+            "enum" : [ "SQUAT", "BENCH", "DEADLIFT", "OHP", "TOTAL" ]
+          },
+          "bracket" : {
+            "$ref" : "#/components/schemas/Bracket"
+          },
+          "gapKg" : {
+            "type" : "number"
+          },
+          "leader" : {
+            "$ref" : "#/components/schemas/BoardRow"
+          },
+          "targets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BeatThisTarget"
+            }
+          },
+          "you" : {
+            "$ref" : "#/components/schemas/BoardRow"
+          },
+          "youLead" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "board", "bracket", "targets", "youLead" ]
+      },
+      "BeatThisTarget" : {
+        "type" : "object",
+        "properties" : {
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "reps", "weightKg" ]
+      },
+      "Board" : {
+        "type" : "object",
+        "properties" : {
+          "board" : {
+            "type" : "string",
+            "enum" : [ "SQUAT", "BENCH", "DEADLIFT", "OHP", "TOTAL" ]
+          },
+          "nextCursor" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BoardRow"
+            }
+          },
+          "tier" : {
+            "type" : "string",
+            "enum" : [ "UNVERIFIED", "VERIFIED" ]
+          },
+          "viewer" : {
+            "$ref" : "#/components/schemas/BoardRow"
+          }
+        },
+        "required" : [ "board", "rows", "tier" ]
+      },
+      "BoardOptions" : {
+        "type" : "object",
+        "properties" : {
+          "ageGroups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AgeGroupOption"
+            }
+          },
+          "divisions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DivisionWeightClasses"
+            }
+          },
+          "verifiedBoardEnabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "ageGroups", "divisions", "verifiedBoardEnabled" ]
+      },
+      "BoardRow" : {
+        "type" : "object",
+        "properties" : {
+          "achievedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "ageGroup" : {
+            "type" : "string",
+            "enum" : [ "AGE_18_24", "AGE_25_29", "AGE_30_34", "AGE_35_39", "AGE_40_44", "AGE_45_49", "AGE_50_54", "AGE_55_59", "AGE_60_PLUS" ]
+          },
+          "benchKg" : {
+            "type" : "number"
+          },
+          "deadliftKg" : {
+            "type" : "number"
+          },
+          "division" : {
+            "type" : "string",
+            "enum" : [ "MEN", "WOMEN", "OPEN" ]
+          },
+          "isViewer" : {
+            "type" : "boolean"
+          },
+          "liftId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lifter" : {
+            "$ref" : "#/components/schemas/Lifter"
+          },
+          "rank" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scoreKg" : {
+            "type" : "number"
+          },
+          "squatKg" : {
+            "type" : "number"
+          },
+          "weightClass" : {
+            "type" : "string",
+            "example" : "83"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "achievedAt", "division", "isViewer", "lifter", "rank", "scoreKg" ]
+      },
       "BodyWeight" : {
         "type" : "object",
         "properties" : {
@@ -1209,6 +1855,23 @@
           }
         },
         "required" : [ "weightKg" ]
+      },
+      "Bracket" : {
+        "type" : "object",
+        "properties" : {
+          "ageGroup" : {
+            "type" : "string",
+            "enum" : [ "AGE_18_24", "AGE_25_29", "AGE_30_34", "AGE_35_39", "AGE_40_44", "AGE_45_49", "AGE_50_54", "AGE_55_59", "AGE_60_PLUS" ]
+          },
+          "division" : {
+            "type" : "string",
+            "enum" : [ "MEN", "WOMEN", "OPEN" ]
+          },
+          "weightClass" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "ageGroup", "division" ]
       },
       "CreateUploadRequest" : {
         "type" : "object",
@@ -1254,6 +1917,22 @@
           }
         },
         "required" : [ "bodyWeight", "generatedAt", "other", "profile" ]
+      },
+      "DivisionWeightClasses" : {
+        "type" : "object",
+        "properties" : {
+          "division" : {
+            "type" : "string",
+            "enum" : [ "MEN", "WOMEN", "OPEN" ]
+          },
+          "weightClasses" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WeightClassOption"
+            }
+          }
+        },
+        "required" : [ "division", "weightClasses" ]
       },
       "EmailRequest" : {
         "type" : "object",
@@ -1343,6 +2022,49 @@
         },
         "required" : [ "gyms", "truncated" ]
       },
+      "GymRecord" : {
+        "type" : "object",
+        "properties" : {
+          "achievedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "e1rmKg" : {
+            "type" : "number"
+          },
+          "liftType" : {
+            "type" : "string",
+            "enum" : [ "SQUAT", "BENCH", "DEADLIFT", "OHP" ]
+          },
+          "lifter" : {
+            "$ref" : "#/components/schemas/Lifter"
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tier" : {
+            "type" : "string",
+            "enum" : [ "UNVERIFIED", "VERIFIED" ]
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "achievedAt", "e1rmKg", "liftType", "lifter", "reps", "tier", "weightKg" ]
+      },
+      "GymRecords" : {
+        "type" : "object",
+        "properties" : {
+          "records" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GymRecord"
+            }
+          }
+        },
+        "required" : [ "records" ]
+      },
       "GymSubmission" : {
         "type" : "object",
         "properties" : {
@@ -1413,6 +2135,218 @@
           }
         },
         "required" : [ "serverTime", "status", "version" ]
+      },
+      "HeldRecord" : {
+        "type" : "object",
+        "properties" : {
+          "achievedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "e1rmKg" : {
+            "type" : "number"
+          },
+          "gymId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "gymName" : {
+            "type" : "string"
+          },
+          "liftType" : {
+            "type" : "string",
+            "enum" : [ "SQUAT", "BENCH", "DEADLIFT", "OHP" ]
+          },
+          "tier" : {
+            "type" : "string",
+            "enum" : [ "UNVERIFIED", "VERIFIED" ]
+          }
+        },
+        "required" : [ "achievedAt", "e1rmKg", "gymId", "liftType", "tier" ]
+      },
+      "Lift" : {
+        "type" : "object",
+        "properties" : {
+          "e1rmKg" : {
+            "type" : "number"
+          },
+          "gymId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "gymName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "liftType" : {
+            "type" : "string",
+            "enum" : [ "SQUAT", "BENCH", "DEADLIFT", "OHP" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "performedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "verificationStatus" : {
+            "type" : "string",
+            "enum" : [ "UNVERIFIED", "VERIFIED" ]
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "e1rmKg", "gymId", "id", "liftType", "performedAt", "reps", "verificationStatus", "weightKg" ]
+      },
+      "LiftBest" : {
+        "type" : "object",
+        "properties" : {
+          "e1rmKg" : {
+            "type" : "number"
+          },
+          "gymId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "gymName" : {
+            "type" : "string"
+          },
+          "liftCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "liftType" : {
+            "type" : "string",
+            "enum" : [ "SQUAT", "BENCH", "DEADLIFT", "OHP" ]
+          },
+          "performedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tier" : {
+            "type" : "string",
+            "enum" : [ "UNVERIFIED", "VERIFIED" ]
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "e1rmKg", "gymId", "liftCount", "liftType", "performedAt", "reps", "tier", "weightKg" ]
+      },
+      "LiftPage" : {
+        "type" : "object",
+        "properties" : {
+          "lifts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Lift"
+            }
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "lifts" ]
+      },
+      "Lifter" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "username" ]
+      },
+      "LifterStats" : {
+        "type" : "object",
+        "properties" : {
+          "bests" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LiftBest"
+            }
+          },
+          "progress" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProgressPoint"
+            }
+          },
+          "records" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HeldRecord"
+            }
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "bests", "progress", "records", "username" ]
+      },
+      "LogLiftRequest" : {
+        "type" : "object",
+        "properties" : {
+          "bodyWeightKg" : {
+            "type" : "number",
+            "example" : 82.5
+          },
+          "gymId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 90,
+            "minimum" : -90
+          },
+          "liftType" : {
+            "type" : "string",
+            "enum" : [ "SQUAT", "BENCH", "DEADLIFT", "OHP" ]
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 180,
+            "minimum" : -180
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 280,
+            "minLength" : 0
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 5,
+            "maximum" : 10,
+            "minimum" : 1
+          },
+          "weightKg" : {
+            "type" : "number",
+            "example" : 140
+          }
+        },
+        "required" : [ "gymId", "liftType", "reps", "weightKg" ]
       },
       "LoginRequest" : {
         "type" : "object",
@@ -1519,6 +2453,23 @@
           }
         },
         "required" : [ "code", "email", "newPassword" ]
+      },
+      "ProgressPoint" : {
+        "type" : "object",
+        "properties" : {
+          "bestE1rmKg" : {
+            "type" : "number"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "liftType" : {
+            "type" : "string",
+            "enum" : [ "SQUAT", "BENCH", "DEADLIFT", "OHP" ]
+          }
+        },
+        "required" : [ "bestE1rmKg", "day", "liftType" ]
       },
       "PublicProfile" : {
         "type" : "object",
@@ -1840,6 +2791,18 @@
           }
         },
         "required" : [ "code", "email" ]
+      },
+      "WeightClassOption" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "label" ]
       }
     },
     "securitySchemes" : {

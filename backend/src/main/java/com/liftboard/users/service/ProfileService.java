@@ -13,7 +13,9 @@ import com.liftboard.users.domain.ProfileVisibility;
 import com.liftboard.users.domain.User;
 import com.liftboard.users.repository.BodyWeightRepository;
 import com.liftboard.users.repository.UserRepository;
+import com.liftboard.users.service.ProfileViews.ActivityAccess;
 import com.liftboard.users.service.ProfileViews.BodyWeight;
+import com.liftboard.users.service.ProfileViews.LifterFacts;
 import com.liftboard.users.service.ProfileViews.MyProfile;
 import com.liftboard.users.service.ProfileViews.ProfileChanges;
 import com.liftboard.users.service.ProfileViews.PublicProfile;
@@ -154,6 +156,39 @@ public class ProfileService {
         boolean isPrivate = !self && user.profileVisibility() == ProfileVisibility.FOLLOWERS;
         return new PublicProfile(user.username(), user.displayName(), mediaUrls.signedUrl(user.avatarKey()),
                 isPrivate ? null : user.bio(), isPrivate ? null : user.division(), isPrivate, self, user.createdAt());
+    }
+
+    /**
+     * Returns the private facts that place a user's lifts in brackets, for server-side use.
+     *
+     * @param userId the user
+     * @return division, birth date and latest body weight
+     * @throws ApiException {@code UNAUTHENTICATED} if the account no longer exists
+     */
+    @Transactional(readOnly = true)
+    public LifterFacts lifterFacts(UUID userId) {
+        User user = requireLive(userId);
+        Optional<BodyWeightEntry> latest = bodyWeights.findFirstByUserIdOrderByRecordedAtDesc(userId);
+        return new LifterFacts(user.division(), user.birthDate(), latest.map(BodyWeightEntry::weightKg).orElse(null),
+                latest.map(BodyWeightEntry::recordedAt).orElse(null));
+    }
+
+    /**
+     * Decides whether a viewer may see a user's lifts and stats. A followers-only profile is private
+     * to everyone but its owner until follows arrive (Phase 4).
+     *
+     * @param viewerId the caller
+     * @param username whose activity, ignoring case
+     * @return the owner and whether the viewer may see their activity
+     * @throws ApiException {@code NOT_FOUND} if there is no live account with that username
+     */
+    @Transactional(readOnly = true)
+    public ActivityAccess activityAccess(UUID viewerId, String username) {
+        User user = users.findLiveByUsername(username)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "No such user."));
+        boolean self = user.id().equals(viewerId);
+        boolean visible = self || user.profileVisibility() == ProfileVisibility.PUBLIC;
+        return new ActivityAccess(user.id(), user.username(), visible, self);
     }
 
     /**

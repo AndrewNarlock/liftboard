@@ -4,6 +4,7 @@ import com.liftboard.auth.domain.AuthProvider;
 import com.liftboard.auth.service.SocialJwtDecoders;
 import com.liftboard.common.email.EmailMessage;
 import com.liftboard.common.email.EmailSender;
+import com.liftboard.common.outbox.OutboxHandler;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
@@ -81,6 +82,62 @@ public class TestBeans {
                 return decoder;
             }
         };
+    }
+
+    /**
+     * An outbox handler for {@code test.event}, so OutboxIT can drive the processor without touching
+     * real features. The worker test context does not have it, so it never claims these events.
+     *
+     * @return the handler
+     */
+    @Bean
+    public RecordingOutboxHandler recordingOutboxHandler() {
+        return new RecordingOutboxHandler();
+    }
+
+    /** Records {@code test.event} payloads, and fails on purpose when a payload asks it to. */
+    public static class RecordingOutboxHandler implements OutboxHandler<RecordingOutboxHandler.TestEvent> {
+
+        /** The event type this handler takes. */
+        public static final String TYPE = "test.event";
+        private final List<String> handled = new CopyOnWriteArrayList<>();
+
+        @Override
+        public String eventType() {
+            return TYPE;
+        }
+
+        @Override
+        public Class<TestEvent> payloadType() {
+            return TestEvent.class;
+        }
+
+        @Override
+        public void handle(TestEvent payload) {
+            if (payload.fail()) {
+                throw new IllegalStateException("failing on purpose for " + payload.name());
+            }
+            handled.add(payload.name());
+        }
+
+        /**
+         * Whether a payload with this name was handled.
+         *
+         * @param name the payload's name
+         * @return how many times
+         */
+        public long timesHandled(String name) {
+            return handled.stream().filter(name::equals).count();
+        }
+
+        /**
+         * The payload.
+         *
+         * @param name something unique per test
+         * @param fail {@code true} to make the handler throw
+         */
+        public record TestEvent(String name, boolean fail) {
+        }
     }
 
     /** Keeps every email "sent" during the test run. */
