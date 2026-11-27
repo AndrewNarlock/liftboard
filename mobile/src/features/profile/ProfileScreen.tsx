@@ -12,10 +12,13 @@ import { submitMessage } from '@/lib/forms';
 import { formatWeight } from '@/lib/units';
 import { useTheme } from '@/theme';
 
+import { LifterStatsView } from '../leaderboard/LifterStatsView';
+import { LiftHistory } from '../lifts/LiftHistory';
+
 import { pickAvatarPhoto, uploadAvatar } from './avatarUpload';
 import { myProfileQueryKey, useMyProfile } from './useMyProfile';
 
-/** The signed-in user's profile: picture, name, bio, division and latest body weight. */
+/** The signed-in user's profile: picture, name, bio, division, latest body weight, lift stats and recent lifts. */
 export function ProfileScreen() {
   const { colors, spacing } = useTheme();
   const queryClient = useQueryClient();
@@ -90,8 +93,11 @@ export function ProfileScreen() {
       <Text style={{ color: colors.textMuted, fontSize: 13 }}>
         Only you can see your body weight, height and date of birth.
       </Text>
+      <PrimaryButton label="Log a lift" onPress={() => router.push('/lifts/new')} />
+      <LifterStatsView username={profile.username} unit={profile.unitPreference} />
+      <LiftHistory username={profile.username} unit={profile.unitPreference} canDelete />
       <View style={{ gap: spacing.md }}>
-        <PrimaryButton label="Edit profile" onPress={() => router.push('/edit-profile')} />
+        <PrimaryButton label="Edit profile" variant="secondary" onPress={() => router.push('/edit-profile')} />
         <PrimaryButton label="Settings" variant="secondary" onPress={() => router.push('/settings')} />
       </View>
     </Screen>

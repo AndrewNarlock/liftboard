@@ -297,6 +297,66 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/gyms/{id}/leaderboard": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A gym's board
+         * @description Each lifter appears once, with their best lift matching every filter, ranked by estimated one-rep max (equal scores: whoever lifted first). Age group and weight class are the lifter's when they lifted. Lifters who hide body stats are left out of age-group and weight-class boards.
+         */
+        readonly get: operations["getLeaderboard"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/gyms/{id}/leaderboard/beat-this": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The number to beat in my bracket
+         * @description Uses the caller's division, age group today and weight class at their latest body weight, on the all-time board.
+         */
+        readonly get: operations["getBeatThis"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/gyms/{id}/records": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A gym's record holders
+         * @description First place on each lift's all-time board. Shows the Verified record when there is one and that board is on; otherwise the Unverified record, labeled by `tier`.
+         */
+        readonly get: operations["getGymRecords"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/gyms/{id}/reports": {
         readonly parameters: {
             readonly query?: never;
@@ -332,6 +392,66 @@ export interface paths {
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/leaderboard/options": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Board filter choices
+         * @description Age groups, each division's weight classes, and whether the Verified board is available.
+         */
+        readonly get: operations["getBoardOptions"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lifts": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Log a lift
+         * @description The lift goes on the gym's Unverified board straight away. Needs a body weight less than 30 days old (send `bodyWeightKg` to record one). At most 20 lifts in 24 hours.
+         */
+        readonly post: operations["logLift"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/lifts/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Delete one of my lifts
+         * @description Boards and records update straight away.
+         */
+        readonly delete: operations["deleteLift"];
         readonly options?: never;
         readonly head?: never;
         readonly patch?: never;
@@ -460,10 +580,55 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/users/{username}/lift-stats": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A lifter's stats
+         * @description Best of each lift on each board, a progress chart per lift, and gym records held. Private (followers-only) profiles show their stats only to their owner.
+         */
+        readonly get: operations["getLifterStats"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/{username}/lifts": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A user's lift history
+         * @description Newest first. Private (followers-only) profiles show their lifts only to their owner.
+         */
+        readonly get: operations["getUserLifts"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        readonly AgeGroupOption: {
+            readonly label: string;
+            /** @enum {string} */
+            readonly value: "AGE_18_24" | "AGE_25_29" | "AGE_30_34" | "AGE_35_39" | "AGE_40_44" | "AGE_45_49" | "AGE_50_54" | "AGE_55_59" | "AGE_60_PLUS";
+        };
         /** @description Error response in RFC 9457 problem-details form. */
         readonly ApiError: {
             /**
@@ -490,6 +655,58 @@ export interface components {
             /** @example urn:liftboard:problem:validation-failed */
             readonly type: string;
         };
+        readonly BeatThis: {
+            /** @enum {string} */
+            readonly board: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP" | "TOTAL";
+            readonly bracket: components["schemas"]["Bracket"];
+            readonly gapKg?: number;
+            readonly leader?: components["schemas"]["BoardRow"];
+            readonly targets: readonly components["schemas"]["BeatThisTarget"][];
+            readonly you?: components["schemas"]["BoardRow"];
+            readonly youLead: boolean;
+        };
+        readonly BeatThisTarget: {
+            /** Format: int32 */
+            readonly reps: number;
+            readonly weightKg: number;
+        };
+        readonly Board: {
+            /** @enum {string} */
+            readonly board: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP" | "TOTAL";
+            readonly nextCursor?: string;
+            readonly rows: readonly components["schemas"]["BoardRow"][];
+            /** @enum {string} */
+            readonly tier: "UNVERIFIED" | "VERIFIED";
+            readonly viewer?: components["schemas"]["BoardRow"];
+        };
+        readonly BoardOptions: {
+            readonly ageGroups: readonly components["schemas"]["AgeGroupOption"][];
+            readonly divisions: readonly components["schemas"]["DivisionWeightClasses"][];
+            readonly verifiedBoardEnabled: boolean;
+        };
+        readonly BoardRow: {
+            /** Format: date-time */
+            readonly achievedAt: string;
+            /** @enum {string} */
+            readonly ageGroup?: "AGE_18_24" | "AGE_25_29" | "AGE_30_34" | "AGE_35_39" | "AGE_40_44" | "AGE_45_49" | "AGE_50_54" | "AGE_55_59" | "AGE_60_PLUS";
+            readonly benchKg?: number;
+            readonly deadliftKg?: number;
+            /** @enum {string} */
+            readonly division: "MEN" | "WOMEN" | "OPEN";
+            readonly isViewer: boolean;
+            /** Format: uuid */
+            readonly liftId?: string;
+            readonly lifter: components["schemas"]["Lifter"];
+            /** Format: int64 */
+            readonly rank: number;
+            /** Format: int32 */
+            readonly reps?: number;
+            readonly scoreKg: number;
+            readonly squatKg?: number;
+            /** @example 83 */
+            readonly weightClass?: string;
+            readonly weightKg?: number;
+        };
         readonly BodyWeight: {
             /** Format: date-time */
             readonly recordedAt: string;
@@ -500,6 +717,13 @@ export interface components {
             readonly recordedAt?: string;
             /** @example 82.5 */
             readonly weightKg: number;
+        };
+        readonly Bracket: {
+            /** @enum {string} */
+            readonly ageGroup: "AGE_18_24" | "AGE_25_29" | "AGE_30_34" | "AGE_35_39" | "AGE_40_44" | "AGE_45_49" | "AGE_50_54" | "AGE_55_59" | "AGE_60_PLUS";
+            /** @enum {string} */
+            readonly division: "MEN" | "WOMEN" | "OPEN";
+            readonly weightClass?: string;
         };
         readonly CreateUploadRequest: {
             /** @example image/jpeg */
@@ -520,6 +744,11 @@ export interface components {
                 readonly [key: string]: unknown;
             };
             readonly profile: components["schemas"]["MyProfile"];
+        };
+        readonly DivisionWeightClasses: {
+            /** @enum {string} */
+            readonly division: "MEN" | "WOMEN" | "OPEN";
+            readonly weightClasses: readonly components["schemas"]["WeightClassOption"][];
         };
         readonly EmailRequest: {
             /** Format: email */
@@ -559,6 +788,22 @@ export interface components {
             readonly gyms: readonly components["schemas"]["GymSummary"][];
             readonly truncated: boolean;
         };
+        readonly GymRecord: {
+            /** Format: date-time */
+            readonly achievedAt: string;
+            readonly e1rmKg: number;
+            /** @enum {string} */
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            readonly lifter: components["schemas"]["Lifter"];
+            /** Format: int32 */
+            readonly reps: number;
+            /** @enum {string} */
+            readonly tier: "UNVERIFIED" | "VERIFIED";
+            readonly weightKg: number;
+        };
+        readonly GymRecords: {
+            readonly records: readonly components["schemas"]["GymRecord"][];
+        };
         readonly GymSubmission: {
             /** Format: date-time */
             readonly createdAt: string;
@@ -595,6 +840,88 @@ export interface components {
             readonly status: "UP";
             /** @example 0.1.0 */
             readonly version: string;
+        };
+        readonly HeldRecord: {
+            /** Format: date-time */
+            readonly achievedAt: string;
+            readonly e1rmKg: number;
+            /** Format: uuid */
+            readonly gymId: string;
+            readonly gymName?: string;
+            /** @enum {string} */
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            /** @enum {string} */
+            readonly tier: "UNVERIFIED" | "VERIFIED";
+        };
+        readonly Lift: {
+            readonly e1rmKg: number;
+            /** Format: uuid */
+            readonly gymId: string;
+            readonly gymName?: string;
+            /** Format: uuid */
+            readonly id: string;
+            /** @enum {string} */
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            readonly note?: string;
+            /** Format: date-time */
+            readonly performedAt: string;
+            /** Format: int32 */
+            readonly reps: number;
+            /** @enum {string} */
+            readonly verificationStatus: "UNVERIFIED" | "VERIFIED";
+            readonly weightKg: number;
+        };
+        readonly LiftBest: {
+            readonly e1rmKg: number;
+            /** Format: uuid */
+            readonly gymId: string;
+            readonly gymName?: string;
+            /** Format: int64 */
+            readonly liftCount: number;
+            /** @enum {string} */
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            /** Format: date-time */
+            readonly performedAt: string;
+            /** Format: int32 */
+            readonly reps: number;
+            /** @enum {string} */
+            readonly tier: "UNVERIFIED" | "VERIFIED";
+            readonly weightKg: number;
+        };
+        readonly LiftPage: {
+            readonly lifts: readonly components["schemas"]["Lift"][];
+            readonly nextCursor?: string;
+        };
+        readonly Lifter: {
+            readonly avatarUrl?: string;
+            readonly displayName?: string;
+            readonly username: string;
+        };
+        readonly LifterStats: {
+            readonly bests: readonly components["schemas"]["LiftBest"][];
+            readonly progress: readonly components["schemas"]["ProgressPoint"][];
+            readonly records: readonly components["schemas"]["HeldRecord"][];
+            readonly username: string;
+        };
+        readonly LogLiftRequest: {
+            /** @example 82.5 */
+            readonly bodyWeightKg?: number;
+            /** Format: uuid */
+            readonly gymId: string;
+            /** Format: double */
+            readonly latitude?: number;
+            /** @enum {string} */
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            /** Format: double */
+            readonly longitude?: number;
+            readonly note?: string;
+            /**
+             * Format: int32
+             * @example 5
+             */
+            readonly reps: number;
+            /** @example 140 */
+            readonly weightKg: number;
         };
         readonly LoginRequest: {
             readonly deviceName?: string;
@@ -633,6 +960,13 @@ export interface components {
             /** Format: email */
             readonly email: string;
             readonly newPassword: string;
+        };
+        readonly ProgressPoint: {
+            readonly bestE1rmKg: number;
+            /** Format: date */
+            readonly day: string;
+            /** @enum {string} */
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
         };
         readonly PublicProfile: {
             readonly avatarUrl?: string;
@@ -747,6 +1081,10 @@ export interface components {
             /** Format: email */
             readonly email: string;
         };
+        readonly WeightClassOption: {
+            readonly code: string;
+            readonly label: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -754,22 +1092,40 @@ export interface components {
     headers: never;
     pathItems: never;
 }
+export type AgeGroupOption = components['schemas']['AgeGroupOption'];
 export type ApiError = components['schemas']['ApiError'];
+export type BeatThis = components['schemas']['BeatThis'];
+export type BeatThisTarget = components['schemas']['BeatThisTarget'];
+export type Board = components['schemas']['Board'];
+export type BoardOptions = components['schemas']['BoardOptions'];
+export type BoardRow = components['schemas']['BoardRow'];
 export type BodyWeight = components['schemas']['BodyWeight'];
 export type BodyWeightRequest = components['schemas']['BodyWeightRequest'];
+export type Bracket = components['schemas']['Bracket'];
 export type CreateUploadRequest = components['schemas']['CreateUploadRequest'];
 export type DataExport = components['schemas']['DataExport'];
+export type DivisionWeightClasses = components['schemas']['DivisionWeightClasses'];
 export type EmailRequest = components['schemas']['EmailRequest'];
 export type FieldViolation = components['schemas']['FieldViolation'];
 export type Gym = components['schemas']['Gym'];
 export type GymList = components['schemas']['GymList'];
 export type GymMap = components['schemas']['GymMap'];
+export type GymRecord = components['schemas']['GymRecord'];
+export type GymRecords = components['schemas']['GymRecords'];
 export type GymSubmission = components['schemas']['GymSubmission'];
 export type GymSummary = components['schemas']['GymSummary'];
 export type HealthResponse = components['schemas']['HealthResponse'];
+export type HeldRecord = components['schemas']['HeldRecord'];
+export type Lift = components['schemas']['Lift'];
+export type LiftBest = components['schemas']['LiftBest'];
+export type LiftPage = components['schemas']['LiftPage'];
+export type Lifter = components['schemas']['Lifter'];
+export type LifterStats = components['schemas']['LifterStats'];
+export type LogLiftRequest = components['schemas']['LogLiftRequest'];
 export type LoginRequest = components['schemas']['LoginRequest'];
 export type MyProfile = components['schemas']['MyProfile'];
 export type PasswordResetConfirmRequest = components['schemas']['PasswordResetConfirmRequest'];
+export type ProgressPoint = components['schemas']['ProgressPoint'];
 export type PublicProfile = components['schemas']['PublicProfile'];
 export type RefreshRequest = components['schemas']['RefreshRequest'];
 export type ReportGymRequest = components['schemas']['ReportGymRequest'];
@@ -783,6 +1139,7 @@ export type SuggestGymRequest = components['schemas']['SuggestGymRequest'];
 export type UpdateProfileRequest = components['schemas']['UpdateProfileRequest'];
 export type UploadTicket = components['schemas']['UploadTicket'];
 export type VerifySignupRequest = components['schemas']['VerifySignupRequest'];
+export type WeightClassOption = components['schemas']['WeightClassOption'];
 export type $defs = Record<string, never>;
 export interface operations {
     readonly login: {
@@ -1369,6 +1726,124 @@ export interface operations {
             };
         };
     };
+    readonly getLeaderboard: {
+        readonly parameters: {
+            readonly query: {
+                readonly board: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP" | "TOTAL";
+                readonly tier?: "UNVERIFIED" | "VERIFIED";
+                readonly division?: "MEN" | "WOMEN" | "OPEN";
+                readonly ageGroup?: "AGE_18_24" | "AGE_25_29" | "AGE_30_34" | "AGE_35_39" | "AGE_40_44" | "AGE_45_49" | "AGE_50_54" | "AGE_55_59" | "AGE_60_PLUS";
+                /** @description A code from `GET /leaderboard/options`, for example `83` or `120+`; needs `division` */
+                readonly weightClass?: string;
+                readonly range?: "ALL_TIME" | "THIS_YEAR" | "THIS_MONTH";
+                readonly singlesOnly?: boolean;
+                /** @description From the previous page's `nextCursor` */
+                readonly cursor?: string;
+                /** @description 1 to 100; 50 when left out */
+                readonly limit?: number;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description One page, with the caller's own row. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Board"];
+                };
+            };
+            /** @description A filter, cursor or limit is not valid. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such gym, or the Verified board is not available yet. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getBeatThis: {
+        readonly parameters: {
+            readonly query: {
+                readonly board: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP" | "TOTAL";
+                readonly tier?: "UNVERIFIED" | "VERIFIED";
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The card. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BeatThis"];
+                };
+            };
+            /** @description No such gym, or the Verified board is not available yet. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getGymRecords: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description At most one record per lift. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["GymRecords"];
+                };
+            };
+            /** @description No such gym. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     readonly reportGym: {
         readonly parameters: {
             readonly query?: never;
@@ -1440,6 +1915,106 @@ export interface operations {
             };
             /** @description The service is temporarily unavailable. */
             readonly 503: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getBoardOptions: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BoardOptions"];
+                };
+            };
+        };
+    };
+    readonly logLift: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["LogLiftRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The saved lift. */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Lift"];
+                };
+            };
+            /** @description A value was not accepted, the gym is closed, or the body weight is missing or too old. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such gym. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description 20 lifts in the last 24 hours already. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly deleteLift: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The lift was deleted. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such lift among yours. */
+            readonly 404: {
                 headers: {
                     readonly [name: string]: unknown;
                 };
@@ -1695,6 +2270,100 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["PublicProfile"];
+                };
+            };
+            /** @description No such user. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getLifterStats: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The stats. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["LifterStats"];
+                };
+            };
+            /** @description The profile is private. */
+            readonly 403: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such user. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getUserLifts: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description From the previous page's `nextCursor` */
+                readonly cursor?: string;
+                /** @description 1 to 50 */
+                readonly limit?: number;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description One page of lifts. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["LiftPage"];
+                };
+            };
+            /** @description The cursor or limit is not valid. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The profile is private. */
+            readonly 403: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
                 };
             };
             /** @description No such user. */

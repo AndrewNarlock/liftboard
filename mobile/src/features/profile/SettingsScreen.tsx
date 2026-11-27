@@ -83,11 +83,13 @@ export function SettingsScreen() {
         />
         <SwitchRow
           label="Hide my age group and weight class"
+          hint="Others won't see them on boards, and you won't appear on boards filtered by age or weight."
           value={profile.hideBodyStats}
           onChange={(hideBodyStats) => update.mutate({ hideBodyStats })}
         />
         <SwitchRow
           label="Show me on gym leaderboards"
+          hint="Boards show your name, picture and best lifts even if only followers can see your profile. Turn this off to stay off every board."
           value={profile.showOnLeaderboards}
           onChange={(showOnLeaderboards) => update.mutate({ showOnLeaderboards })}
         />
@@ -110,16 +112,30 @@ export function SettingsScreen() {
   );
 }
 
-function SwitchRow({ label, value, onChange }: { readonly label: string; readonly value: boolean; readonly onChange: (v: boolean) => void }) {
+function SwitchRow({
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  readonly label: string;
+  readonly hint?: string;
+  readonly value: boolean;
+  readonly onChange: (v: boolean) => void;
+}) {
   const { colors, spacing } = useTheme();
   return (
     <View style={[styles.row, { gap: spacing.md }]}>
-      <Text style={{ color: colors.text, fontSize: 16, flex: 1 }}>{label}</Text>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} />
+      <View style={styles.grow}>
+        <Text style={{ color: colors.text, fontSize: 16 }}>{label}</Text>
+        {hint ? <Text style={{ color: colors.textMuted, fontSize: 13 }}>{hint}</Text> : null}
+      </View>
+      <Switch accessibilityLabel={label} accessibilityHint={hint} value={value} onValueChange={onChange} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  grow: { flex: 1 },
 });

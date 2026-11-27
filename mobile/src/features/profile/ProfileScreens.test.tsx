@@ -4,6 +4,8 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
 
+import { mockApi } from '@/test/api';
+import { EMPTY_LIFTS, emptyStats } from '@/test/fixtures';
 import { createTestQueryClient, jsonResponse, mockFetch, renderWithProviders } from '@/test/render';
 
 import { useSessionStore } from '../auth/sessionStore';
@@ -79,6 +81,15 @@ function route(request: Request) {
   return `${request.method} ${new URL(request.url).pathname}`;
 }
 
+/** The profile screen's backend: the profile, plus empty lift stats and history. */
+function profileBackend(profile: object) {
+  return mockApi({
+    'GET /api/v1/users/me': profile,
+    'GET /api/v1/users/*/lift-stats': emptyStats(),
+    'GET /api/v1/users/*/lifts': EMPTY_LIFTS,
+  });
+}
+
 async function bodyOf(request: Request) {
   return JSON.parse(await request.text());
 }
@@ -98,10 +109,11 @@ beforeEach(async () => {
 
 describe('ProfileScreen', () => {
   it('shows the profile with the weight in the chosen unit', async () => {
-    mockFetch(async () => jsonResponse(200, { ...PROFILE, unitPreference: 'LB' }));
+    profileBackend({ ...PROFILE, unitPreference: 'LB' });
     await renderWithProviders(<ProfileScreen />);
 
     expect(await screen.findByText('Sam')).toBeOnTheScreen();
+    expect(await screen.findAllByText('No lifts logged yet.')).toHaveLength(2);
     expect(screen.getByText('@sam_lifts')).toBeOnTheScreen();
     expect(screen.getByText('Women')).toBeOnTheScreen();
     expect(screen.getByText('140 lb')).toBeOnTheScreen();
@@ -109,6 +121,8 @@ describe('ProfileScreen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Edit profile' }));
     expect(router.push).toHaveBeenCalledWith('/edit-profile');
+    await fireEvent.press(screen.getByRole('button', { name: 'Log a lift' }));
+    expect(router.push).toHaveBeenCalledWith('/lifts/new');
   });
 
   it('offers a retry when loading fails', async () => {
@@ -118,7 +132,8 @@ describe('ProfileScreen', () => {
     await renderWithProviders(<ProfileScreen />);
 
     expect(await screen.findByText("Can't reach LiftBoard. Check your connection and try again.")).toBeOnTheScreen();
-    fetchMock.mockImplementation(async () => jsonResponse(200, PROFILE));
+    fetchMock.mockRestore();
+    profileBackend(PROFILE);
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Sam')).toBeOnTheScreen();
   });
@@ -132,6 +147,12 @@ describe('ProfileScreen', () => {
     mockFetch(async (request) => {
       if (request.url.startsWith('file:')) {
         return new Response(new Blob(['x'.repeat(1234)], { type: 'image/jpeg' }));
+      }
+      if (route(request).endsWith('/lift-stats')) {
+        return jsonResponse(200, emptyStats());
+      }
+      if (route(request).endsWith('/lifts')) {
+        return jsonResponse(200, EMPTY_LIFTS);
       }
       calls.push(route(request));
       switch (route(request)) {
@@ -169,7 +190,7 @@ describe('ProfileScreen', () => {
 
   it('explains when photo access is denied', async () => {
     (ImagePicker.requestMediaLibraryPermissionsAsync as jest.Mock).mockResolvedValueOnce({ granted: false });
-    mockFetch(async () => jsonResponse(200, PROFILE));
+    profileBackend(PROFILE);
     await renderWithProviders(<ProfileScreen />);
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Change profile picture' }));

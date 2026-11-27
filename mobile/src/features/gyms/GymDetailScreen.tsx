@@ -7,6 +7,10 @@ import { Screen } from '@/components/Screen';
 import { submitMessage } from '@/lib/forms';
 import { useTheme } from '@/theme';
 
+import { GymBoard } from '../leaderboard/GymBoard';
+import { GymRecordsSummary } from '../leaderboard/GymRecordsSummary';
+import { useMyProfile } from '../profile/useMyProfile';
+
 import { useGym } from './useGyms';
 
 /** Props for {@link GymDetailScreen}. */
@@ -15,10 +19,11 @@ export interface GymDetailScreenProps {
   readonly id: string;
 }
 
-/** One gym. Its record boards arrive with lift logging (Phase 3). */
+/** One gym: its record holders, its leaderboard, and a button to log a lift there. */
 export function GymDetailScreen({ id }: GymDetailScreenProps) {
   const { colors, spacing, radius } = useTheme();
   const { data: gym, error, isPending, refetch, isRefetching } = useGym(id);
+  const unit = useMyProfile().data?.unitPreference ?? 'KG';
 
   if (isPending) {
     return (
@@ -42,15 +47,18 @@ export function GymDetailScreen({ id }: GymDetailScreenProps) {
     <Screen title={gym.name} subtitle={gym.address ?? undefined}>
       {gym.status === 'CLOSED' ? (
         <FormMessage tone="info" message="This gym is marked as closed and is hidden from the map." />
-      ) : null}
+      ) : (
+        <PrimaryButton label="Log a lift here" onPress={() => router.push({ pathname: '/lifts/new', params: { gymId: gym.id } })} />
+      )}
       <View
-        style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs }]}
+        style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm }]}
       >
-        <Text style={[styles.cardTitle, { color: colors.text }]}>Record boards</Text>
-        <Text style={{ color: colors.textMuted }}>
-          Squat, bench, deadlift and overhead press boards for this gym arrive with lift logging.
+        <Text accessibilityRole="header" style={[styles.cardTitle, { color: colors.text }]}>
+          Record holders
         </Text>
+        <GymRecordsSummary gymId={gym.id} unit={unit} />
       </View>
+      <GymBoard gymId={gym.id} unit={unit} />
       <PrimaryButton
         label="Report a problem"
         variant="secondary"

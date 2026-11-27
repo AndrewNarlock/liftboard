@@ -28,6 +28,21 @@ export function formatWeight(kg: number, unit: WeightUnit): string {
 }
 
 /**
+ * Shows a weight that must be reached or passed (a "Beat this" target), rounded up so the shown
+ * number still beats the target: kilograms to 0.5 kg, pounds to the next whole pound.
+ *
+ * @param kg the weight in kilograms
+ * @param unit the unit to show
+ * @returns for example `120.5 kg` or `266 lb`
+ */
+export function formatTargetWeight(kg: number, unit: WeightUnit): string {
+  if (unit === 'KG') {
+    return formatWeight(Math.ceil(kg * 2 - 1e-9) / 2, 'KG');
+  }
+  return `${Math.ceil(kgToLb(kg) - 1e-9)} lb`;
+}
+
+/**
  * Reads a weight the user typed, in their unit, as kilograms.
  *
  * @param text the typed value; a comma works as the decimal separator
