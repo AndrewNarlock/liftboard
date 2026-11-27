@@ -30,6 +30,19 @@ export async function callApi<T>(request: Promise<FetchResult<T>>): Promise<T> {
 }
 
 /**
+ * Like {@link callApi}, typed as the schema type `T`. openapi-fetch's inferred type for a response
+ * that contains a read-only array maps the array's methods away, which makes lists unusable; the
+ * body is exactly the schema type, so this states it.
+ *
+ * @param request the pending call
+ * @returns the response body
+ * @throws ApiFailure for network errors, timeouts and error responses
+ */
+export function callApiAs<T>(request: Promise<FetchResult<unknown>>): Promise<T> {
+  return callApi(request) as Promise<T>;
+}
+
+/**
  * Like {@link callApi}, for calls that answer with no body (202 or 204).
  *
  * @param request the pending call

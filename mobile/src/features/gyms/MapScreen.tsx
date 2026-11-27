@@ -7,6 +7,9 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { DEFAULT_MAP_CENTER } from '@/lib/config';
 import { useTheme } from '@/theme';
 
+import { GymRecordsSummary } from '../leaderboard/GymRecordsSummary';
+import { useMyProfile } from '../profile/useMyProfile';
+
 import { GymMap, type GymMapHandle } from './GymMap';
 import { locateUser } from './location';
 import type { MapBounds } from './mapArea';
@@ -20,8 +23,9 @@ const NEIGHBOURHOOD_ZOOM = 13;
 type LocationState = 'checking' | 'granted' | 'denied';
 
 /**
- * The home screen: a map of gyms around the user. Tapping a pin opens a panel with the gym; the
- * search bar finds gyms by name, which is also the fallback when location is off.
+ * The home screen: a map of gyms around the user. Tapping a pin opens a panel with the gym and its
+ * record holders; the search bar finds gyms by name, which is also the fallback when location is
+ * off. "Log a lift" starts the core loop from anywhere, with the nearest gym picked.
  */
 export function MapScreen() {
   const { colors, spacing, radius } = useTheme();
@@ -30,6 +34,7 @@ export function MapScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [location, setLocation] = useState<LocationState>('checking');
   const area = useGymsInArea(bounds);
+  const unit = useMyProfile().data?.unitPreference ?? 'KG';
   const gyms = area.data?.gyms ?? [];
   const selected = gyms.find((gym) => gym.id === selectedId) ?? null;
 
@@ -116,11 +121,22 @@ export function MapScreen() {
               </Pressable>
             </View>
             {selected.address ? <Text style={{ color: colors.textMuted }}>{selected.address}</Text> : null}
-            <Text style={{ color: colors.textMuted }}>Record boards for this gym arrive with lift logging.</Text>
-            <PrimaryButton label="Open gym" onPress={() => router.push({ pathname: '/gyms/[id]', params: { id: selected.id } })} />
+            <GymRecordsSummary gymId={selected.id} unit={unit} />
+            <View style={[styles.row, { gap: spacing.sm }]}>
+              <View style={styles.grow}>
+                <PrimaryButton label="Open gym" onPress={() => router.push({ pathname: '/gyms/[id]', params: { id: selected.id } })} />
+              </View>
+              <View style={styles.grow}>
+                <PrimaryButton
+                  label="Log a lift"
+                  variant="secondary"
+                  onPress={() => router.push({ pathname: '/lifts/new', params: { gymId: selected.id } })}
+                />
+              </View>
+            </View>
           </View>
         ) : (
-          <View style={styles.row}>
+          <View style={[styles.row, styles.spread]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Missing a gym? Suggest one here"
@@ -128,6 +144,14 @@ export function MapScreen() {
               style={[panel, { paddingVertical: spacing.sm, paddingHorizontal: spacing.md }]}
             >
               <Text style={{ color: colors.primary, fontWeight: '600' }}>Missing a gym?</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Log a lift at the nearest gym"
+              onPress={() => router.push('/lifts/new')}
+              style={[panel, { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: colors.primary, borderColor: colors.primary }]}
+            >
+              <Text style={{ color: colors.onPrimary, fontWeight: '700' }}>Log a lift</Text>
             </Pressable>
           </View>
         )}
@@ -182,5 +206,6 @@ const styles = StyleSheet.create({
   search: { flex: 1, borderWidth: 1 },
   iconButton: { borderWidth: 1 },
   gymName: { fontSize: 20, fontWeight: '700', flexShrink: 1 },
+  grow: { flex: 1 },
   shrink: { flexShrink: 1 },
 });

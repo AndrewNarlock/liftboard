@@ -2,6 +2,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 
+import { mockApi, requestTo, type RouteAnswer } from '@/test/api';
+import { BOARD_OPTIONS, board, boardRow, EMPTY_RECORDS, emptyBeatThis } from '@/test/fixtures';
 import { jsonResponse, mockFetch, renderWithProviders } from '@/test/render';
 
 import { GymDetailScreen } from './GymDetailScreen';
@@ -52,6 +54,33 @@ const IRON = { id: 'g1', name: 'Iron Temple', address: '1 Main St, Tacoma', lati
 const STEEL = { id: 'g2', name: 'Steel Barn', latitude: 47.26, longitude: -122.46 };
 const PROFILE = { id: 'u1', username: 'sam', unitPreference: 'LB' };
 
+const SQUAT_RECORD = {
+  liftType: 'SQUAT',
+  tier: 'UNVERIFIED',
+  lifter: { username: 'jo', displayName: 'Jo' },
+  e1rmKg: 183.7,
+  weightKg: 183.7,
+  reps: 1,
+  achievedAt: '2026-11-20T10:00:00Z',
+};
+
+/** The map's backend: gyms in the area, the profile, and a gym's records. */
+function mapBackend(area: object, records: object = EMPTY_RECORDS) {
+  return mockApi({ 'GET /api/v1/gyms': area, 'GET /api/v1/users/me': PROFILE, 'GET /api/v1/gyms/*/records': records });
+}
+
+/** A gym page's backend: the gym, its records, board, card and filter options. */
+function gymPageBackend(gym: RouteAnswer) {
+  return mockApi({
+    'GET /api/v1/users/me': PROFILE,
+    'GET /api/v1/gyms/*/records': { records: [SQUAT_RECORD] },
+    'GET /api/v1/gyms/*/leaderboard': board([boardRow(1, 'jo')]),
+    'GET /api/v1/gyms/*/leaderboard/beat-this': emptyBeatThis(),
+    'GET /api/v1/leaderboard/options': BOARD_OPTIONS,
+    'GET /api/v1/gyms/*': gym,
+  });
+}
+
 function path(request: Request): string {
   return new URL(request.url).pathname;
 }
@@ -66,27 +95,31 @@ beforeEach(() => {
 
 describe('MapScreen', () => {
   it('centres on the user and shows the gyms in view', async () => {
-    const fetchMock = mockFetch(async () => jsonResponse(200, { gyms: [IRON, STEEL], truncated: false }));
+    const fetchMock = mapBackend({ gyms: [IRON, STEEL], truncated: false });
 
     await renderWithProviders(<MapScreen />);
 
     expect(await screen.findByRole('button', { name: 'Pin Iron Temple' })).toBeOnTheScreen();
     await waitFor(() => expect(mockFlyTo).toHaveBeenCalledWith({ latitude: 47.24, longitude: -122.44 }, 13));
     expect(mockMap.props?.showUserLocation).toBe(true);
-    const url = new URL((fetchMock.mock.calls[0]?.[0] as Request).url);
+    const url = new URL(requestTo(fetchMock, 'GET', '/api/v1/gyms')!.url);
     expect(url.searchParams.get('bbox')).toBe('-122.7,47.1,-122.4,47.4');
   });
 
-  it('opens a panel for a tapped gym, which leads to the gym', async () => {
-    mockFetch(async () => jsonResponse(200, { gyms: [IRON], truncated: false }));
+  it('opens a panel for a tapped gym with its records, which leads to the gym or to logging a lift', async () => {
+    mapBackend({ gyms: [IRON], truncated: false }, { records: [SQUAT_RECORD] });
     await renderWithProviders(<MapScreen />);
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Pin Iron Temple' }));
 
     expect(screen.getByLabelText('Selected gym Iron Temple')).toBeOnTheScreen();
     expect(screen.getByText('1 Main St, Tacoma')).toBeOnTheScreen();
+    expect(await screen.findByText(/405 lb · Jo/)).toBeOnTheScreen();
+    expect(screen.getByText(/unverified/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Open gym' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/gyms/[id]', params: { id: 'g1' } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Log a lift' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/lifts/new', params: { gymId: 'g1' } });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByLabelText('Selected gym Iron Temple')).toBeNull();
@@ -128,9 +161,12 @@ describe('MapScreen', () => {
 
   it('shows a failed load and retries it', async () => {
     let calls = 0;
-    mockFetch(async () => {
-      calls += 1;
-      return calls === 1 ? jsonResponse(503, { code: 'SERVICE_UNAVAILABLE', status: 503 }) : jsonResponse(200, { gyms: [IRON], truncated: false });
+    mockApi({
+      'GET /api/v1/users/me': PROFILE,
+      'GET /api/v1/gyms': () => {
+        calls += 1;
+        return calls === 1 ? jsonResponse(503, { code: 'SERVICE_UNAVAILABLE', status: 503 }) : jsonResponse(200, { gyms: [IRON], truncated: false });
+      },
     });
     await renderWithProviders(<MapScreen />);
 
@@ -147,7 +183,9 @@ describe('MapScreen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Your profile' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Missing a gym? Suggest one here' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Log a lift at the nearest gym' }));
 
+    expect(router.push).toHaveBeenCalledWith('/lifts/new');
     expect(router.push).toHaveBeenCalledWith('/profile');
     expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/gyms/suggest' }));
   });
@@ -208,11 +246,15 @@ describe('GymSearchScreen', () => {
 });
 
 describe('GymDetailScreen', () => {
-  it('shows the gym, its attribution and a way to report it', async () => {
-    mockFetch(async () => jsonResponse(200, { ...IRON, status: 'ACTIVE', source: 'OSM' }));
+  it('shows the gym, its records, its board, its attribution and a way to report it', async () => {
+    gymPageBackend({ ...IRON, status: 'ACTIVE', source: 'OSM' });
     await renderWithProviders(<GymDetailScreen id="g1" />);
 
     expect(await screen.findByRole('header', { name: 'Iron Temple' })).toBeOnTheScreen();
+    expect(await screen.findByText(/405 lb · Jo/)).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: '1. jo, 418.9 lb' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Log a lift here' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/lifts/new', params: { gymId: 'g1' } });
     expect(screen.getByText('1 Main St, Tacoma')).toBeOnTheScreen();
     expect(screen.getByText('Gym data © OpenStreetMap contributors')).toBeOnTheScreen();
     expect(screen.queryByText(/marked as closed/)).toBeNull();
@@ -222,10 +264,11 @@ describe('GymDetailScreen', () => {
   });
 
   it('says when a gym is closed', async () => {
-    mockFetch(async () => jsonResponse(200, { ...STEEL, status: 'CLOSED', source: 'USER' }));
+    gymPageBackend({ ...STEEL, status: 'CLOSED', source: 'USER' });
     await renderWithProviders(<GymDetailScreen id="g2" />);
 
     expect(await screen.findByText(/marked as closed/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Log a lift here' })).toBeNull();
     expect(screen.queryByText(/OpenStreetMap/)).toBeNull();
   });
 
@@ -239,7 +282,7 @@ describe('GymDetailScreen', () => {
 
   it('retries after a failure', async () => {
     let calls = 0;
-    mockFetch(async () => {
+    gymPageBackend(() => {
       calls += 1;
       return calls === 1 ? jsonResponse(500, { code: 'INTERNAL_ERROR', status: 500 }) : jsonResponse(200, { ...IRON, status: 'ACTIVE', source: 'OSM' });
     });

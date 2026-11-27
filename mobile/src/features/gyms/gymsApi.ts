@@ -37,6 +37,18 @@ export function searchGyms(text: string, near: LatLng | null, client: ApiClient 
   return asSchema<GymList>(callApi(client.GET('/api/v1/gyms/search', { params: { query } })));
 }
 
+/**
+ * Gyms near a point, nearest first, with distances.
+ *
+ * @param near the point; sent only for this request
+ * @param radiusKm how far to look, 1 to 50
+ */
+export function getNearbyGyms(near: LatLng, radiusKm: number, client: ApiClient = api): Promise<GymList> {
+  return asSchema<GymList>(
+    callApi(client.GET('/api/v1/gyms/nearby', { params: { query: { latitude: near.latitude, longitude: near.longitude, radiusKm } } })),
+  );
+}
+
 /** One gym, open or closed. */
 export function getGym(id: string, client: ApiClient = api): Promise<Gym> {
   return callApi(client.GET('/api/v1/gyms/{id}', { params: { path: { id } } }));
