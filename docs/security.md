@@ -64,7 +64,9 @@ live with for now, with the reason).
 | Deny by default: every path is closed unless `SecurityConfig` lists it as public | done |
 | The caller's identity comes only from the verified access token, never from an id in the request | done |
 | `/users/me/...` endpoints act only on the caller; there is no endpoint that edits another user | done |
-| Every owned-object endpoint has a test that signs in as user B and tries user A's object (expects 404, so existence is not revealed) | done for Phase 1 objects (media uploads); repeated for every later feature |
+| Every owned-object endpoint has a test that signs in as user B and tries user A's object (expects 404, so existence is not revealed) | done for media uploads (Phase 1) and lifts (Phase 3: deleting another user's lift answers 404 and leaves it); repeated for every later feature |
+| A lift's verification status is set only by server code; the API has no field for it and rejects the unknown field (tested) | done |
+| Followers-only profiles hide lift history and stats from everyone but their owner (403) | done |
 | Followers-only profiles show only the username, display name and avatar to others | done |
 | Moderator and admin roles | planned, Phase 5 |
 
@@ -106,6 +108,12 @@ live with for now, with the reason).
 | Privacy policy and terms | planned, Phase 6 |
 | The user's location stays on the phone, except that search sends it with that one request to rank nearby gyms; the API never stores or logs it. The app asks only for "while using the app" permission, never background location | done |
 | Gym suggestions and reports are personal data: included in the export and deleted with the account | done |
+| Lifts keep the lifter's age, body weight and division at the time; others see only the age group and weight class, never the raw values, and responses carry usernames, not user ids | done |
+| "Hide body stats" hides the age group and weight class on board rows, and leaves the lifter out of age-group and weight-class boards so filtering cannot reveal their bracket | done |
+| "Appear on gym leaderboards" off removes the lifter from every board and record at once | done |
+| A logged lift may carry the phone's position; the server only computes whether it was more than 300 m from the gym and stores that flag, never the position (a test checks the table has no location column) | done |
+| Lifts are personal data: included in full in the export and deleted (with the lifter's records) when the account is deleted | done |
+| At most 20 lifts per lifter in 24 hours, counted in the database under a per-user lock | done |
 
 ### Infrastructure and supply chain
 
@@ -129,6 +137,13 @@ See docs/PLAN.md section 12 for server hardening. In the repository today:
   database that must be shared goes to the legal review before launch (ADR 0008).
 - **Gym submissions wait for a moderator queue that arrives in Phase 5.** Until then they are only
   stored (10 a day per user), so spam cannot reach the map.
+
+- **Unverified lifts are self-reported.** Anyone can log a fake number on the Unverified board; the
+  far-from-gym flag is a soft signal (a phone can fake its position). Reports and moderator removal
+  arrive in Phase 5, video verification in Phase 7. The board is labeled Unverified in the app.
+- **Followers-only profiles still appear on boards** when "appear on gym leaderboards" is on: the
+  board shows username, display name, avatar, division and (unless hidden) bracket. The settings
+  screen says so under that switch (ADR 0010); the privacy policy must say it too.
 
 - **No independent penetration test yet.** Required before public launch (docs/PLAN.md section 11).
 - **Rate-limit state lives in memory.** It resets when the API restarts and would not be shared

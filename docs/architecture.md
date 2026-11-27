@@ -1,6 +1,6 @@
 # Architecture
 
-How LiftBoard is put together as of Phase 2. The target design is in [PLAN.md](PLAN.md); the
+How LiftBoard is put together as of Phase 3. The target design is in [PLAN.md](PLAN.md); the
 reasons behind individual choices are in [adr/](adr/). Update this file whenever a phase changes
 the picture.
 
@@ -11,14 +11,16 @@ login, Sign in with Apple and Google (Google on the server only so far), session
 refresh tokens, password reset, profiles and settings, avatar uploads, data export and account
 deletion. The worker now runs clean-up jobs. Phase 2 added gyms: an OpenStreetMap import, the map
 (gyms in the visible area, clustered on the phone), search, nearby gyms, and suggestions and reports
-that wait for a moderator.
+that wait for a moderator. Phase 3 added lifts and leaderboards: logging a lift with a snapshot of
+the lifter, per-gym boards with filters, the "Beat this" card, gym records, lifter stats, and the
+transactional outbox that the worker sweeps.
 
 ```mermaid
 flowchart LR
     Mobile["Mobile app<br/>Expo, React Native"] -->|"HTTPS, JSON"| Caddy
     subgraph Server["One server, Docker Compose"]
         Caddy["Caddy<br/>HTTPS, blocks /actuator"] --> API["Spring Boot API"]
-        Worker["Worker<br/>same image, profile 'worker'<br/>clean-up and purge jobs"]
+        Worker["Worker<br/>same image, profile 'worker'<br/>outbox sweep, clean-up and purge jobs"]
         API --> PG[("PostgreSQL 16<br/>+ PostGIS")]
         Worker --> PG
     end
@@ -66,6 +68,40 @@ Design in [ADR 0008](adr/0008-maplibre-and-openstreetmap.md) and [ADR 0009](adr/
    (`/gyms/nearby`) uses `ST_DWithin` on the geography index.
 4. **Suggestions and reports** are stored as pending `gym_submissions` (10 a day per user). The
    moderator queue that approves them arrives in Phase 5.
+
+### Lifts and leaderboards
+
+Design in [ADR 0010](adr/0010-sql-leaderboards-from-lifts.md) and [ADR 0011](adr/0011-transactional-outbox.md).
+
+```mermaid
+sequenceDiagram
+    participant App
+    participant API
+    participant PG as PostgreSQL
+    App->>API: POST /lifts (gym, lift, weight, reps, optional body weight and position)
+    API->>PG: one transaction: lift with snapshot + outbox event lift.changed
+    API->>PG: after commit, new transaction: recompute this lifter's gym_records row
+    API-->>App: 201 lift
+    App->>API: GET /gyms/{id}/leaderboard?board=SQUAT (new rank)
+    API->>PG: best lift per lifter from lifts, ranked
+    Note over API,PG: The worker sweeps any outbox event that did not finish
+```
+
+1. **Logging** (`POST /lifts`) checks the weight (per-lift ceiling), reps (1 to 10), that the gym
+   is open, the daily limit (20 in 24 hours, under a per-user advisory lock) and that the body weight
+   is under 30 days old (the request can record a new one first). The lift stores the lifter's age,
+   body weight and division at that moment and always starts Unverified. A position sent with it only
+   sets `far_from_gym` (more than 300 m away); it is never stored.
+2. **Boards** (`GET /gyms/{id}/leaderboard`) are computed from `lifts` on every read: each lifter's
+   best lift matching the filters, ranked by estimated one-rep max (Epley), earlier lift first on a
+   tie, keyset-paged, with the caller's own row. The total board sums each lifter's best squat, bench
+   and deadlift. The Verified tier is behind a server flag until Phase 7.
+3. **"Beat this"** works out the caller's bracket today (division, age group, weight class at their
+   latest body weight), finds the leader in it, and gives the lightest weights in 0.5 kg steps that
+   would win for 1, 3 and 5 reps.
+4. **Records**: `gym_records` holds each lifter's best per gym, lift and tier, kept by the
+   `lift.changed` outbox handler; it answers the gym's record holders and the gyms where a lifter
+   holds records. **Stats** (`/users/{username}/lift-stats`) add bests and a progress chart per lift.
 
 ## Repository layout
 
@@ -120,6 +156,7 @@ the PostGIS and pg_trgm extensions. `V2__accounts.sql` adds users, sign-in metho
 pending signups, one-time codes, body weight, uploads and the append-only audit log (a trigger
 rejects updates and deletes). `V3__gyms.sql` adds gyms (latitude and longitude, plus a PostGIS
 geography column the database derives from them, with GiST and trigram indexes) and gym submissions.
+`V4__lifts_and_leaderboards.sql` adds lifts (with the board index), gym records and the outbox.
 Tables arrive with their features.
 
 ## API contract

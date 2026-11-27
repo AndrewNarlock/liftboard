@@ -14,5 +14,7 @@ To add one, copy `0000-template.md`, take the next number, and add it to this li
 | [0007](0007-media-storage-and-avatars.md) | Media behind one storage interface (R2 or local disk); avatars re-encoded on the server |
 | [0008](0008-maplibre-and-openstreetmap.md) | MapLibre with free OpenFreeMap tiles instead of Mapbox; gyms imported from OpenStreetMap |
 | [0009](0009-in-memory-map-cache.md) | Map answers cached in the API's memory (Caffeine) instead of Redis |
+| [0010](0010-sql-leaderboards-from-lifts.md) | Leaderboards ranked in SQL straight from the lifts table, behind a `LeaderboardStore` |
+| [0011](0011-transactional-outbox.md) | Transactional outbox, run right after commit and swept by the worker |
 
 Decisions the plan asks for later: feed fan-out on read versus on write (Phase 4), billing integration (before Phase 8).

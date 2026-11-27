@@ -19,3 +19,33 @@ Twenty simulated users pan and zoom around the seeded area for a minute. Passes 
 Results so far: on a development PC (2026-11-25), with 108 gyms and the same traffic shape driven
 by a Node script instead of k6: p50 6 ms, p95 11.5 ms, p99 19 ms, no errors, about 2,800 requests a
 second. Production numbers come from the weekly run planned for Phase 6.
+
+## leaderboard.js (Phase 3)
+
+Twenty simulated users browse random gym boards with random filters for a minute while one user
+logs 20 lifts (the daily limit). Passes when `GET /api/v1/gyms/{id}/leaderboard` answers in under
+100 ms at p95 and `POST /api/v1/lifts` in under 300 ms, with fewer than 1% errors.
+
+1. Seed a database (`tools/seed/README.md`) and start the API on it.
+2. Create an account made only for testing; the run logs 20 lifts with it at seed gyms.
+3. Run:
+
+   ```bash
+   k6 run -e API_URL=http://localhost:8080 -e EMAIL=you@example.com -e PASSWORD=... tools/loadtest/leaderboard.js
+   ```
+
+4. Remove the seed afterwards with `tools/seed/unseed.sql` (it also removes the test lifts).
+
+Results so far, on the development PC (2026-11-27, 8 cores shared by the API, PostgreSQL and the
+load generator), on the 1,000,000-lift seed, with a Node script driving the same traffic shape as
+k6 (no pause between requests):
+
+| Clients | Boards per second | Board p50 | Board p95 | Log a lift p95 |
+| --- | --- | --- | --- | --- |
+| 8 | 503 | 11 ms | 34 ms | 162 ms |
+| 20 | 416 | 37 ms | 123 ms | 180 ms |
+
+At 8 clients both targets hold. At 20 clients with no pause the PC is saturated and requests queue,
+so the board p95 passes 100 ms; the database part of each board stays at a few milliseconds
+(`./gradlew seedCheck`: first page p50 1.0 ms, p95 3.8 ms). The weekly run against the real server
+in Phase 6 decides whether a Redis store is needed (docs/adr/0010).
