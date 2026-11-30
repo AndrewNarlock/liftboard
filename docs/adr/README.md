@@ -16,5 +16,8 @@ To add one, copy `0000-template.md`, take the next number, and add it to this li
 | [0009](0009-in-memory-map-cache.md) | Map answers cached in the API's memory (Caffeine) instead of Redis |
 | [0010](0010-sql-leaderboards-from-lifts.md) | Leaderboards ranked in SQL straight from the lifts table, behind a `LeaderboardStore` |
 | [0011](0011-transactional-outbox.md) | Transactional outbox, run right after commit and swept by the worker |
+| [0012](0012-follows-and-blocks-in-users.md) | Follows and blocks live in the users feature; blocked lifters stay on boards without a profile link |
+| [0013](0013-feed-built-on-read.md) | The feed is built when read, one query per page, with per-author index probes |
+| [0014](0014-post-audience.md) | Each post is for everyone (on Nearby, pinned to a gym) or for followers only |
 
-Decisions the plan asks for later: feed fan-out on read versus on write (Phase 4), billing integration (before Phase 8).
+Decisions the plan asks for later: billing integration (before Phase 8).

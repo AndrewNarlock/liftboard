@@ -5,7 +5,10 @@ segments for lifting. (LiftBoard is a working name.)
 
 **Status:** Phases 1 to 3 are done and tested on an Android phone: accounts and profiles, the gym
 map, and lifts and leaderboards (logging lifts, per-gym boards with filters, the "Beat this" card,
-gym records and lifter stats). Phase 4 (feed and social) is next. Since Phase 2 the app needs a
+gym records and lifter stats). Phase 4 (feed and social: follows and follow requests, friends,
+blocks, people search, record and photo posts, likes, comments, and the Following, Friends and
+Nearby feed, with each post for everyone or for followers only) is built and was tested on a phone; the
+post audience choice added afterwards is tested automatically and gets its phone test with Phase 5. Since Phase 2 the app needs a
 development build instead of Expo Go ([mobile/README.md](mobile/README.md)). The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it in five minutes
@@ -47,7 +50,7 @@ need no database.
 backend/   Spring Boot API and worker (Java 21), organized by feature
 mobile/    Expo app (TypeScript)
 infra/     Docker Compose files, Caddy config, deploy script
-tools/     development tools (API type generator; import and load tools later)
+tools/     API type generator, gym import, seed data, load tests
 docs/      PLAN.md, architecture.md, api/openapi.json, adr/ (decisions), runbooks/
 .github/   CI workflows
 ```

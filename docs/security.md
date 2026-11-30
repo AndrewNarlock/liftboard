@@ -64,10 +64,16 @@ live with for now, with the reason).
 | Deny by default: every path is closed unless `SecurityConfig` lists it as public | done |
 | The caller's identity comes only from the verified access token, never from an id in the request | done |
 | `/users/me/...` endpoints act only on the caller; there is no endpoint that edits another user | done |
-| Every owned-object endpoint has a test that signs in as user B and tries user A's object (expects 404, so existence is not revealed) | done for media uploads (Phase 1) and lifts (Phase 3: deleting another user's lift answers 404 and leaves it); repeated for every later feature |
+| Every owned-object endpoint has a test that signs in as user B and tries user A's object (expects 404, so existence is not revealed) | done for media uploads (Phase 1), lifts (Phase 3), and posts, comments, photo uploads and record posts of someone else's lift (Phase 4); repeated for every later feature |
 | A lift's verification status is set only by server code; the API has no field for it and rejects the unknown field (tested) | done |
-| Followers-only profiles hide lift history and stats from everyone but their owner (403) | done |
-| Followers-only profiles show only the username, display name and avatar to others | done |
+| Followers-only profiles hide lift history, stats, posts and follower lists from everyone but their owner and accepted followers (403); a pending request is not enough | done (Phase 4: one parameterized test covers every visibility, follow and block combination, and FeedIT checks the feed's SQL agrees) |
+| Followers-only profiles show only the username, display name, avatar and follow counts to others | done |
+| A followers-only post is shown only to its author and accepted followers, even on a public profile, and never on Nearby; only public profiles can post for everyone (ADR 0014; FeedIT checks every visibility, follow and audience combination against `Audience.canSeePost`) | done |
+| A post for everyone is placed by a gym, never by the user's position, so posting does not reveal where someone is | done |
+| A block in either direction makes each person a 404 to the other on every profile, list, post, comment, like, follow and search endpoint; the blocked person cannot tell (BlockIT checks every endpoint both ways). Gym boards keep the row but mark it not openable (ADR 0012) | done |
+| Comments can be deleted only by their author or the post's author; posts only by their author | done |
+| Follow limits: 200 follows and 50 requests a day per account; a declined request cannot be resent for 30 days (stored, so it survives restarts) | done |
+| Posts (30 a day), comments (120 an hour) and likes (600 an hour) are rate limited per account | done |
 | Moderator and admin roles | planned, Phase 5 |
 
 ### Input and output
@@ -87,7 +93,7 @@ live with for now, with the reason).
 | --- | --- |
 | Uploads go straight to storage through a pre-signed URL that expires in 5 minutes, names one object key, and signs the content type and exact length | done |
 | An upload is tied to the user who requested it; finishing someone else's upload returns 404 | done |
-| Avatars are re-encoded on the server: size checked, real image type checked from the file's bytes, dimensions checked before decoding (no decompression bombs), cropped square, resized to 512 px and written as a new JPEG with no metadata (removes GPS and camera data) | done |
+| Avatars and post photos are re-encoded on the server: size checked, real image type checked from the file's bytes, dimensions checked before decoding (no decompression bombs), avatars cropped square to 512 px, photos at most 1600 px with their shape kept, and written as a new JPEG with no metadata (removes GPS and camera data) | done |
 | Uploads land in a private `quarantine` area and only the re-encoded file reaches `media` | done |
 | Files served only through short-lived signed URLs; buckets are private | done |
 | Local development stores files on disk behind HMAC-signed URLs; that controller exists only when `liftboard.media.storage=local`, which production refuses | done |
@@ -114,6 +120,9 @@ live with for now, with the reason).
 | A logged lift may carry the phone's position; the server only computes whether it was more than 300 m from the gym and stores that flag, never the position (a test checks the table has no location column) | done |
 | Lifts are personal data: included in full in the export and deleted (with the lifter's records) when the account is deleted | done |
 | At most 20 lifts per lifter in 24 hours, counted in the database under a per-user lock | done |
+| Posts, comments, likes, follows, requests and blocks are personal data: included in the export and deleted when the account is deleted (other people's counts are recounted) | done |
+| The Nearby feed may send the phone's position with that one request, only if the app already has permission (it never asks for it there); the API never stores or logs it. Without it, the server uses the gym of the latest lift | done |
+| Follow suggestions leave out followers-only profiles and lifters who turned off "appear on gym leaderboards", so a suggestion never reveals where a private lifter trains | done |
 
 ### Infrastructure and supply chain
 
@@ -145,6 +154,11 @@ See docs/PLAN.md section 12 for server hardening. In the repository today:
   board shows username, display name, avatar, division and (unless hidden) bracket. The settings
   screen says so under that switch (ADR 0010); the privacy policy must say it too.
 
+- **Text filtering for slurs and spam on posts and comments arrives in Phase 5**, with reports and
+  the moderator queue. Until then posts and comments are only length-checked, cleaned of control and
+  invisible formatting characters, and rate limited.
+- **Comments by someone in a block are hidden but still counted** in a post's comment count, so a
+  count can be higher than the comments shown (ADR 0013).
 - **No independent penetration test yet.** Required before public launch (docs/PLAN.md section 11).
 - **Rate-limit state lives in memory.** It resets when the API restarts and would not be shared
   between two API instances. Fine for one server; move it to PostgreSQL or Redis before scaling out.
