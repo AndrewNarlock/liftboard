@@ -9,7 +9,7 @@ The full build plan is in `docs/PLAN.md`. Read it before doing anything. Section
 ## How to work
 
 - Build one phase at a time, in the order in section 10 of `docs/PLAN.md` (Phase 0 to Phase 8). Do only the phase the user names. Do not start the next phase.
-- Current phase: Phase 3 (lifts and leaderboards) is done, tested on an Android phone on 2026-11-27. Next is Phase 4 (feed and social); start it only when the user names it. See the end of `README.md` for how to start a phase.
+- Current phase: Phase 4 (feed and social) is built, committed and phone-tested (2026-11-27). The post audience change added after that test (Everyone on Nearby or Followers only, ADR 0014; 2026-11-30) passes its automated tests; the user will phone-test it together with Phase 5. Phase 3 (lifts and leaderboards) is done. Next is Phase 5 (moderation and notifications); start it only when the user names it. See the end of `README.md` for how to start a phase.
 - Every feature ships with tests in the same commit. A feature without tests is not done.
 - Never disable a security check, lint rule or test to make something pass. Fix the cause.
 - No secrets in the repo, ever. Keep `.env.example` with placeholders only.

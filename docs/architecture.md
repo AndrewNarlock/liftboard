@@ -1,6 +1,6 @@
 # Architecture
 
-How LiftBoard is put together as of Phase 3. The target design is in [PLAN.md](PLAN.md); the
+How LiftBoard is put together as of Phase 4. The target design is in [PLAN.md](PLAN.md); the
 reasons behind individual choices are in [adr/](adr/). Update this file whenever a phase changes
 the picture.
 
@@ -13,7 +13,9 @@ deletion. The worker now runs clean-up jobs. Phase 2 added gyms: an OpenStreetMa
 (gyms in the visible area, clustered on the phone), search, nearby gyms, and suggestions and reports
 that wait for a moderator. Phase 3 added lifts and leaderboards: logging a lift with a snapshot of
 the lifter, per-gym boards with filters, the "Beat this" card, gym records, lifter stats, and the
-transactional outbox that the worker sweeps.
+transactional outbox that the worker sweeps. Phase 4 added the social side: follows with requests
+for followers-only profiles, friends, blocks, people search and suggestions, and the feed (record
+posts from lifts, text and photo posts, likes, comments, and Following, Friends and Nearby tabs).
 
 ```mermaid
 flowchart LR
@@ -103,6 +105,28 @@ sequenceDiagram
    `lift.changed` outbox handler; it answers the gym's record holders and the gyms where a lifter
    holds records. **Stats** (`/users/{username}/lift-stats`) add bests and a progress chart per lift.
 
+### Follows, blocks and the feed
+
+Design in [ADR 0012](adr/0012-follows-and-blocks-in-users.md) and [ADR 0013](adr/0013-feed-built-on-read.md).
+
+1. **Who sees what** is one pure class, `Audience`: a block either way hides each person from the
+   other everywhere (404, as if they did not exist), except as a row on gym boards that cannot be
+   opened; a public profile shows its activity (lifts, stats, posts, follower lists) to everyone; a
+   followers-only one only to accepted followers. Profiles, lifts, stats, lists and the feed all use it.
+2. **Follows** (`POST /users/{username}/follow`) take effect at once on a public profile and become a
+   request on a followers-only one; the owner accepts or declines, and a declined request cannot be
+   sent again for 30 days. Friends are two accepted follows, never stored. Each change writes a
+   `follow.changed` outbox event that recounts both people; a nightly job repairs any drift. At most
+   200 follows and 50 requests a day.
+3. **Blocks** remove follows both ways. Unblocking does not bring them back.
+4. **Posts**: a record post is made only when the lifter taps "Post it" after logging, and keeps the
+   rank change at that moment; a text post has a body, a photo (re-encoded like avatars) or both, and
+   may name a gym. Each post is for everyone or for followers only (ADR 0014); a post for everyone
+   names a gym, which is where it shows on Nearby, and only public profiles can make one. Likes and comments write `post.engagement.changed`, whose handler recounts the post.
+5. **The feed** is built when read, one SQL statement per page: the newest posts of each followed
+   author (or each gym within 25 km, for Nearby, posts for everyone only) are read through an index
+   probe and merged, with visibility decided per post in the same statement. Keyset cursors, 20 posts a page.
+
 ## Repository layout
 
 ```
@@ -123,9 +147,11 @@ Packages under `com.liftboard` are features, plus two shared ones:
 | `common` | Error format, request ids. Depends on no feature |
 | `config` | Security rules, CORS, clock, OpenAPI description, settings |
 | `system` | The public health endpoint |
-| `auth`, `users`, `media` | Accounts, profiles and uploads (Phase 1) |
+| `auth`, `users`, `media` | Accounts, profiles and uploads (Phase 1); follows, requests and blocks (Phase 4) |
 | `gyms` | Gyms, the map, search, the OSM import, suggestions and reports (Phase 2) |
-| `lifts`, `leaderboard`, `feed`, `moderation`, `notifications` | Empty until their phase |
+| `lifts`, `leaderboard` | Lift logging, boards, records, stats and the outbox handler (Phase 3) |
+| `feed` | Posts, likes, comments, the feed tabs and follow suggestions (Phase 4). Follows and blocks are in `users` |
+| `moderation`, `notifications` | Empty until Phase 5 |
 
 Inside a feature the layers are `api` (controllers, DTOs), `service` (use cases), `domain`
 (entities, rules) and `repository` (database access). `ArchitectureTest` enforces:
@@ -157,6 +183,8 @@ pending signups, one-time codes, body weight, uploads and the append-only audit 
 rejects updates and deletes). `V3__gyms.sql` adds gyms (latitude and longitude, plus a PostGIS
 geography column the database derives from them, with GiST and trigram indexes) and gym submissions.
 `V4__lifts_and_leaderboards.sql` adds lifts (with the board index), gym records and the outbox.
+`V5__social_and_feed.sql` adds follows, declines, blocks, follow counts on users, posts, comments and
+likes, and trigram indexes for people search. `V6__post_audience.sql` adds each post's audience.
 Tables arrive with their features.
 
 ## API contract
@@ -182,7 +210,8 @@ Server data goes through TanStack Query. Every failed call becomes an `ApiFailur
 `EXPO_PUBLIC_API_URL`; a release build refuses anything that is not HTTPS.
 
 The map (`GymMap`, the only file that uses MapLibre) needs native code, so the app runs in a
-development build, not Expo Go. The signed-in home screen is `/map`.
+development build, not Expo Go. The signed-in home screen is `/map`; its Feed and Me buttons open
+the feed and the profile.
 
 ## Environments
 
