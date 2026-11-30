@@ -78,6 +78,65 @@ final class Fixtures {
         return id;
     }
 
+    /** Sets a user's profile visibility ({@code PUBLIC} or {@code FOLLOWERS}). */
+    static void visibility(JdbcClient jdbc, UUID userId, String visibility) {
+        jdbc.sql("UPDATE users SET profile_visibility = :v WHERE id = :id").param("v", visibility).param("id", userId)
+                .update();
+    }
+
+    /** Adds an accepted follow (or, with {@code accepted} false, a pending request). Counts are not updated. */
+    static void follow(JdbcClient jdbc, UUID follower, UUID followee, boolean accepted) {
+        jdbc.sql("""
+                INSERT INTO follows (follower_id, followee_id, status, created_at, accepted_at)
+                VALUES (:a, :b, :status, now(), CASE WHEN :accepted THEN now() END)
+                """)
+                .param("a", follower).param("b", followee).param("status", accepted ? "ACCEPTED" : "PENDING")
+                .param("accepted", accepted)
+                .update();
+    }
+
+    /** Adds a block. */
+    static void block(JdbcClient jdbc, UUID blocker, UUID blocked) {
+        jdbc.sql("INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES (:a, :b, now())")
+                .param("a", blocker).param("b", blocked).update();
+    }
+
+    /**
+     * Adds a text post at a time: for everyone with a gym, for followers without, as the API does by
+     * default for a public profile.
+     *
+     * @return the post id
+     */
+    static UUID textPost(JdbcClient jdbc, UUID userId, UUID gymId, String body, Instant createdAt) {
+        return textPost(jdbc, userId, gymId, gymId == null ? "FOLLOWERS" : "PUBLIC", body, createdAt);
+    }
+
+    /**
+     * Adds a text post with an audience ({@code PUBLIC} needs a gym) at a time.
+     *
+     * @return the post id
+     */
+    static UUID textPost(JdbcClient jdbc, UUID userId, UUID gymId, String audience, String body, Instant createdAt) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO posts (id, user_id, kind, gym_id, audience, body, created_at)
+                VALUES (:id, :user, 'TEXT', :gym, :audience, :body, :at)
+                """)
+                .param("id", id).param("user", userId).param("gym", gymId).param("audience", audience)
+                .param("body", body)
+                .param("at", OffsetDateTime.ofInstant(createdAt, ZoneOffset.UTC))
+                .update();
+        return id;
+    }
+
+    /** Adds a like and a comment from a user on a post, without updating counts. */
+    static void likeAndComment(JdbcClient jdbc, UUID postId, UUID userId) {
+        jdbc.sql("INSERT INTO likes (post_id, user_id, created_at) VALUES (:p, :u, now())")
+                .param("p", postId).param("u", userId).update();
+        jdbc.sql("INSERT INTO comments (id, post_id, user_id, body, created_at) VALUES (:id, :p, :u, 'nice', now())")
+                .param("id", UUID.randomUUID()).param("p", postId).param("u", userId).update();
+    }
+
     /** The username of a user made by {@link #user}. */
     static String username(JdbcClient jdbc, UUID userId) {
         return jdbc.sql("SELECT username FROM users WHERE id = :id").param("id", userId).query(String.class).single();

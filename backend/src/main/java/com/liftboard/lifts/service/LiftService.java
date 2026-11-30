@@ -34,6 +34,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -135,6 +136,32 @@ public class LiftService {
         lifts.delete(lift);
         lifts.flush();
         outbox.append(LiftChanged.EVENT_TYPE, lift.changed());
+    }
+
+    /**
+     * Returns one of the caller's own lifts, for features that act on it (a record post).
+     *
+     * @param userId the caller
+     * @param liftId the lift
+     * @return the lift
+     * @throws ApiException {@code NOT_FOUND} if there is no such lift or it belongs to someone else
+     */
+    @Transactional(readOnly = true)
+    public LiftSummary owned(UUID userId, UUID liftId) {
+        return lifts.findByIdAndUserId(liftId, userId).map(LiftService::summary)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Lift not found."));
+    }
+
+    /**
+     * Returns the gym of a user's most recent lift, for features that need "where this lifter
+     * trains" without asking for the phone's location (the Nearby feed).
+     *
+     * @param userId the user
+     * @return the gym, or empty if they have logged no lifts
+     */
+    @Transactional(readOnly = true)
+    public Optional<UUID> latestGymOf(UUID userId) {
+        return queries.history(userId, null, 1).stream().findFirst().map(LiftSummary::gymId);
     }
 
     /**

@@ -29,6 +29,10 @@ import java.util.UUID;
  * @param hideBodyStats whether age group and weight class are hidden from others
  * @param showOnLeaderboards whether lifts appear on gym leaderboards
  * @param createdAt when the account was created
+ * @param followersCount accepted followers
+ * @param followingCount lifters the user follows
+ * @param friendsCount lifters who follow each other with the user
+ * @param pendingFollowRequests requests waiting to be accepted or declined
  */
 @Schema(name = "MyProfile")
 public record MyProfileResponse(
@@ -47,11 +51,16 @@ public record MyProfileResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ProfileVisibility profileVisibility,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean hideBodyStats,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean showOnLeaderboards,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant createdAt) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant createdAt,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int followersCount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int followingCount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int friendsCount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int pendingFollowRequests) {
 
     static MyProfileResponse from(MyProfile p) {
         return new MyProfileResponse(p.id(), p.email(), p.username(), p.displayName(), p.bio(), p.avatarUrl(),
                 p.birthDate(), p.division(), p.heightCm(), p.bodyWeightKg(), p.bodyWeightRecordedAt(),
-                p.unitPreference(), p.profileVisibility(), p.hideBodyStats(), p.showOnLeaderboards(), p.createdAt());
+                p.unitPreference(), p.profileVisibility(), p.hideBodyStats(), p.showOnLeaderboards(), p.createdAt(),
+                p.counts().followers(), p.counts().following(), p.counts().friends(), p.pendingFollowRequests());
     }
 }

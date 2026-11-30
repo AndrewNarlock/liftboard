@@ -34,15 +34,18 @@ public final class BoardResponses {
      * @param username the username, which opens their profile
      * @param displayName the display name
      * @param avatarUrl a short-lived signed URL of the avatar; may be relative to the API base URL
+     * @param canOpenProfile whether the app should let the caller open this lifter's profile; false
+     *     when the profile would not open for the caller (the row stays, so the board is complete)
      */
     @Schema(name = "Lifter")
     public record LifterResponse(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String username,
             String displayName,
-            String avatarUrl) {
+            String avatarUrl,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean canOpenProfile) {
 
         static LifterResponse from(Lifter l) {
-            return new LifterResponse(l.username(), l.displayName(), l.avatarUrl());
+            return new LifterResponse(l.username(), l.displayName(), l.avatarUrl(), l.canOpenProfile());
         }
     }
 

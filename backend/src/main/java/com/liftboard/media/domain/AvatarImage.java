@@ -8,6 +8,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Iterator;
+import java.util.function.IntBinaryOperator;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
@@ -105,12 +106,24 @@ public final class AvatarImage {
         if (!format.contentType().equals(declaredContentType)) {
             throw new InvalidImageException("The file does not match the declared type.");
         }
-        BufferedImage decoded = decode(bytes, format);
+        // Decode large images at reduced resolution: never more than needed for the output.
+        BufferedImage decoded = decode(bytes, format, (width, height) -> Math.max(1, Math.min(width, height) / (SIZE * 2)));
         BufferedImage square = cropAndScale(decoded);
         return writeJpeg(square);
     }
 
-    private static BufferedImage decode(byte[] bytes, Format format) throws InvalidImageException {
+    /**
+     * Decodes an image after checking its dimensions from the header.
+     *
+     * @param bytes the file
+     * @param format its detected format
+     * @param subsampling picks the decode step (1 = full size) from the width and height, so large
+     *     images never use more memory than the output needs
+     * @return the pixels
+     * @throws InvalidImageException if the image cannot be read or its size is out of range
+     */
+    static BufferedImage decode(byte[] bytes, Format format, IntBinaryOperator subsampling)
+            throws InvalidImageException {
         try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
             Iterator<ImageReader> readers = ImageIO.getImageReadersByFormatName(format.name());
             if (input == null || !readers.hasNext()) {
@@ -123,8 +136,7 @@ public final class AvatarImage {
                 int height = reader.getHeight(0);
                 checkDimensions(width, height);
                 ImageReadParam param = reader.getDefaultReadParam();
-                // Decode large images at reduced resolution: never more than needed for the output.
-                int step = Math.max(1, Math.min(width, height) / (SIZE * 2));
+                int step = Math.max(1, subsampling.applyAsInt(width, height));
                 param.setSourceSubsampling(step, step, 0, 0);
                 BufferedImage image = reader.read(0, param);
                 if (image == null) {
@@ -169,7 +181,14 @@ public final class AvatarImage {
         return output;
     }
 
-    private static byte[] writeJpeg(BufferedImage image) throws InvalidImageException {
+    /**
+     * Writes pixels as a fresh JPEG with only the minimal JFIF header.
+     *
+     * @param image the pixels
+     * @return the JPEG bytes
+     * @throws InvalidImageException if encoding fails
+     */
+    static byte[] writeJpeg(BufferedImage image) throws InvalidImageException {
         Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName("jpeg");
         if (!writers.hasNext()) {
             throw new IllegalStateException("No JPEG encoder in this JVM");

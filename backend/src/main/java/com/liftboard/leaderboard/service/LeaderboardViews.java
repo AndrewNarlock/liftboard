@@ -50,8 +50,21 @@ public final class LeaderboardViews {
      * @param username the username
      * @param displayName the display name, or {@code null}
      * @param avatarUrl a signed avatar URL, or {@code null}
+     * @param canOpenProfile {@code false} when the viewer and this lifter are in a block, either way:
+     *     the row stays so the board and "Beat this" stay honest, but the profile cannot be opened
+     *     (docs/adr/0012). Deliberately neutral, so nobody learns they were blocked
      */
-    public record Lifter(String username, String displayName, String avatarUrl) {
+    public record Lifter(String username, String displayName, String avatarUrl, boolean canOpenProfile) {
+    }
+
+    /**
+     * Where a lift put its lifter on the gym's all-time board, for a record post.
+     *
+     * @param oldRank the lifter's rank without this lift, or {@code null} if it was their first there
+     *     or they are hidden from boards
+     * @param newRank the lifter's rank with it, or {@code null} if they are hidden from boards
+     */
+    public record RankChange(Integer oldRank, Integer newRank) {
     }
 
     /**
