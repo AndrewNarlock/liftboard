@@ -105,8 +105,10 @@ class OutboxIT extends IntegrationTest {
         String name = UUID.randomUUID().toString();
         UUID id = new TransactionTemplate(transactions)
                 .execute(status -> writer.append(RecordingOutboxHandler.TYPE, new TestEvent(name, true)));
-        jdbc.sql("UPDATE outbox_events SET payload = jsonb_set(payload, '{fail}', 'false'), available_at = now()"
-                + " WHERE id = :id").param("id", id).update();
+        // A second back, like makeDue: the processor compares with the JVM clock, which can trail the
+        // database's now() by a moment, and then the event would not be due yet.
+        jdbc.sql("UPDATE outbox_events SET payload = jsonb_set(payload, '{fail}', 'false'),"
+                + " available_at = now() - interval '1 second' WHERE id = :id").param("id", id).update();
 
         assertThat(processor.processDue(1000)).isPositive();
 
