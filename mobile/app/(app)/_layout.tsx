@@ -27,6 +27,11 @@ export default function SignedInLayout() {
       <Stack.Screen name="gyms/[id]/report" options={{ title: 'Report a problem' }} />
       <Stack.Screen name="lifts/new" options={{ title: 'Log a lift' }} />
       <Stack.Screen name="users/[username]" options={{ title: 'Lifter' }} />
+      <Stack.Screen name="feed" options={{ title: 'Feed' }} />
+      <Stack.Screen name="posts/new" options={{ title: 'New post' }} />
+      <Stack.Screen name="posts/[id]" options={{ title: 'Post' }} />
+      <Stack.Screen name="people/search" options={{ title: 'Find lifters' }} />
+      <Stack.Screen name="people/[kind]" options={{ title: 'Lifters' }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />

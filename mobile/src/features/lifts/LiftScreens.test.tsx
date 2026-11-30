@@ -3,7 +3,7 @@ import * as Location from 'expo-location';
 import { router } from 'expo-router';
 
 import { mockApi, requestTo } from '@/test/api';
-import { board, boardRow, EMPTY_LIFTS, emptyStats } from '@/test/fixtures';
+import { board, boardRow, EMPTY_LIFTS, EMPTY_POSTS, emptyStats, publicProfile } from '@/test/fixtures';
 import { jsonResponse, renderWithProviders } from '@/test/render';
 
 import { PublicProfileScreen } from '../profile/PublicProfileScreen';
@@ -78,6 +78,45 @@ describe('LogLiftScreen', () => {
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/gyms/[id]', params: { id: 'g1' } });
     await fireEvent.press(screen.getByRole('button', { name: 'Log another' }));
     expect(await screen.findByRole('button', { name: 'Log lift' })).toBeOnTheScreen();
+  });
+
+  it('posts the lift only when the lifter taps Post it, with an optional caption', async () => {
+    const fetchMock = logBackend({
+      'POST /api/v1/posts': () => jsonResponse(201, { id: 'p1', kind: 'RECORD', audience: 'PUBLIC', author: { username: 'sam_lifts' }, likeCount: 0, commentCount: 0, likedByMe: false, isMine: true, createdAt: '2026-11-27T12:00:00Z' }),
+    });
+    await renderWithProviders(<LogLiftScreen gymId="g1" />);
+    await screen.findByLabelText('Gym Iron Temple');
+    await waitFor(() => expect(screen.getByLabelText('Your body weight (kg)').props.value).toBe('82.5'));
+    await fill('Squat', '140', '5');
+    await fireEvent.press(screen.getByRole('button', { name: 'Log lift' }));
+    await screen.findByText("You're 3rd at Iron Temple");
+    expect(requestTo(fetchMock, 'POST', '/api/v1/posts')).toBeUndefined();
+
+    await fireEvent.changeText(screen.getByLabelText('Caption (optional)'), '  Easy  ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Post it' }));
+
+    expect(await screen.findByText(/Posted. It shows on Nearby/)).toBeOnTheScreen();
+    expect(await requestTo(fetchMock, 'POST', '/api/v1/posts')!.json()).toEqual({ liftId: 'l1', body: 'Easy', audience: 'PUBLIC' });
+    await fireEvent.press(screen.getByRole('button', { name: 'See the post' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/posts/[id]', params: { id: 'p1' } });
+  });
+
+  it('posts the lift for followers only when the lifter chooses so', async () => {
+    const fetchMock = logBackend({
+      'POST /api/v1/posts': () => jsonResponse(201, { id: 'p1', kind: 'RECORD', audience: 'FOLLOWERS', author: { username: 'sam_lifts' }, likeCount: 0, commentCount: 0, likedByMe: false, isMine: true, createdAt: '2026-11-27T12:00:00Z' }),
+    });
+    await renderWithProviders(<LogLiftScreen gymId="g1" />);
+    await screen.findByLabelText('Gym Iron Temple');
+    await waitFor(() => expect(screen.getByLabelText('Your body weight (kg)').props.value).toBe('82.5'));
+    await fill('Squat', '140', '5');
+    await fireEvent.press(screen.getByRole('button', { name: 'Log lift' }));
+    await screen.findByText("You're 3rd at Iron Temple");
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Followers only' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Post it' }));
+
+    expect(await screen.findByText(/Posted to your followers/)).toBeOnTheScreen();
+    expect(await requestTo(fetchMock, 'POST', '/api/v1/posts')!.json()).toEqual({ liftId: 'l1', audience: 'FOLLOWERS' });
   });
 
   it('picks the nearest gym when location is allowed and sends the position with the lift', async () => {
@@ -229,13 +268,14 @@ describe('LiftHistory', () => {
 });
 
 describe('PublicProfileScreen', () => {
-  const KIM = { username: 'kim', displayName: 'Kim', bio: 'Pulls heavy.', division: 'WOMEN', isPrivate: false, isSelf: false, memberSince: '2026-11-01T00:00:00Z' };
+  const KIM = publicProfile('kim', { displayName: 'Kim', bio: 'Pulls heavy.', division: 'WOMEN' });
 
   it('shows another lifter with stats and lifts', async () => {
     mockApi({
       'GET /api/v1/users/me': PROFILE,
       'GET /api/v1/users/kim/lift-stats': emptyStats('kim'),
       'GET /api/v1/users/kim/lifts': EMPTY_LIFTS,
+      'GET /api/v1/users/kim/posts': EMPTY_POSTS,
       'GET /api/v1/users/kim': KIM,
     });
     await renderWithProviders(<PublicProfileScreen username="kim" />);
@@ -257,7 +297,7 @@ describe('PublicProfileScreen', () => {
   it('says when the lifter does not exist, and retries other failures', async () => {
     mockApi({ 'GET /api/v1/users/me': PROFILE, 'GET /api/v1/users/ghost': () => jsonResponse(404, { code: 'NOT_FOUND', status: 404 }) });
     const view = await renderWithProviders(<PublicProfileScreen username="ghost" />);
-    expect(await screen.findByText('This lifter does not exist.')).toBeOnTheScreen();
+    expect(await screen.findByText('This lifter is not available.')).toBeOnTheScreen();
     await view.unmount();
 
     let calls = 0;
@@ -265,6 +305,7 @@ describe('PublicProfileScreen', () => {
       'GET /api/v1/users/me': PROFILE,
       'GET /api/v1/users/kim/lift-stats': emptyStats('kim'),
       'GET /api/v1/users/kim/lifts': EMPTY_LIFTS,
+      'GET /api/v1/users/kim/posts': EMPTY_POSTS,
       'GET /api/v1/users/kim': () => {
         calls += 1;
         return calls === 1 ? jsonResponse(500, { code: 'INTERNAL_ERROR', status: 500 }) : jsonResponse(200, KIM);

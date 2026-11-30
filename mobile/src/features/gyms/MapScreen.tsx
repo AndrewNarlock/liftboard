@@ -86,6 +86,14 @@ export function MapScreen() {
           </Pressable>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Feed"
+            onPress={() => router.push('/feed')}
+            style={[panel, styles.iconButton, { padding: spacing.md }]}
+          >
+            <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '600' }}>Feed</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
             accessibilityLabel="Your profile"
             onPress={() => router.push('/profile')}
             style={[panel, styles.iconButton, { padding: spacing.md }]}

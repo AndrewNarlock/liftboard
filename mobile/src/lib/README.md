@@ -10,3 +10,4 @@ Small building blocks that are not UI and not tied to one feature.
 | `forms.ts` | Form rules that mirror the server's, and turning API failures into messages |
 | `units.ts` | Kilograms and pounds: conversion, formatting and parsing typed weights |
 | `divisions.ts` | The leaderboard divisions and their labels |
+| `dates.ts` | Dates as people read them: `27 Nov 2026`, and `5m` / `3h` / `2d` ago for the feed |

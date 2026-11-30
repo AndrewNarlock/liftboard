@@ -48,7 +48,14 @@ export function GymDetailScreen({ id }: GymDetailScreenProps) {
       {gym.status === 'CLOSED' ? (
         <FormMessage tone="info" message="This gym is marked as closed and is hidden from the map." />
       ) : (
-        <PrimaryButton label="Log a lift here" onPress={() => router.push({ pathname: '/lifts/new', params: { gymId: gym.id } })} />
+        <>
+          <PrimaryButton label="Log a lift here" onPress={() => router.push({ pathname: '/lifts/new', params: { gymId: gym.id } })} />
+          <PrimaryButton
+            label="Post about this gym"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/posts/new', params: { gymId: gym.id } })}
+          />
+        </>
       )}
       <View
         style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm }]}

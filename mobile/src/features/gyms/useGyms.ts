@@ -41,9 +41,9 @@ export function useGymSearch(text: string, near: LatLng | null): UseQueryResult<
   });
 }
 
-/** Loads one gym. */
-export function useGym(id: string): UseQueryResult<Gym, ApiFailure> {
-  return useQuery<Gym, ApiFailure>({ queryKey: ['gyms', 'one', id], queryFn: () => getGym(id) });
+/** Loads one gym; waits while there is no id. */
+export function useGym(id: string | undefined): UseQueryResult<Gym, ApiFailure> {
+  return useQuery<Gym, ApiFailure>({ queryKey: ['gyms', 'one', id], queryFn: () => getGym(id ?? ''), enabled: id !== undefined });
 }
 
 /** Sends a missing-gym suggestion. */

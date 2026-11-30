@@ -203,6 +203,46 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/comments/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Delete a comment
+         * @description My own comments, and any comment on my posts.
+         */
+        readonly delete: operations["deleteComment"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/feed": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Read the feed
+         * @description FOLLOWING: my posts and those of lifters I follow. FRIENDS: mine and my friends'. NEARBY: posts about gyms within 25 km of the location sent (never stored), or of the gym of my latest lift when none is sent. Newest first, 20 per page.
+         */
+        readonly get: operations["getFeed"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/gyms": {
         readonly parameters: {
             readonly query?: never;
@@ -477,6 +517,89 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/posts": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Post a lift or a text and photo
+         * @description With `liftId`, posts one of my lifts with the rank it reached at its gym. Without, a text post with a body, a photo (upload with purpose POST_PHOTO first) or both. At most 30 a day.
+         */
+        readonly post: operations["createPost"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/posts/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /** Get a post */
+        readonly get: operations["getPost"];
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Delete one of my posts
+         * @description Its likes and comments go with it.
+         */
+        readonly delete: operations["deletePost"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/posts/{id}/comments": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A post's comments
+         * @description Oldest first.
+         */
+        readonly get: operations["getComments"];
+        readonly put?: never;
+        /** Comment on a post */
+        readonly post: operations["createComment"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/posts/{id}/like": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Like a post
+         * @description Liking it again changes nothing.
+         */
+        readonly post: operations["likePost"];
+        /** Remove my like */
+        readonly delete: operations["unlikePost"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/users/me": {
         readonly parameters: {
             readonly query?: never;
@@ -523,6 +646,26 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/users/me/blocks": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Lifters I blocked
+         * @description Newest first.
+         */
+        readonly get: operations["getMyBlocks"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/users/me/body-weight": {
         readonly parameters: {
             readonly query?: never;
@@ -560,6 +703,143 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/users/me/follow-requests": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Requests to follow me
+         * @description Newest first.
+         */
+        readonly get: operations["getMyFollowRequests"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/follow-requests/{username}/accept": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /** Accept a follow request */
+        readonly post: operations["acceptFollowRequest"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/follow-requests/{username}/decline": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Decline a follow request
+         * @description They are not told, and cannot ask again for 30 days.
+         */
+        readonly post: operations["declineFollowRequest"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/followers/{username}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Remove one of my followers
+         * @description They are not told.
+         */
+        readonly delete: operations["removeFollower"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/friends": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * My friends
+         * @description Lifters I follow who follow me back. Newest follow first.
+         */
+        readonly get: operations["getMyFriends"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/search": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Find lifters by name
+         * @description Public profiles, plus lifters I already follow. Best matches first, at most 20.
+         */
+        readonly get: operations["searchPeople"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/suggestions": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Lifters at my gyms
+         * @description Public lifters who lift at gyms where I have logged lifts and whom I do not follow yet, most lifts there first. At most 20.
+         */
+        readonly get: operations["getFollowSuggestions"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/users/{username}": {
         readonly parameters: {
             readonly query?: never;
@@ -572,6 +852,94 @@ export interface paths {
          * @description Never includes email, birth date, height or weight.
          */
         readonly get: operations["getProfile"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/{username}/block": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Block a lifter
+         * @description Removes follows both ways and hides each of us from the other everywhere. Our names still show on gym boards, but neither can open the other's profile. They are not told.
+         */
+        readonly post: operations["block"];
+        /**
+         * Unblock a lifter
+         * @description Follows removed by the block do not come back.
+         */
+        readonly delete: operations["unblock"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/{username}/follow": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Follow a lifter
+         * @description Follows a public profile at once; sends a request to a followers-only one. Doing it again changes nothing. At most 200 follows and 50 requests a day.
+         */
+        readonly post: operations["follow"];
+        /**
+         * Unfollow a lifter or withdraw a request
+         * @description The other lifter is not told.
+         */
+        readonly delete: operations["unfollow"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/{username}/followers": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A lifter's followers
+         * @description Newest first. A followers-only profile shows this list only to its followers.
+         */
+        readonly get: operations["getFollowers"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/{username}/following": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Lifters a lifter follows
+         * @description Newest first. A followers-only profile shows this list only to its followers.
+         */
+        readonly get: operations["getFollowing"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -612,6 +980,46 @@ export interface paths {
          * @description Newest first. Private (followers-only) profiles show their lifts only to their owner.
          */
         readonly get: operations["getUserLifts"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/{username}/posts": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A lifter's posts
+         * @description Newest first. A followers-only profile shows its posts only to its followers.
+         */
+        readonly get: operations["getUserPosts"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/{username}/relationship": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * How I am connected to a lifter
+         * @description Following, followed by, friends, and whether I blocked them. The profile response includes the same object.
+         */
+        readonly get: operations["getRelationship"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -725,11 +1133,38 @@ export interface components {
             readonly division: "MEN" | "WOMEN" | "OPEN";
             readonly weightClass?: string;
         };
+        readonly Comment: {
+            readonly author: components["schemas"]["PostAuthor"];
+            readonly body: string;
+            readonly canDelete: boolean;
+            /** Format: date-time */
+            readonly createdAt: string;
+            /** Format: uuid */
+            readonly id: string;
+        };
+        readonly CommentPage: {
+            readonly comments: readonly components["schemas"]["Comment"][];
+            readonly nextCursor?: string;
+        };
+        readonly CreateCommentRequest: {
+            readonly body: string;
+        };
+        readonly CreatePostRequest: {
+            /** @enum {string} */
+            readonly audience?: "PUBLIC" | "FOLLOWERS";
+            readonly body?: string;
+            /** Format: uuid */
+            readonly gymId?: string;
+            /** Format: uuid */
+            readonly liftId?: string;
+            /** Format: uuid */
+            readonly photoUploadId?: string;
+        };
         readonly CreateUploadRequest: {
             /** @example image/jpeg */
             readonly contentType: string;
             /** @enum {string} */
-            readonly purpose: "AVATAR";
+            readonly purpose: "AVATAR" | "POST_PHOTO";
             /**
              * Format: int64
              * @example 348112
@@ -766,6 +1201,14 @@ export interface components {
              * @example must not be blank
              */
             readonly message: string;
+        };
+        readonly FollowSuggestion: {
+            readonly lifter: components["schemas"]["PostAuthor"];
+            /** Format: int64 */
+            readonly liftsAtYourGyms: number;
+        };
+        readonly FollowSuggestions: {
+            readonly suggestions: readonly components["schemas"]["FollowSuggestion"][];
         };
         readonly Gym: {
             readonly address?: string;
@@ -894,6 +1337,7 @@ export interface components {
         };
         readonly Lifter: {
             readonly avatarUrl?: string;
+            readonly canOpenProfile: boolean;
             readonly displayName?: string;
             readonly username: string;
         };
@@ -944,10 +1388,18 @@ export interface components {
             readonly division: "MEN" | "WOMEN" | "OPEN";
             readonly email: string;
             /** Format: int32 */
+            readonly followersCount: number;
+            /** Format: int32 */
+            readonly followingCount: number;
+            /** Format: int32 */
+            readonly friendsCount: number;
+            /** Format: int32 */
             readonly heightCm?: number;
             readonly hideBodyStats: boolean;
             /** Format: uuid */
             readonly id: string;
+            /** Format: int32 */
+            readonly pendingFollowRequests: number;
             /** @enum {string} */
             readonly profileVisibility: "PUBLIC" | "FOLLOWERS";
             readonly showOnLeaderboards: boolean;
@@ -960,6 +1412,69 @@ export interface components {
             /** Format: email */
             readonly email: string;
             readonly newPassword: string;
+        };
+        readonly PeoplePage: {
+            readonly nextCursor?: string;
+            readonly people: readonly components["schemas"]["Person"][];
+        };
+        readonly PeopleSearchResult: {
+            readonly people: readonly components["schemas"]["Person"][];
+        };
+        readonly Person: {
+            readonly avatarUrl?: string;
+            readonly displayName?: string;
+            readonly username: string;
+        };
+        readonly Post: {
+            /** @enum {string} */
+            readonly audience: "PUBLIC" | "FOLLOWERS";
+            readonly author: components["schemas"]["PostAuthor"];
+            readonly body?: string;
+            /** Format: int32 */
+            readonly commentCount: number;
+            /** Format: date-time */
+            readonly createdAt: string;
+            readonly gym?: components["schemas"]["PostGym"];
+            /** Format: uuid */
+            readonly id: string;
+            readonly isMine: boolean;
+            /** @enum {string} */
+            readonly kind: "RECORD" | "TEXT";
+            /** Format: int32 */
+            readonly likeCount: number;
+            readonly likedByMe: boolean;
+            readonly photoUrl?: string;
+            readonly record?: components["schemas"]["PostRecord"];
+        };
+        readonly PostAuthor: {
+            readonly avatarUrl?: string;
+            readonly displayName?: string;
+            readonly username: string;
+        };
+        readonly PostGym: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+        };
+        readonly PostPage: {
+            readonly nextCursor?: string;
+            readonly posts: readonly components["schemas"]["Post"][];
+        };
+        readonly PostRecord: {
+            readonly e1rmKg: number;
+            /** Format: uuid */
+            readonly liftId: string;
+            /** @enum {string} */
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            /** Format: int32 */
+            readonly newRank?: number;
+            /** Format: int32 */
+            readonly oldRank?: number;
+            /** Format: int32 */
+            readonly reps: number;
+            /** @enum {string} */
+            readonly tier: "UNVERIFIED" | "VERIFIED";
+            readonly weightKg: number;
         };
         readonly ProgressPoint: {
             readonly bestE1rmKg: number;
@@ -974,14 +1489,29 @@ export interface components {
             readonly displayName?: string;
             /** @enum {string} */
             readonly division?: "MEN" | "WOMEN" | "OPEN";
+            /** Format: int32 */
+            readonly followersCount: number;
+            /** Format: int32 */
+            readonly followingCount: number;
+            /** Format: int32 */
+            readonly friendsCount: number;
             readonly isPrivate: boolean;
             readonly isSelf: boolean;
             /** Format: date-time */
             readonly memberSince: string;
+            readonly relationship: components["schemas"]["Relationship"];
             readonly username: string;
         };
         readonly RefreshRequest: {
             readonly refreshToken: string;
+        };
+        readonly Relationship: {
+            readonly blocking: boolean;
+            /** @enum {string} */
+            readonly followedBy: "NONE" | "REQUESTED" | "ACCEPTED";
+            /** @enum {string} */
+            readonly following: "NONE" | "REQUESTED" | "ACCEPTED";
+            readonly friends: boolean;
         };
         readonly ReportGymRequest: {
             readonly note?: string;
@@ -1102,11 +1632,17 @@ export type BoardRow = components['schemas']['BoardRow'];
 export type BodyWeight = components['schemas']['BodyWeight'];
 export type BodyWeightRequest = components['schemas']['BodyWeightRequest'];
 export type Bracket = components['schemas']['Bracket'];
+export type Comment = components['schemas']['Comment'];
+export type CommentPage = components['schemas']['CommentPage'];
+export type CreateCommentRequest = components['schemas']['CreateCommentRequest'];
+export type CreatePostRequest = components['schemas']['CreatePostRequest'];
 export type CreateUploadRequest = components['schemas']['CreateUploadRequest'];
 export type DataExport = components['schemas']['DataExport'];
 export type DivisionWeightClasses = components['schemas']['DivisionWeightClasses'];
 export type EmailRequest = components['schemas']['EmailRequest'];
 export type FieldViolation = components['schemas']['FieldViolation'];
+export type FollowSuggestion = components['schemas']['FollowSuggestion'];
+export type FollowSuggestions = components['schemas']['FollowSuggestions'];
 export type Gym = components['schemas']['Gym'];
 export type GymList = components['schemas']['GymList'];
 export type GymMap = components['schemas']['GymMap'];
@@ -1125,9 +1661,18 @@ export type LogLiftRequest = components['schemas']['LogLiftRequest'];
 export type LoginRequest = components['schemas']['LoginRequest'];
 export type MyProfile = components['schemas']['MyProfile'];
 export type PasswordResetConfirmRequest = components['schemas']['PasswordResetConfirmRequest'];
+export type PeoplePage = components['schemas']['PeoplePage'];
+export type PeopleSearchResult = components['schemas']['PeopleSearchResult'];
+export type Person = components['schemas']['Person'];
+export type Post = components['schemas']['Post'];
+export type PostAuthor = components['schemas']['PostAuthor'];
+export type PostGym = components['schemas']['PostGym'];
+export type PostPage = components['schemas']['PostPage'];
+export type PostRecord = components['schemas']['PostRecord'];
 export type ProgressPoint = components['schemas']['ProgressPoint'];
 export type PublicProfile = components['schemas']['PublicProfile'];
 export type RefreshRequest = components['schemas']['RefreshRequest'];
+export type Relationship = components['schemas']['Relationship'];
 export type ReportGymRequest = components['schemas']['ReportGymRequest'];
 export type Session = components['schemas']['Session'];
 export type SetAvatarRequest = components['schemas']['SetAvatarRequest'];
@@ -1541,6 +2086,74 @@ export interface operations {
         readonly responses: {
             /** @description Too many attempts; see the Retry-After header. */
             readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly deleteComment: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The comment was deleted. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such comment I may delete. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getFeed: {
+        readonly parameters: {
+            readonly query?: {
+                readonly tab?: "FOLLOWING" | "FRIENDS" | "NEARBY";
+                /** @description Nearby only; with `longitude` */
+                readonly latitude?: number;
+                /** @description Nearby only; with `latitude` */
+                readonly longitude?: number;
+                /** @description From the previous page's `nextCursor` */
+                readonly cursor?: string;
+                /** @description 1 to 50, default 20 */
+                readonly limit?: number;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description One page. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PostPage"];
+                };
+            };
+            /** @description The location, cursor or limit is not valid. */
+            readonly 400: {
                 headers: {
                     readonly [name: string]: unknown;
                 };
@@ -2066,6 +2679,300 @@ export interface operations {
             };
         };
     };
+    readonly createPost: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreatePostRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The new post. */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Post"];
+                };
+            };
+            /** @description A value was not accepted, or the photo is not an acceptable image. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such lift among mine, gym, or upload. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description This lift was already posted. */
+            readonly 409: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The daily limit was reached. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getPost: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The post. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Post"];
+                };
+            };
+            /** @description No such post. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly deletePost: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The post was deleted. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such post among mine. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getComments: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description From the previous page's `nextCursor` */
+                readonly cursor?: string;
+                /** @description 1 to 50, default 20 */
+                readonly limit?: number;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description One page. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["CommentPage"];
+                };
+            };
+            /** @description The cursor or limit is not valid. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such post. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly createComment: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreateCommentRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The new comment. */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Comment"];
+                };
+            };
+            /** @description The text is empty or longer than 1,000 characters. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such post. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many comments in the last hour. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly likePost: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Liked. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such post. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many likes in the last hour. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly unlikePost: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Not liked any more. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such post. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Too many likes in the last hour. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     readonly getMyProfile: {
         readonly parameters: {
             readonly query?: never;
@@ -2199,6 +3106,40 @@ export interface operations {
             };
         };
     };
+    readonly getMyBlocks: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description From the previous page's `nextCursor` */
+                readonly cursor?: string;
+                /** @description 1 to 50, default 20 */
+                readonly limit?: number;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description One page. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PeoplePage"];
+                };
+            };
+            /** @description The cursor or limit is not valid. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     readonly recordBodyWeight: {
         readonly parameters: {
             readonly query?: never;
@@ -2252,6 +3193,213 @@ export interface operations {
             };
         };
     };
+    readonly getMyFollowRequests: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description From the previous page's `nextCursor` */
+                readonly cursor?: string;
+                /** @description 1 to 50, default 20 */
+                readonly limit?: number;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description One page. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PeoplePage"];
+                };
+            };
+            /** @description The cursor or limit is not valid. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly acceptFollowRequest: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description They now follow me. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such request. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly declineFollowRequest: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The request was declined. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such request. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly removeFollower: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description They no longer follow me. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such lifter. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getMyFriends: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description From the previous page's `nextCursor` */
+                readonly cursor?: string;
+                /** @description 1 to 50, default 20 */
+                readonly limit?: number;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description One page. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PeoplePage"];
+                };
+            };
+            /** @description The cursor or limit is not valid. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly searchPeople: {
+        readonly parameters: {
+            readonly query: {
+                /** @description Part of a username or display name, 2 to 30 characters */
+                readonly q: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The matches. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PeopleSearchResult"];
+                };
+            };
+            /** @description The text is shorter than 2 or longer than 30 characters. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getFollowSuggestions: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The suggestions. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["FollowSuggestions"];
+                };
+            };
+        };
+    };
     readonly getProfile: {
         readonly parameters: {
             readonly query?: never;
@@ -2273,6 +3421,270 @@ export interface operations {
                 };
             };
             /** @description No such user. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly block: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Blocked. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description That is the caller. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such lifter. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly unblock: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Unblocked. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such lifter. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly follow: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The relationship afterwards. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Relationship"];
+                };
+            };
+            /** @description That is the caller. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such lifter. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description A request to this lifter was declined less than 30 days ago. */
+            readonly 409: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The daily limit was reached. */
+            readonly 429: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly unfollow: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The relationship afterwards. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Relationship"];
+                };
+            };
+            /** @description No such lifter. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getFollowers: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description From the previous page's `nextCursor` */
+                readonly cursor?: string;
+                /** @description 1 to 50, default 20 */
+                readonly limit?: number;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description One page. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PeoplePage"];
+                };
+            };
+            /** @description The cursor or limit is not valid. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The profile is private. */
+            readonly 403: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such lifter. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getFollowing: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description From the previous page's `nextCursor` */
+                readonly cursor?: string;
+                /** @description 1 to 50, default 20 */
+                readonly limit?: number;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description One page. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PeoplePage"];
+                };
+            };
+            /** @description The cursor or limit is not valid. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The profile is private. */
+            readonly 403: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such lifter. */
             readonly 404: {
                 headers: {
                     readonly [name: string]: unknown;
@@ -2367,6 +3779,91 @@ export interface operations {
                 };
             };
             /** @description No such user. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getUserPosts: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description From the previous page's `nextCursor` */
+                readonly cursor?: string;
+                /** @description 1 to 50, default 20 */
+                readonly limit?: number;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description One page. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PostPage"];
+                };
+            };
+            /** @description The cursor or limit is not valid. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The profile is private. */
+            readonly 403: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such lifter. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getRelationship: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The relationship. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Relationship"];
+                };
+            };
+            /** @description No such lifter. */
             readonly 404: {
                 headers: {
                     readonly [name: string]: unknown;
