@@ -12,13 +12,18 @@ import { submitMessage } from '@/lib/forms';
 import { formatWeight } from '@/lib/units';
 import { useTheme } from '@/theme';
 
+import { UserPosts } from '../feed/UserPosts';
 import { LifterStatsView } from '../leaderboard/LifterStatsView';
 import { LiftHistory } from '../lifts/LiftHistory';
+import { FollowCounts } from '../social/FollowCounts';
 
 import { pickAvatarPhoto, uploadAvatar } from './avatarUpload';
 import { myProfileQueryKey, useMyProfile } from './useMyProfile';
 
-/** The signed-in user's profile: picture, name, bio, division, latest body weight, lift stats and recent lifts. */
+/**
+ * The signed-in user's profile: picture, name, bio, follow counts and requests, division, latest
+ * body weight, lift stats, recent lifts and posts.
+ */
 export function ProfileScreen() {
   const { colors, spacing } = useTheme();
   const queryClient = useQueryClient();
@@ -80,6 +85,21 @@ export function ProfileScreen() {
         <Text style={{ color: colors.textMuted, fontSize: 16 }}>@{profile.username}</Text>
         {profile.bio ? <Text style={[styles.bio, { color: colors.text }]}>{profile.bio}</Text> : null}
       </View>
+      <FollowCounts
+        username={profile.username}
+        followers={profile.followersCount}
+        following={profile.followingCount}
+        friends={profile.friendsCount}
+        canOpen
+        isSelf
+      />
+      {profile.pendingFollowRequests > 0 ? (
+        <PrimaryButton
+          label={`Follow requests (${profile.pendingFollowRequests})`}
+          onPress={() => router.push({ pathname: '/people/[kind]', params: { kind: 'requests' } })}
+        />
+      ) : null}
+      <PrimaryButton label="Find lifters" variant="secondary" onPress={() => router.push('/people/search')} />
       <FormMessage message={changeAvatar.isError ? submitMessage(changeAvatar.error) : null} />
       <FormMessage tone="info" message={notice} />
       <View style={[styles.facts, { borderColor: colors.border, padding: spacing.md, gap: spacing.sm }]}>
@@ -96,6 +116,7 @@ export function ProfileScreen() {
       <PrimaryButton label="Log a lift" onPress={() => router.push('/lifts/new')} />
       <LifterStatsView username={profile.username} unit={profile.unitPreference} />
       <LiftHistory username={profile.username} unit={profile.unitPreference} canDelete />
+      <UserPosts username={profile.username} unit={profile.unitPreference} />
       <View style={{ gap: spacing.md }}>
         <PrimaryButton label="Edit profile" variant="secondary" onPress={() => router.push('/edit-profile')} />
         <PrimaryButton label="Settings" variant="secondary" onPress={() => router.push('/settings')} />

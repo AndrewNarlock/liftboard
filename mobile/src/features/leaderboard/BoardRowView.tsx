@@ -17,7 +17,8 @@ export interface BoardRowViewProps {
 
 /**
  * One row of a board: rank, lifter, bracket and score. Single-lift rows show the weight and reps
- * behind the estimate; total rows show the three parts. Tapping a row opens the lifter's profile.
+ * behind the estimate; total rows show the three parts. Tapping a row opens the lifter's profile,
+ * unless the server says it would not open (a blocked lifter keeps their row but has no link).
  */
 export function BoardRowView({ row, unit }: BoardRowViewProps) {
   const { colors, spacing, radius } = useTheme();
@@ -32,8 +33,9 @@ export function BoardRowView({ row, unit }: BoardRowViewProps) {
   const meta = [DIVISION_LABELS[row.division], bracket].filter(Boolean).join(' · ');
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={row.lifter.canOpenProfile ? 'button' : 'text'}
       accessibilityLabel={`${row.rank}. ${name}${row.isViewer ? ' (you)' : ''}, ${formatWeight(row.scoreKg, unit)}`}
+      disabled={!row.lifter.canOpenProfile}
       onPress={() => router.push({ pathname: '/users/[username]', params: { username: row.lifter.username } })}
       style={[
         styles.row,

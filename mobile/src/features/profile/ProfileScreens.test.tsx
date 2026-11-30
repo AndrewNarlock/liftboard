@@ -5,7 +5,7 @@ import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
 
 import { mockApi } from '@/test/api';
-import { EMPTY_LIFTS, emptyStats } from '@/test/fixtures';
+import { EMPTY_LIFTS, EMPTY_POSTS, emptyStats } from '@/test/fixtures';
 import { createTestQueryClient, jsonResponse, mockFetch, renderWithProviders } from '@/test/render';
 
 import { useSessionStore } from '../auth/sessionStore';
@@ -87,6 +87,7 @@ function profileBackend(profile: object) {
     'GET /api/v1/users/me': profile,
     'GET /api/v1/users/*/lift-stats': emptyStats(),
     'GET /api/v1/users/*/lifts': EMPTY_LIFTS,
+    'GET /api/v1/users/*/posts': EMPTY_POSTS,
   });
 }
 
@@ -153,6 +154,9 @@ describe('ProfileScreen', () => {
       }
       if (route(request).endsWith('/lifts')) {
         return jsonResponse(200, EMPTY_LIFTS);
+      }
+      if (route(request).endsWith('/posts')) {
+        return jsonResponse(200, EMPTY_POSTS);
       }
       calls.push(route(request));
       switch (route(request)) {

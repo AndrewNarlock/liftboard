@@ -1,4 +1,4 @@
-import type { BeatThis, Board, BoardOptions, BoardRow, GymRecords, LiftPage, LifterStats } from '@/api/schema';
+import type { BeatThis, Board, BoardOptions, BoardRow, GymRecords, LiftPage, LifterStats, Post, PostPage, PublicProfile, Relationship } from '@/api/schema';
 
 /** API bodies shared by many tests. */
 
@@ -39,7 +39,7 @@ export const BOARD_OPTIONS: BoardOptions = {
 export function boardRow(rank: number, username: string, overrides: Partial<BoardRow> = {}): BoardRow {
   return {
     rank,
-    lifter: { username, displayName: undefined, avatarUrl: undefined },
+    lifter: { username, displayName: undefined, avatarUrl: undefined, canOpenProfile: true },
     scoreKg: 200 - rank * 10,
     weightKg: 200 - rank * 10,
     reps: 1,
@@ -65,6 +65,45 @@ export function emptyBeatThis(overrides: Partial<BeatThis> = {}): BeatThis {
     bracket: { division: 'OPEN', ageGroup: 'AGE_30_34', weightClass: '83' },
     youLead: false,
     targets: [],
+    ...overrides,
+  };
+}
+
+/** A page with no posts. */
+export const EMPTY_POSTS: PostPage = { posts: [] };
+
+/** Strangers: no follows either way, no block. */
+export const NO_RELATIONSHIP: Relationship = { following: 'NONE', followedBy: 'NONE', friends: false, blocking: false };
+
+/** Another lifter's public profile, as the server sends it. */
+export function publicProfile(username: string, overrides: Partial<PublicProfile> = {}): PublicProfile {
+  return {
+    username,
+    displayName: undefined,
+    isPrivate: false,
+    isSelf: false,
+    memberSince: '2026-11-01T00:00:00Z',
+    followersCount: 0,
+    followingCount: 0,
+    friendsCount: 0,
+    relationship: NO_RELATIONSHIP,
+    ...overrides,
+  };
+}
+
+/** A post, as the server sends it. */
+export function post(id: string, overrides: Partial<Post> = {}): Post {
+  return {
+    id,
+    kind: 'TEXT',
+    audience: 'PUBLIC',
+    author: { username: 'kim', displayName: 'Kim' },
+    body: `Post ${id}`,
+    likeCount: 0,
+    commentCount: 0,
+    likedByMe: false,
+    isMine: false,
+    createdAt: '2026-11-27T10:00:00Z',
     ...overrides,
   };
 }

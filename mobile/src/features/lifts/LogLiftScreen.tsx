@@ -1,23 +1,19 @@
-import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
-import type { ApiFailure } from '@/api/errors';
-import type { Gym, GymList, GymSummary } from '@/api/schema';
 import { ChoiceGroup } from '@/components/ChoiceGroup';
 import { FormMessage } from '@/components/FormMessage';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { serverFieldErrors, submitMessage, type FieldErrors } from '@/lib/forms';
-import { formatDistance, formatWeight, kgToLb, type WeightUnit } from '@/lib/units';
+import { formatWeight, kgToLb, type WeightUnit } from '@/lib/units';
 import { useTheme } from '@/theme';
 
-import { getGym, getNearbyGyms, type LatLng } from '../gyms/gymsApi';
-import { locateUser } from '../gyms/location';
-import { useDebouncedValue } from '../gyms/useDebouncedValue';
-import { useGymSearch } from '../gyms/useGyms';
+import { AudienceChoice, type PostAudience } from '../feed/AudienceChoice';
+import { useCreatePost } from '../feed/useFeed';
+import { GymChooser, useGymChoice } from '../gyms/GymChooser';
 import { BOARD_LABELS, ordinal, type LiftType } from '../leaderboard/labels';
 import { useMyProfile } from '../profile/useMyProfile';
 
@@ -28,15 +24,6 @@ import { useLogLift, type LoggedLift } from './useLifts';
 export interface LogLiftScreenProps {
   /** A gym to log at, from the route; without one the nearest gym is picked. */
   readonly gymId?: string;
-}
-
-/** How far to look for the nearest gym. */
-const NEARBY_RADIUS_KM = 5;
-
-interface ChosenGym {
-  readonly id: string;
-  readonly name: string;
-  readonly address?: string | null;
 }
 
 const EMPTY: LiftFormValues = { liftType: null, weight: '', reps: '', bodyWeight: '', note: '' };
@@ -56,37 +43,12 @@ export function LogLiftScreen({ gymId }: LogLiftScreenProps) {
   const { colors, spacing } = useTheme();
   const profile = useMyProfile();
   const unit: WeightUnit = profile.data?.unitPreference ?? 'KG';
-  const [position, setPosition] = useState<LatLng | null>(null);
-  const [chosen, setChosen] = useState<ChosenGym | null>(null);
-  const [picking, setPicking] = useState(false);
+  const gymChoice = useGymChoice(gymId);
+  const { gym, position } = gymChoice;
   const [values, setValues] = useState<LiftFormValues>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [result, setResult] = useState<LoggedLift | null>(null);
   const logLift = useLogLift();
-
-  const routeGym = useQuery<Gym, ApiFailure>({
-    queryKey: ['gyms', 'one', gymId],
-    queryFn: () => getGym(gymId as string),
-    enabled: Boolean(gymId),
-  });
-  const nearby = useQuery<GymList, ApiFailure>({
-    queryKey: ['gyms', 'nearby', position?.latitude, position?.longitude],
-    queryFn: () => getNearbyGyms(position as LatLng, NEARBY_RADIUS_KM),
-    enabled: position !== null,
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    // Never asks again here: the map already asked. Without permission the user picks the gym.
-    void locateUser(false).then((located) => {
-      if (!cancelled && located.status === 'granted' && located.position) {
-        setPosition(located.position);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const fresh = isBodyWeightFresh(profile.data?.bodyWeightRecordedAt);
   const latestKg = profile.data?.bodyWeightKg ?? null;
@@ -94,13 +56,6 @@ export function LogLiftScreen({ gymId }: LogLiftScreenProps) {
   // user types replaces it.
   const [typedBodyWeight, setTypedBodyWeight] = useState<string | null>(null);
   const bodyWeight = typedBodyWeight ?? (latestKg !== null && fresh ? bodyWeightText(latestKg, unit) : '');
-
-  const nearest = nearby.data?.gyms[0];
-  const gym: ChosenGym | null =
-    chosen ??
-    (routeGym.data ? { id: routeGym.data.id, name: routeGym.data.name, address: routeGym.data.address } : null) ??
-    (!gymId && nearest ? { id: nearest.id, name: nearest.name, address: nearest.address } : null);
-  const isNearestPick = !chosen && !gymId && gym !== null;
 
   const set = (field: keyof LiftFormValues) => (text: string) => setValues((v) => ({ ...v, [field]: text }));
 
@@ -128,6 +83,7 @@ export function LogLiftScreen({ gymId }: LogLiftScreenProps) {
       <LiftResult
         result={result}
         unit={unit}
+        privateProfile={profile.data?.profileVisibility === 'FOLLOWERS'}
         onAnother={() => {
           setResult(null);
           setValues((v) => ({ ...EMPTY, liftType: v.liftType }));
@@ -139,34 +95,7 @@ export function LogLiftScreen({ gymId }: LogLiftScreenProps) {
 
   return (
     <Screen title="Log a lift">
-      <View style={{ gap: spacing.xs }}>
-        <Text style={[styles.label, { color: colors.text }]}>Gym</Text>
-        {gym && !picking ? (
-          <View accessibilityLabel={`Gym ${gym.name}`} style={[styles.row, styles.spread, { gap: spacing.sm }]}>
-            <View style={styles.shrink}>
-              <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>{gym.name}</Text>
-              {isNearestPick ? <Text style={{ color: colors.textMuted, fontSize: 13 }}>Nearest gym to you</Text> : null}
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Change gym" onPress={() => setPicking(true)} hitSlop={8}>
-              <Text style={{ color: colors.primary, fontWeight: '600' }}>Change</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {routeGym.isPending && gymId ? <ActivityIndicator accessibilityLabel="Loading gym" color={colors.primary} /> : null}
-        {!gym || picking ? (
-          <GymPicker
-            near={position}
-            nearby={nearby.data?.gyms ?? []}
-            unit={unit}
-            onPick={(picked) => {
-              setChosen(picked);
-              setPicking(false);
-              setErrors((e) => ({ ...e, gymId: '' }));
-            }}
-          />
-        ) : null}
-        {errors.gymId ? <Text style={{ color: colors.danger, fontSize: 13 }}>{errors.gymId}</Text> : null}
-      </View>
+      <GymChooser choice={gymChoice} unit={unit} error={errors.gymId || undefined} onChosen={() => setErrors((e) => ({ ...e, gymId: '' }))} />
 
       <ChoiceGroup<LiftType>
         label="Lift"
@@ -215,50 +144,18 @@ export function LogLiftScreen({ gymId }: LogLiftScreenProps) {
   );
 }
 
-/** Search and nearby gyms, to choose where the lift happened. */
-function GymPicker({
-  near,
-  nearby,
-  unit,
-  onPick,
-}: {
-  readonly near: LatLng | null;
-  readonly nearby: readonly GymSummary[];
-  readonly unit: WeightUnit;
-  readonly onPick: (gym: ChosenGym) => void;
-}) {
-  const { colors, spacing, radius } = useTheme();
-  const [text, setText] = useState('');
-  const debounced = useDebouncedValue(text, 300);
-  const search = useGymSearch(debounced, near);
-  const gyms = text.trim().length >= 2 ? (search.data?.gyms ?? []) : nearby;
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <TextField label="Find your gym" value={text} onChangeText={setText} autoCorrect={false} placeholder="Name or address" />
-      {search.isFetching ? <ActivityIndicator accessibilityLabel="Searching gyms" color={colors.primary} /> : null}
-      {gyms.map((g) => (
-        <Pressable
-          key={g.id}
-          accessibilityRole="button"
-          accessibilityLabel={`Choose ${g.name}`}
-          onPress={() => onPick({ id: g.id, name: g.name, address: g.address })}
-          style={[styles.option, { borderColor: colors.border, borderRadius: radius.sm, padding: spacing.sm, backgroundColor: colors.surface }]}
-        >
-          <Text style={{ color: colors.text, fontWeight: '600' }}>{g.name}</Text>
-          <Text style={{ color: colors.textMuted, fontSize: 13 }}>
-            {[g.address, g.distanceMeters != null ? formatDistance(g.distanceMeters, unit) : null].filter(Boolean).join(' · ')}
-          </Text>
-        </Pressable>
-      ))}
-      {text.trim().length < 2 && nearby.length === 0 ? (
-        <Text style={{ color: colors.textMuted, fontSize: 13 }}>Type at least 2 letters to search.</Text>
-      ) : null}
-    </View>
-  );
-}
-
 /** What the user sees after logging: the estimate, the new rank, and where to go next. */
-function LiftResult({ result, unit, onAnother }: { readonly result: LoggedLift; readonly unit: WeightUnit; readonly onAnother: () => void }) {
+function LiftResult({
+  result,
+  unit,
+  privateProfile,
+  onAnother,
+}: {
+  readonly result: LoggedLift;
+  readonly unit: WeightUnit;
+  readonly privateProfile: boolean;
+  readonly onAnother: () => void;
+}) {
   const { colors, spacing } = useTheme();
   const { lift, rank } = result;
   const board = BOARD_LABELS[lift.liftType].toLowerCase();
@@ -279,9 +176,46 @@ function LiftResult({ result, unit, onAnother }: { readonly result: LoggedLift; 
           </Text>
         )}
       </View>
-      <PrimaryButton label="See the board" onPress={() => router.replace({ pathname: '/gyms/[id]', params: { id: lift.gymId } })} />
+      <PostIt liftId={lift.id} privateProfile={privateProfile} />
+      <PrimaryButton label="See the board" variant="secondary" onPress={() => router.replace({ pathname: '/gyms/[id]', params: { id: lift.gymId } })} />
       <PrimaryButton label="Log another" variant="secondary" onPress={onAnother} />
     </Screen>
+  );
+}
+
+/**
+ * "Post it": shares the lift on the feed as a record post, with the rank it reached, an optional
+ * caption, and who sees it (everyone, on Nearby around the lift's gym, or followers only). Nothing
+ * is posted unless the lifter taps the button.
+ */
+function PostIt({ liftId, privateProfile }: { readonly liftId: string; readonly privateProfile: boolean }) {
+  const { colors, spacing } = useTheme();
+  const [caption, setCaption] = useState('');
+  const [picked, setPicked] = useState<PostAudience>('PUBLIC');
+  const audience: PostAudience = privateProfile ? 'FOLLOWERS' : picked;
+  const create = useCreatePost();
+  if (create.isSuccess) {
+    return (
+      <View style={{ gap: spacing.sm }}>
+        <Text style={{ color: colors.success, fontWeight: '600' }}>
+          {create.data.audience === 'PUBLIC' ? 'Posted. It shows on Nearby and in your followers’ feeds.' : 'Posted to your followers’ feeds.'}
+        </Text>
+        <PrimaryButton label="See the post" variant="secondary" onPress={() => router.push({ pathname: '/posts/[id]', params: { id: create.data.id } })} />
+      </View>
+    );
+  }
+  const trimmed = caption.trim();
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <TextField label="Caption (optional)" value={caption} onChangeText={setCaption} maxLength={1000} multiline />
+      <AudienceChoice value={audience} onChange={setPicked} privateProfile={privateProfile} />
+      <FormMessage message={create.isError ? submitMessage(create.error) : null} />
+      <PrimaryButton
+        label="Post it"
+        loading={create.isPending}
+        onPress={() => create.mutate({ liftId, body: trimmed.length > 0 ? trimmed : undefined, audience })}
+      />
+    </View>
   );
 }
 

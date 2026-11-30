@@ -33,7 +33,7 @@ describe('GymBoard', () => {
   }
 
   it('shows the rows, opens a lifter, and pins my own place when it is off the page', async () => {
-    backend(board([boardRow(1, 'jo', { lifter: { username: 'jo', displayName: 'Jo' } }), boardRow(2, 'ann')], {
+    backend(board([boardRow(1, 'jo', { lifter: { username: 'jo', displayName: 'Jo', canOpenProfile: true } }), boardRow(2, 'ann')], {
       viewer: boardRow(14, 'sam_lifts', { isViewer: true, scoreKg: 100 }),
     }));
     await renderWithProviders(<GymBoard gymId="g1" unit="KG" />);
@@ -144,7 +144,7 @@ describe('BeatThisCard', () => {
   it('shows the leader and the weights that would win, in my unit', async () => {
     await renderCard(
       emptyBeatThis({
-        leader: boardRow(1, 'jo', { lifter: { username: 'jo', displayName: 'Jo' }, scoreKg: 120 }),
+        leader: boardRow(1, 'jo', { lifter: { username: 'jo', displayName: 'Jo', canOpenProfile: true }, scoreKg: 120 }),
         you: boardRow(2, 'sam_lifts', { isViewer: true, scoreKg: 100 }),
         gapKg: 20,
         targets: [
@@ -192,7 +192,7 @@ describe('GymRecordsSummary', () => {
       'GET /api/v1/gyms/g1/records': {
         records: [
           { liftType: 'BENCH', tier: 'VERIFIED', lifter: { username: 'ann' }, e1rmKg: 100, weightKg: 100, reps: 1, achievedAt: '2026-11-01T00:00:00Z' },
-          { liftType: 'SQUAT', tier: 'UNVERIFIED', lifter: { username: 'jo', displayName: 'Jo' }, e1rmKg: 180, weightKg: 180, reps: 1, achievedAt: '2026-11-01T00:00:00Z' },
+          { liftType: 'SQUAT', tier: 'UNVERIFIED', lifter: { username: 'jo', displayName: 'Jo', canOpenProfile: true }, e1rmKg: 180, weightKg: 180, reps: 1, achievedAt: '2026-11-01T00:00:00Z' },
         ],
       },
     });
