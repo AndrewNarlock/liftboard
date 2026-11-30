@@ -35,7 +35,8 @@ class UserRulesTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"admin", "ADMIN", "LiftBoard", "support", "moderator", "deleted_abc"})
+        @ValueSource(strings = {"admin", "ADMIN", "LiftBoard", "support", "moderator", "deleted_abc", "search",
+            "Suggestions"})
         void rejectsReservedNames(String name) {
             assertThat(UsernamePolicy.problemWith(name)).contains("is not available");
         }

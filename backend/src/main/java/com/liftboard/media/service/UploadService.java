@@ -9,6 +9,7 @@ import com.liftboard.common.ratelimit.RateLimiter;
 import com.liftboard.media.domain.AvatarImage;
 import com.liftboard.media.domain.InvalidImageException;
 import com.liftboard.media.domain.MediaUpload;
+import com.liftboard.media.domain.PostPhoto;
 import com.liftboard.media.domain.UploadPurpose;
 import com.liftboard.media.repository.MediaUploadRepository;
 import java.time.Clock;
@@ -36,7 +37,7 @@ public class UploadService {
 
     private static final Logger log = LoggerFactory.getLogger(UploadService.class);
 
-    /** Twenty upload URLs per user per hour is plenty for changing an avatar. */
+    /** Twenty upload URLs per user per hour is plenty for avatars and photo posts. */
     static final RateLimit UPLOADS_PER_USER = new RateLimit("media-upload-user", 20, Duration.ofHours(1));
 
     private final MediaUploadRepository uploads;
@@ -105,8 +106,25 @@ public class UploadService {
      */
     @Transactional(noRollbackFor = ApiException.class)
     public String finishAvatar(UUID userId, UUID uploadId) {
+        return finish(userId, uploadId, UploadPurpose.AVATAR, AvatarImage::reencode, "avatars/");
+    }
+
+    /**
+     * Checks an uploaded post photo, re-encodes it and stores the result in the media bucket.
+     *
+     * @param userId the caller; must be the user who requested the upload
+     * @param uploadId the upload to finish
+     * @return the storage key of the photo in the media bucket
+     * @throws ApiException as for {@link #finishAvatar}
+     */
+    @Transactional(noRollbackFor = ApiException.class)
+    public String finishPostPhoto(UUID userId, UUID uploadId) {
+        return finish(userId, uploadId, UploadPurpose.POST_PHOTO, PostPhoto::reencode, "posts/");
+    }
+
+    private String finish(UUID userId, UUID uploadId, UploadPurpose purpose, Reencoder reencoder, String keyPrefix) {
         MediaUpload upload = uploads.findById(uploadId)
-                .filter(u -> u.canBeFinishedBy(userId, UploadPurpose.AVATAR))
+                .filter(u -> u.canBeFinishedBy(userId, purpose))
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Upload not found."));
         Instant now = clock.instant();
         byte[] original;
@@ -121,17 +139,17 @@ public class UploadService {
             }
             throw invalid("uploadId", "the file has not been uploaded");
         }
-        byte[] avatar;
+        byte[] safe;
         try {
-            avatar = AvatarImage.reencode(original, upload.contentType());
+            safe = reencoder.reencode(original, upload.contentType());
         } catch (InvalidImageException e) {
-            log.info("Avatar upload {} rejected: {}", uploadId, e.getMessage());
+            log.info("{} upload {} rejected: {}", purpose, uploadId, e.getMessage());
             upload.reject(now);
             deleteAfterCommit(StorageArea.QUARANTINE, upload.objectKey());
             throw invalid("uploadId", e.getMessage());
         }
-        String key = "avatars/" + userId + "/" + Ids.newId(clock) + ".jpg";
-        storage.write(StorageArea.MEDIA, key, avatar, AvatarImage.Format.JPEG.contentType());
+        String key = keyPrefix + userId + "/" + Ids.newId(clock) + ".jpg";
+        storage.write(StorageArea.MEDIA, key, safe, AvatarImage.Format.JPEG.contentType());
         upload.complete(now);
         deleteAfterCommit(StorageArea.QUARANTINE, upload.objectKey());
         return key;
@@ -173,6 +191,12 @@ public class UploadService {
     private static ApiException invalid(String field, String message) {
         return new ApiException(ErrorCode.VALIDATION_FAILED, "The upload was not accepted.",
                 List.of(new FieldViolation(field, message)), null);
+    }
+
+    /** Checks and re-encodes one kind of image. */
+    @FunctionalInterface
+    private interface Reencoder {
+        byte[] reencode(byte[] original, String declaredContentType) throws InvalidImageException;
     }
 
     /**

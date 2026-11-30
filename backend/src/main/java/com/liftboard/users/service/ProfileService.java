@@ -4,14 +4,19 @@ import com.liftboard.common.error.ApiException;
 import com.liftboard.common.error.ErrorCode;
 import com.liftboard.common.error.FieldViolation;
 import com.liftboard.common.id.Ids;
+import com.liftboard.common.outbox.OutboxWriter;
 import com.liftboard.common.text.Text;
 import com.liftboard.media.service.MediaUrls;
 import com.liftboard.media.service.UploadService;
 import com.liftboard.users.domain.AgePolicy;
+import com.liftboard.users.domain.Audience;
 import com.liftboard.users.domain.BodyWeightEntry;
+import com.liftboard.users.domain.FollowChanged;
 import com.liftboard.users.domain.ProfileVisibility;
+import com.liftboard.users.domain.Relationship;
 import com.liftboard.users.domain.User;
 import com.liftboard.users.repository.BodyWeightRepository;
+import com.liftboard.users.repository.SocialQueries;
 import com.liftboard.users.repository.UserRepository;
 import com.liftboard.users.service.ProfileViews.ActivityAccess;
 import com.liftboard.users.service.ProfileViews.BodyWeight;
@@ -46,8 +51,10 @@ public class ProfileService {
 
     private final UserRepository users;
     private final BodyWeightRepository bodyWeights;
+    private final SocialQueries social;
     private final UploadService uploads;
     private final MediaUrls mediaUrls;
+    private final OutboxWriter outbox;
     private final Clock clock;
 
     /**
@@ -55,16 +62,20 @@ public class ProfileService {
      *
      * @param users user records
      * @param bodyWeights body-weight history
+     * @param social follows, blocks and counts
      * @param uploads finishes avatar uploads
      * @param mediaUrls signs avatar URLs
+     * @param outbox announces accepted follow requests, so counts are recounted
      * @param clock the application clock
      */
-    public ProfileService(UserRepository users, BodyWeightRepository bodyWeights, UploadService uploads,
-            MediaUrls mediaUrls, Clock clock) {
+    public ProfileService(UserRepository users, BodyWeightRepository bodyWeights, SocialQueries social,
+            UploadService uploads, MediaUrls mediaUrls, OutboxWriter outbox, Clock clock) {
         this.users = users;
         this.bodyWeights = bodyWeights;
+        this.social = social;
         this.uploads = uploads;
         this.mediaUrls = mediaUrls;
+        this.outbox = outbox;
         this.clock = clock;
     }
 
@@ -128,7 +139,15 @@ public class ProfileService {
             user.changeUnitPreference(changes.unitPreference(), now);
         }
         if (changes.profileVisibility() != null) {
+            boolean becomesPublic = user.profileVisibility() == ProfileVisibility.FOLLOWERS
+                    && changes.profileVisibility() == ProfileVisibility.PUBLIC;
             user.changeProfileVisibility(changes.profileVisibility(), now);
+            if (becomesPublic) {
+                // Nobody needs permission to follow a public profile, so waiting requests go through.
+                for (UUID follower : social.acceptAllRequests(userId, now)) {
+                    outbox.append(FollowChanged.EVENT_TYPE, new FollowChanged(follower, userId));
+                }
+            }
         }
         if (changes.hideBodyStats() != null) {
             user.changeHideBodyStats(changes.hideBodyStats(), now);
@@ -140,22 +159,26 @@ public class ProfileService {
     }
 
     /**
-     * Returns the profile another signed-in user may see.
+     * Returns the profile another signed-in user may see (docs/PLAN.md section 14).
      *
      * @param viewerId the caller
      * @param username whose profile, ignoring case
-     * @return the profile; limited to name and avatar when it is private to the viewer
-     * @throws ApiException {@code NOT_FOUND} if there is no live account with that username
+     * @return the profile; limited to name, avatar and counts when it is private to the viewer
+     * @throws ApiException {@code NOT_FOUND} if there is no live account with that username, or
+     *     either person blocked the other (the two cases look the same)
      */
     @Transactional(readOnly = true)
     public PublicProfile publicProfile(UUID viewerId, String username) {
-        User user = users.findLiveByUsername(username)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "No such user."));
+        User user = liveByUsername(username);
         boolean self = user.id().equals(viewerId);
-        // Followers arrive in Phase 4; until then a followers-only profile is private to everyone else.
-        boolean isPrivate = !self && user.profileVisibility() == ProfileVisibility.FOLLOWERS;
+        Relationship relationship = self ? Relationship.NONE : social.relationship(viewerId, user.id());
+        if (!Audience.canSeeProfile(self, relationship)) {
+            throw noSuchUser();
+        }
+        boolean isPrivate = !Audience.canSeeActivity(self, user.profileVisibility(), relationship);
         return new PublicProfile(user.username(), user.displayName(), mediaUrls.signedUrl(user.avatarKey()),
-                isPrivate ? null : user.bio(), isPrivate ? null : user.division(), isPrivate, self, user.createdAt());
+                isPrivate ? null : user.bio(), isPrivate ? null : user.division(), isPrivate, self, user.createdAt(),
+                social.counts(user.id()), relationship);
     }
 
     /**
@@ -174,21 +197,52 @@ public class ProfileService {
     }
 
     /**
-     * Decides whether a viewer may see a user's lifts and stats. A followers-only profile is private
-     * to everyone but its owner until follows arrive (Phase 4).
+     * Returns whether a user may make posts for everyone (see {@link Audience#canPostForEveryone}).
+     *
+     * @param userId the user
+     * @return {@code true} if their profile is public
+     * @throws ApiException {@code UNAUTHENTICATED} if the account no longer exists
+     */
+    @Transactional(readOnly = true)
+    public boolean canPostForEveryone(UUID userId) {
+        return Audience.canPostForEveryone(requireLive(userId).profileVisibility());
+    }
+
+    /**
+     * Decides whether a viewer may see a user's lifts, stats, posts and follower lists: the owner
+     * always; others when the profile is public or they are an accepted follower (see {@link Audience}).
      *
      * @param viewerId the caller
      * @param username whose activity, ignoring case
      * @return the owner and whether the viewer may see their activity
-     * @throws ApiException {@code NOT_FOUND} if there is no live account with that username
+     * @throws ApiException {@code NOT_FOUND} if there is no live account with that username, or
+     *     either person blocked the other
      */
     @Transactional(readOnly = true)
     public ActivityAccess activityAccess(UUID viewerId, String username) {
-        User user = users.findLiveByUsername(username)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "No such user."));
+        User user = liveByUsername(username);
         boolean self = user.id().equals(viewerId);
-        boolean visible = self || user.profileVisibility() == ProfileVisibility.PUBLIC;
+        Relationship relationship = self ? Relationship.NONE : social.relationship(viewerId, user.id());
+        if (!Audience.canSeeProfile(self, relationship)) {
+            throw noSuchUser();
+        }
+        boolean visible = Audience.canSeeActivity(self, user.profileVisibility(), relationship);
         return new ActivityAccess(user.id(), user.username(), visible, self);
+    }
+
+    /**
+     * Loads a live account by username.
+     *
+     * @param username the username, ignoring case
+     * @return the user
+     * @throws ApiException {@code NOT_FOUND} if there is none
+     */
+    User liveByUsername(String username) {
+        return users.findLiveByUsername(username).orElseThrow(ProfileService::noSuchUser);
+    }
+
+    static ApiException noSuchUser() {
+        return new ApiException(ErrorCode.NOT_FOUND, "No such user.");
     }
 
     /**
@@ -282,6 +336,6 @@ public class ProfileService {
                 latest.map(BodyWeightEntry::weightKg).orElse(null),
                 latest.map(BodyWeightEntry::recordedAt).orElse(null),
                 user.unitPreference(), user.profileVisibility(), user.hideBodyStats(), user.showOnLeaderboards(),
-                user.createdAt());
+                user.createdAt(), social.counts(user.id()), social.requestCount(user.id()));
     }
 }

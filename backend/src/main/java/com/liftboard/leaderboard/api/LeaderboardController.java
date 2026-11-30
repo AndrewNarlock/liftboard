@@ -122,6 +122,7 @@ public class LeaderboardController {
     /**
      * Returns who holds first place for each lift at a gym.
      *
+     * @param caller the signed-in user
      * @param id the gym
      * @return the record holders
      */
@@ -132,8 +133,8 @@ public class LeaderboardController {
     @ApiResponse(responseCode = "200", description = "At most one record per lift.")
     @ApiResponse(responseCode = "404", description = "No such gym.",
             content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))
-    public GymRecordsResponse records(@PathVariable UUID id) {
-        return GymRecordsResponse.from(boards.records(id));
+    public GymRecordsResponse records(AuthenticatedUser caller, @PathVariable UUID id) {
+        return GymRecordsResponse.from(boards.records(caller.id(), id));
     }
 
     /**

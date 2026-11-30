@@ -23,6 +23,7 @@ import com.liftboard.leaderboard.service.LeaderboardViews.BoardView;
 import com.liftboard.leaderboard.service.LeaderboardViews.Bracket;
 import com.liftboard.leaderboard.service.LeaderboardViews.GymRecord;
 import com.liftboard.leaderboard.service.LeaderboardViews.Lifter;
+import com.liftboard.leaderboard.service.LeaderboardViews.RankChange;
 import com.liftboard.lifts.domain.LiftType;
 import com.liftboard.lifts.domain.VerificationStatus;
 import com.liftboard.media.service.MediaUrls;
@@ -30,6 +31,7 @@ import com.liftboard.users.domain.AgePolicy;
 import com.liftboard.users.domain.Division;
 import com.liftboard.users.service.ProfileService;
 import com.liftboard.users.service.ProfileViews.LifterFacts;
+import com.liftboard.users.service.RelationshipService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -39,6 +41,7 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +57,7 @@ public class LeaderboardService {
     private final LeaderboardStore store;
     private final GymMapService gyms;
     private final ProfileService profiles;
+    private final RelationshipService relationships;
     private final MediaUrls mediaUrls;
     private final LeaderboardProperties properties;
     private final Clock clock;
@@ -64,15 +68,17 @@ public class LeaderboardService {
      * @param store where rankings come from
      * @param gyms checks that the gym exists
      * @param profiles the caller's bracket, for "Beat this"
+     * @param relationships blocks, so a blocked lifter's row cannot be opened
      * @param mediaUrls signs avatar URLs
      * @param properties page sizes and the Verified-board flag
      * @param clock the application clock
      */
-    public LeaderboardService(LeaderboardStore store, GymMapService gyms, ProfileService profiles, MediaUrls mediaUrls,
-            LeaderboardProperties properties, Clock clock) {
+    public LeaderboardService(LeaderboardStore store, GymMapService gyms, ProfileService profiles,
+            RelationshipService relationships, MediaUrls mediaUrls, LeaderboardProperties properties, Clock clock) {
         this.store = store;
         this.gyms = gyms;
         this.profiles = profiles;
+        this.relationships = relationships;
         this.mediaUrls = mediaUrls;
         this.properties = properties;
         this.clock = clock;
@@ -97,8 +103,11 @@ public class LeaderboardService {
         BoardQuery query = new BoardQuery(request.gymId(), request.board(), request.tier(), request.division(),
                 request.ageGroup(), weightClass, since, request.singlesOnly(), viewerId);
         BoardPage page = store.page(query, after, limit);
-        BoardRow viewer = rowOrNull(page.viewer(), viewerId);
-        return new BoardView(request.board(), request.tier(), page.entries().stream().map(e -> row(e, viewerId)).toList(),
+        Set<UUID> blocked = relationships.blockedEitherWay(viewerId,
+                page.entries().stream().map(BoardEntry::userId).toList());
+        BoardRow viewer = rowOrNull(page.viewer(), viewerId, blocked);
+        return new BoardView(request.board(), request.tier(),
+                page.entries().stream().map(e -> row(e, viewerId, blocked)).toList(),
                 page.next() == null ? null : page.next().encode(), viewer);
     }
 
@@ -125,8 +134,11 @@ public class LeaderboardService {
         BoardQuery query = new BoardQuery(gymId, board, tier, division, ageGroup, weightClass, null, false, viewerId);
         BeatThis card = BeatThis.of(board, store.leaderExcluding(query, viewerId).orElse(null),
                 store.entryOf(query, viewerId).orElse(null));
-        return new BeatThisView(board, new Bracket(division, ageGroup, weightClass), rowOrNull(card.leader(), viewerId),
-                rowOrNull(card.you(), viewerId), card.youLead(), card.gapKg(), card.targets());
+        Set<UUID> blocked = card.leader() == null ? Set.of()
+                : relationships.blockedEitherWay(viewerId, List.of(card.leader().userId()));
+        return new BeatThisView(board, new Bracket(division, ageGroup, weightClass),
+                rowOrNull(card.leader(), viewerId, blocked), rowOrNull(card.you(), viewerId, blocked), card.youLead(),
+                card.gapKg(), card.targets());
     }
 
     /**
@@ -134,11 +146,12 @@ public class LeaderboardService {
      * verified record is shown, falling back to its unverified record (labeled by tier) when it has
      * no verified one (docs/PLAN.md section 13.10).
      *
+     * @param viewerId the caller; record holders in a block with them cannot be opened
      * @param gymId the gym
      * @return at most one record per lift, in lift order
      * @throws ApiException {@code NOT_FOUND} for an unknown gym
      */
-    public List<GymRecord> records(UUID gymId) {
+    public List<GymRecord> records(UUID viewerId, UUID gymId) {
         gyms.get(gymId);
         Map<LiftType, RecordHolder> chosen = new EnumMap<>(LiftType.class);
         for (RecordHolder holder : store.recordHolders(gymId, VerificationStatus.UNVERIFIED)) {
@@ -149,12 +162,34 @@ public class LeaderboardService {
                 chosen.put(holder.liftType(), holder);
             }
         }
+        Set<UUID> blocked = relationships.blockedEitherWay(viewerId,
+                chosen.values().stream().map(RecordHolder::userId).toList());
         List<GymRecord> records = new ArrayList<>();
         for (RecordHolder h : chosen.values()) {
-            records.add(new GymRecord(h.liftType(), h.tier(), lifter(h.username(), h.displayName(), h.avatarKey()),
+            records.add(new GymRecord(h.liftType(), h.tier(),
+                    lifter(h.username(), h.displayName(), h.avatarKey(), !blocked.contains(h.userId())),
                     h.e1rmKg(), h.weightKg(), h.reps(), h.achievedAt()));
         }
         return records;
+    }
+
+    /**
+     * Works out where one of a lifter's lifts put them on its gym's all-time board (every division,
+     * every age and weight), for a record post: their rank without the lift, and with it.
+     *
+     * @param lifterId the lifter
+     * @param gymId the gym
+     * @param liftType the lift
+     * @param tier the board the lift is on
+     * @param liftId the lift
+     * @return both ranks; {@code null} where the lifter has no row (first lift there, or hidden from boards)
+     */
+    public RankChange rankChange(UUID lifterId, UUID gymId, LiftType liftType, VerificationStatus tier, UUID liftId) {
+        BoardQuery query = BoardQuery.unfiltered(gymId, BoardType.of(liftType), tier, lifterId);
+        Integer newRank = store.entryOf(query, lifterId).map(e -> (int) e.rank()).orElse(null);
+        Integer oldRank = newRank == null ? null
+                : store.entryWithout(query, lifterId, liftId).map(e -> (int) e.rank()).orElse(null);
+        return new RankChange(oldRank, newRank);
     }
 
     /**
@@ -208,18 +243,20 @@ public class LeaderboardService {
         }
     }
 
-    private BoardRow rowOrNull(BoardEntry entry, UUID viewerId) {
-        return entry == null ? null : row(entry, viewerId);
+    private BoardRow rowOrNull(BoardEntry entry, UUID viewerId, Set<UUID> blocked) {
+        return entry == null ? null : row(entry, viewerId, blocked);
     }
 
-    private BoardRow row(BoardEntry e, UUID viewerId) {
-        return new BoardRow(e.rank(), lifter(e.username(), e.displayName(), e.avatarKey()), e.scoreKg(), e.weightKg(),
+    private BoardRow row(BoardEntry e, UUID viewerId, Set<UUID> blocked) {
+        return new BoardRow(e.rank(),
+                lifter(e.username(), e.displayName(), e.avatarKey(), !blocked.contains(e.userId())), e.scoreKg(),
+                e.weightKg(),
                 e.reps(), e.parts(), e.ageGroup(), e.weightClass(), e.division(), e.achievedAt(), e.liftId(),
                 e.userId().equals(viewerId));
     }
 
-    private Lifter lifter(String username, String displayName, String avatarKey) {
-        return new Lifter(username, displayName, mediaUrls.signedUrl(avatarKey));
+    private Lifter lifter(String username, String displayName, String avatarKey, boolean canOpenProfile) {
+        return new Lifter(username, displayName, mediaUrls.signedUrl(avatarKey), canOpenProfile);
     }
 
     private static ApiException invalid(String field, String message) {

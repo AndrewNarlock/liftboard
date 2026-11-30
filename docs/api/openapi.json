@@ -16,6 +16,12 @@
     "description" : "Log lifts at a gym and see lift history",
     "name" : "Lifts"
   }, {
+    "description" : "Follow, follow requests, friends, blocks and people search",
+    "name" : "Social"
+  }, {
+    "description" : "The feed, posts, likes, comments and follow suggestions",
+    "name" : "Feed"
+  }, {
     "description" : "Uploads",
     "name" : "Media"
   }, {
@@ -484,6 +490,123 @@
         },
         "summary" : "Check whether a username is free",
         "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/comments/{id}" : {
+      "delete" : {
+        "description" : "My own comments, and any comment on my posts.",
+        "operationId" : "deleteComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The comment was deleted."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such comment I may delete."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Delete a comment",
+        "tags" : [ "Feed" ]
+      }
+    },
+    "/api/v1/feed" : {
+      "get" : {
+        "description" : "FOLLOWING: my posts and those of lifters I follow. FRIENDS: mine and my friends'. NEARBY: posts about gyms within 25 km of the location sent (never stored), or of the gym of my latest lift when none is sent. Newest first, 20 per page.",
+        "operationId" : "getFeed",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "tab",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "FOLLOWING",
+            "enum" : [ "FOLLOWING", "FRIENDS", "NEARBY" ]
+          }
+        }, {
+          "description" : "Nearby only; with `longitude`",
+          "in" : "query",
+          "name" : "latitude",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 90.0,
+            "minimum" : -90.0
+          }
+        }, {
+          "description" : "Nearby only; with `latitude`",
+          "in" : "query",
+          "name" : "longitude",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "maximum" : 180.0,
+            "minimum" : -180.0
+          }
+        }, {
+          "description" : "From the previous page's `nextCursor`",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "1 to 50, default 20",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PostPage"
+                }
+              }
+            },
+            "description" : "One page."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The location, cursor or limit is not valid."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Read the feed",
+        "tags" : [ "Feed" ]
       }
     },
     "/api/v1/gyms" : {
@@ -1237,6 +1360,378 @@
         "tags" : [ "Media" ]
       }
     },
+    "/api/v1/posts" : {
+      "post" : {
+        "description" : "With `liftId`, posts one of my lifts with the rank it reached at its gym. Without, a text post with a body, a photo (upload with purpose POST_PHOTO first) or both. At most 30 a day.",
+        "operationId" : "createPost",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreatePostRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Post"
+                }
+              }
+            },
+            "description" : "The new post."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A value was not accepted, or the photo is not an acceptable image."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such lift among mine, gym, or upload."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "This lift was already posted."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The daily limit was reached."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Post a lift or a text and photo",
+        "tags" : [ "Feed" ]
+      }
+    },
+    "/api/v1/posts/{id}" : {
+      "delete" : {
+        "description" : "Its likes and comments go with it.",
+        "operationId" : "deletePost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The post was deleted."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such post among mine."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Delete one of my posts",
+        "tags" : [ "Feed" ]
+      },
+      "get" : {
+        "operationId" : "getPost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Post"
+                }
+              }
+            },
+            "description" : "The post."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such post."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Get a post",
+        "tags" : [ "Feed" ]
+      }
+    },
+    "/api/v1/posts/{id}/comments" : {
+      "get" : {
+        "description" : "Oldest first.",
+        "operationId" : "getComments",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "From the previous page's `nextCursor`",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "1 to 50, default 20",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommentPage"
+                }
+              }
+            },
+            "description" : "One page."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The cursor or limit is not valid."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such post."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "A post's comments",
+        "tags" : [ "Feed" ]
+      },
+      "post" : {
+        "operationId" : "createComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateCommentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Comment"
+                }
+              }
+            },
+            "description" : "The new comment."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The text is empty or longer than 1,000 characters."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such post."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many comments in the last hour."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Comment on a post",
+        "tags" : [ "Feed" ]
+      }
+    },
+    "/api/v1/posts/{id}/like" : {
+      "delete" : {
+        "operationId" : "unlikePost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Not liked any more."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such post."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many likes in the last hour."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Remove my like",
+        "tags" : [ "Feed" ]
+      },
+      "post" : {
+        "description" : "Liking it again changes nothing.",
+        "operationId" : "likePost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Liked."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such post."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many likes in the last hour."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Like a post",
+        "tags" : [ "Feed" ]
+      }
+    },
     "/api/v1/users/me" : {
       "delete" : {
         "description" : "Cannot be undone. Signs out every device.",
@@ -1387,6 +1882,57 @@
         "tags" : [ "Users" ]
       }
     },
+    "/api/v1/users/me/blocks" : {
+      "get" : {
+        "description" : "Newest first.",
+        "operationId" : "getMyBlocks",
+        "parameters" : [ {
+          "description" : "From the previous page's `nextCursor`",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "1 to 50, default 20",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PeoplePage"
+                }
+              }
+            },
+            "description" : "One page."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The cursor or limit is not valid."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Lifters I blocked",
+        "tags" : [ "Social" ]
+      }
+    },
     "/api/v1/users/me/body-weight" : {
       "post" : {
         "description" : "Private: other users only ever see the weight class.",
@@ -1452,6 +1998,277 @@
         "tags" : [ "Users" ]
       }
     },
+    "/api/v1/users/me/follow-requests" : {
+      "get" : {
+        "description" : "Newest first.",
+        "operationId" : "getMyFollowRequests",
+        "parameters" : [ {
+          "description" : "From the previous page's `nextCursor`",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "1 to 50, default 20",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PeoplePage"
+                }
+              }
+            },
+            "description" : "One page."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The cursor or limit is not valid."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Requests to follow me",
+        "tags" : [ "Social" ]
+      }
+    },
+    "/api/v1/users/me/follow-requests/{username}/accept" : {
+      "post" : {
+        "operationId" : "acceptFollowRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "They now follow me."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such request."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Accept a follow request",
+        "tags" : [ "Social" ]
+      }
+    },
+    "/api/v1/users/me/follow-requests/{username}/decline" : {
+      "post" : {
+        "description" : "They are not told, and cannot ask again for 30 days.",
+        "operationId" : "declineFollowRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The request was declined."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such request."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Decline a follow request",
+        "tags" : [ "Social" ]
+      }
+    },
+    "/api/v1/users/me/followers/{username}" : {
+      "delete" : {
+        "description" : "They are not told.",
+        "operationId" : "removeFollower",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "They no longer follow me."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such lifter."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Remove one of my followers",
+        "tags" : [ "Social" ]
+      }
+    },
+    "/api/v1/users/me/friends" : {
+      "get" : {
+        "description" : "Lifters I follow who follow me back. Newest follow first.",
+        "operationId" : "getMyFriends",
+        "parameters" : [ {
+          "description" : "From the previous page's `nextCursor`",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "1 to 50, default 20",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PeoplePage"
+                }
+              }
+            },
+            "description" : "One page."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The cursor or limit is not valid."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "My friends",
+        "tags" : [ "Social" ]
+      }
+    },
+    "/api/v1/users/search" : {
+      "get" : {
+        "description" : "Public profiles, plus lifters I already follow. Best matches first, at most 20.",
+        "operationId" : "searchPeople",
+        "parameters" : [ {
+          "description" : "Part of a username or display name, 2 to 30 characters",
+          "in" : "query",
+          "name" : "q",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PeopleSearchResult"
+                }
+              }
+            },
+            "description" : "The matches."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The text is shorter than 2 or longer than 30 characters."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Find lifters by name",
+        "tags" : [ "Social" ]
+      }
+    },
+    "/api/v1/users/suggestions" : {
+      "get" : {
+        "description" : "Public lifters who lift at gyms where I have logged lifts and whom I do not follow yet, most lifts there first. At most 20.",
+        "operationId" : "getFollowSuggestions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FollowSuggestions"
+                }
+              }
+            },
+            "description" : "The suggestions."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Lifters at my gyms",
+        "tags" : [ "Feed" ]
+      }
+    },
     "/api/v1/users/{username}" : {
       "get" : {
         "description" : "Never includes email, birth date, height or weight.",
@@ -1492,6 +2309,354 @@
         } ],
         "summary" : "Get a user's profile",
         "tags" : [ "Users" ]
+      }
+    },
+    "/api/v1/users/{username}/block" : {
+      "delete" : {
+        "description" : "Follows removed by the block do not come back.",
+        "operationId" : "unblock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Unblocked."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such lifter."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Unblock a lifter",
+        "tags" : [ "Social" ]
+      },
+      "post" : {
+        "description" : "Removes follows both ways and hides each of us from the other everywhere. Our names still show on gym boards, but neither can open the other's profile. They are not told.",
+        "operationId" : "block",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Blocked."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "That is the caller."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such lifter."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Block a lifter",
+        "tags" : [ "Social" ]
+      }
+    },
+    "/api/v1/users/{username}/follow" : {
+      "delete" : {
+        "description" : "The other lifter is not told.",
+        "operationId" : "unfollow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Relationship"
+                }
+              }
+            },
+            "description" : "The relationship afterwards."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such lifter."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Unfollow a lifter or withdraw a request",
+        "tags" : [ "Social" ]
+      },
+      "post" : {
+        "description" : "Follows a public profile at once; sends a request to a followers-only one. Doing it again changes nothing. At most 200 follows and 50 requests a day.",
+        "operationId" : "follow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Relationship"
+                }
+              }
+            },
+            "description" : "The relationship afterwards."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "That is the caller."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such lifter."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A request to this lifter was declined less than 30 days ago."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The daily limit was reached."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Follow a lifter",
+        "tags" : [ "Social" ]
+      }
+    },
+    "/api/v1/users/{username}/followers" : {
+      "get" : {
+        "description" : "Newest first. A followers-only profile shows this list only to its followers.",
+        "operationId" : "getFollowers",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        }, {
+          "description" : "From the previous page's `nextCursor`",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "1 to 50, default 20",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PeoplePage"
+                }
+              }
+            },
+            "description" : "One page."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The cursor or limit is not valid."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The profile is private."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such lifter."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "A lifter's followers",
+        "tags" : [ "Social" ]
+      }
+    },
+    "/api/v1/users/{username}/following" : {
+      "get" : {
+        "description" : "Newest first. A followers-only profile shows this list only to its followers.",
+        "operationId" : "getFollowing",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        }, {
+          "description" : "From the previous page's `nextCursor`",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "1 to 50, default 20",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PeoplePage"
+                }
+              }
+            },
+            "description" : "One page."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The cursor or limit is not valid."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The profile is private."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such lifter."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Lifters a lifter follows",
+        "tags" : [ "Social" ]
       }
     },
     "/api/v1/users/{username}/lift-stats" : {
@@ -1624,6 +2789,127 @@
         } ],
         "summary" : "A user's lift history",
         "tags" : [ "Lifts" ]
+      }
+    },
+    "/api/v1/users/{username}/posts" : {
+      "get" : {
+        "description" : "Newest first. A followers-only profile shows its posts only to its followers.",
+        "operationId" : "getUserPosts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        }, {
+          "description" : "From the previous page's `nextCursor`",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "1 to 50, default 20",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PostPage"
+                }
+              }
+            },
+            "description" : "One page."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The cursor or limit is not valid."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The profile is private."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such lifter."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "A lifter's posts",
+        "tags" : [ "Feed" ]
+      }
+    },
+    "/api/v1/users/{username}/relationship" : {
+      "get" : {
+        "description" : "Following, followed by, friends, and whether I blocked them. The profile response includes the same object.",
+        "operationId" : "getRelationship",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Relationship"
+                }
+              }
+            },
+            "description" : "The relationship."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such lifter."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "How I am connected to a lifter",
+        "tags" : [ "Social" ]
       }
     }
   },
@@ -1873,6 +3159,81 @@
         },
         "required" : [ "ageGroup", "division" ]
       },
+      "Comment" : {
+        "type" : "object",
+        "properties" : {
+          "author" : {
+            "$ref" : "#/components/schemas/PostAuthor"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "canDelete" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "author", "body", "canDelete", "createdAt", "id" ]
+      },
+      "CommentPage" : {
+        "type" : "object",
+        "properties" : {
+          "comments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Comment"
+            }
+          },
+          "nextCursor" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "comments" ]
+      },
+      "CreateCommentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "body" ]
+      },
+      "CreatePostRequest" : {
+        "type" : "object",
+        "properties" : {
+          "audience" : {
+            "type" : "string",
+            "enum" : [ "PUBLIC", "FOLLOWERS" ]
+          },
+          "body" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "gymId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "liftId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "photoUploadId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
       "CreateUploadRequest" : {
         "type" : "object",
         "properties" : {
@@ -1884,7 +3245,7 @@
           },
           "purpose" : {
             "type" : "string",
-            "enum" : [ "AVATAR" ]
+            "enum" : [ "AVATAR", "POST_PHOTO" ]
           },
           "sizeBytes" : {
             "type" : "integer",
@@ -1962,6 +3323,31 @@
           }
         },
         "required" : [ "field", "message" ]
+      },
+      "FollowSuggestion" : {
+        "type" : "object",
+        "properties" : {
+          "lifter" : {
+            "$ref" : "#/components/schemas/PostAuthor"
+          },
+          "liftsAtYourGyms" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "lifter", "liftsAtYourGyms" ]
+      },
+      "FollowSuggestions" : {
+        "type" : "object",
+        "properties" : {
+          "suggestions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FollowSuggestion"
+            }
+          }
+        },
+        "required" : [ "suggestions" ]
       },
       "Gym" : {
         "type" : "object",
@@ -2266,6 +3652,9 @@
           "avatarUrl" : {
             "type" : "string"
           },
+          "canOpenProfile" : {
+            "type" : "boolean"
+          },
           "displayName" : {
             "type" : "string"
           },
@@ -2273,7 +3662,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "username" ]
+        "required" : [ "canOpenProfile", "username" ]
       },
       "LifterStats" : {
         "type" : "object",
@@ -2404,6 +3793,18 @@
           "email" : {
             "type" : "string"
           },
+          "followersCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "followingCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "friendsCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "heightCm" : {
             "type" : "integer",
             "format" : "int32"
@@ -2414,6 +3815,10 @@
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "pendingFollowRequests" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "profileVisibility" : {
             "type" : "string",
@@ -2430,7 +3835,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "birthDate", "createdAt", "division", "email", "hideBodyStats", "id", "profileVisibility", "showOnLeaderboards", "unitPreference", "username" ]
+        "required" : [ "birthDate", "createdAt", "division", "email", "followersCount", "followingCount", "friendsCount", "hideBodyStats", "id", "pendingFollowRequests", "profileVisibility", "showOnLeaderboards", "unitPreference", "username" ]
       },
       "PasswordResetConfirmRequest" : {
         "type" : "object",
@@ -2453,6 +3858,178 @@
           }
         },
         "required" : [ "code", "email", "newPassword" ]
+      },
+      "PeoplePage" : {
+        "type" : "object",
+        "properties" : {
+          "nextCursor" : {
+            "type" : "string"
+          },
+          "people" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Person"
+            }
+          }
+        },
+        "required" : [ "people" ]
+      },
+      "PeopleSearchResult" : {
+        "type" : "object",
+        "properties" : {
+          "people" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Person"
+            }
+          }
+        },
+        "required" : [ "people" ]
+      },
+      "Person" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "username" ]
+      },
+      "Post" : {
+        "type" : "object",
+        "properties" : {
+          "audience" : {
+            "type" : "string",
+            "enum" : [ "PUBLIC", "FOLLOWERS" ]
+          },
+          "author" : {
+            "$ref" : "#/components/schemas/PostAuthor"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "commentCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "gym" : {
+            "$ref" : "#/components/schemas/PostGym"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "isMine" : {
+            "type" : "boolean"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "RECORD", "TEXT" ]
+          },
+          "likeCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "likedByMe" : {
+            "type" : "boolean"
+          },
+          "photoUrl" : {
+            "type" : "string"
+          },
+          "record" : {
+            "$ref" : "#/components/schemas/PostRecord"
+          }
+        },
+        "required" : [ "audience", "author", "commentCount", "createdAt", "id", "isMine", "kind", "likeCount", "likedByMe" ]
+      },
+      "PostAuthor" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "username" ]
+      },
+      "PostGym" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "PostPage" : {
+        "type" : "object",
+        "properties" : {
+          "nextCursor" : {
+            "type" : "string"
+          },
+          "posts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Post"
+            }
+          }
+        },
+        "required" : [ "posts" ]
+      },
+      "PostRecord" : {
+        "type" : "object",
+        "properties" : {
+          "e1rmKg" : {
+            "type" : "number"
+          },
+          "liftId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "liftType" : {
+            "type" : "string",
+            "enum" : [ "SQUAT", "BENCH", "DEADLIFT", "OHP" ]
+          },
+          "newRank" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "oldRank" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tier" : {
+            "type" : "string",
+            "enum" : [ "UNVERIFIED", "VERIFIED" ]
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "e1rmKg", "liftId", "liftType", "reps", "tier", "weightKg" ]
       },
       "ProgressPoint" : {
         "type" : "object",
@@ -2487,6 +4064,18 @@
             "type" : "string",
             "enum" : [ "MEN", "WOMEN", "OPEN" ]
           },
+          "followersCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "followingCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "friendsCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "isPrivate" : {
             "type" : "boolean"
           },
@@ -2497,11 +4086,14 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "relationship" : {
+            "$ref" : "#/components/schemas/Relationship"
+          },
           "username" : {
             "type" : "string"
           }
         },
-        "required" : [ "isPrivate", "isSelf", "memberSince", "username" ]
+        "required" : [ "followersCount", "followingCount", "friendsCount", "isPrivate", "isSelf", "memberSince", "relationship", "username" ]
       },
       "RefreshRequest" : {
         "type" : "object",
@@ -2513,6 +4105,26 @@
           }
         },
         "required" : [ "refreshToken" ]
+      },
+      "Relationship" : {
+        "type" : "object",
+        "properties" : {
+          "blocking" : {
+            "type" : "boolean"
+          },
+          "followedBy" : {
+            "type" : "string",
+            "enum" : [ "NONE", "REQUESTED", "ACCEPTED" ]
+          },
+          "following" : {
+            "type" : "string",
+            "enum" : [ "NONE", "REQUESTED", "ACCEPTED" ]
+          },
+          "friends" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "blocking", "followedBy", "following", "friends" ]
       },
       "ReportGymRequest" : {
         "type" : "object",

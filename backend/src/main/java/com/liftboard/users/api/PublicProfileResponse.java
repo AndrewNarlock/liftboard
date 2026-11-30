@@ -14,9 +14,14 @@ import java.time.Instant;
  * @param avatarUrl a short-lived signed URL of the avatar; may be relative to the API base URL
  * @param bio the bio; absent when the profile is private to the caller
  * @param division the division; absent when the profile is private to the caller
- * @param isPrivate whether the caller sees only the limited profile
+ * @param isPrivate whether the caller sees only the limited profile (a followers-only profile they
+ *     do not follow)
  * @param isSelf whether this is the caller's own profile
  * @param memberSince when the account was created
+ * @param followersCount accepted followers
+ * @param followingCount lifters this lifter follows
+ * @param friendsCount lifters who follow each other with this lifter
+ * @param relationship how the caller and this lifter are connected, for the Follow button
  */
 @Schema(name = "PublicProfile")
 public record PublicProfileResponse(
@@ -27,10 +32,15 @@ public record PublicProfileResponse(
         Division division,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean isPrivate,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean isSelf,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant memberSince) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant memberSince,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int followersCount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int followingCount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int friendsCount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) RelationshipResponse relationship) {
 
     static PublicProfileResponse from(PublicProfile p) {
         return new PublicProfileResponse(p.username(), p.displayName(), p.avatarUrl(), p.bio(), p.division(),
-                p.isPrivate(), p.isSelf(), p.memberSince());
+                p.isPrivate(), p.isSelf(), p.memberSince(), p.counts().followers(), p.counts().following(),
+                p.counts().friends(), RelationshipResponse.from(p.relationship()));
     }
 }

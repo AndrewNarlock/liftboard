@@ -114,6 +114,19 @@ liftboard:
     # The Verified board (docs/adr/0010). Off until lift videos ship in Phase 7: the API refuses that
     # tier and the app hides its tab.
     verified-board-enabled: ${LIFTBOARD_VERIFIED_BOARD_ENABLED:false}
+  social:
+    # Abuse limits for following (docs/PLAN.md section 14.6). Daily counts live in memory.
+    follows-per-day: 200
+    requests-per-day: 50
+    decline-cooldown: P30D
+  feed:
+    # docs/PLAN.md section 5.5 and docs/adr/0013.
+    nearby-radius-km: 25
+    nearby-max-gyms: 500
+    page-size: 20
+    posts-per-day: 30
+    comments-per-hour: 120
+    likes-per-hour: 600
   gyms:
     osm-import:
       # Areas the OpenStreetMap import can download, as west,south,east,north. Launch is one metro

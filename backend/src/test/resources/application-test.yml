@@ -16,6 +16,11 @@ liftboard:
   gyms:
     # Small, so GymIT can show a truncated map answer without importing 200 gyms.
     map-limit: 5
+  social:
+    # Small, so SocialIT can reach the daily limits without making hundreds of accounts. Buckets are
+    # per account, so other tests are not affected.
+    follows-per-day: 25
+    requests-per-day: 3
   media:
     local:
       # A fresh folder per run, in the system temp folder.

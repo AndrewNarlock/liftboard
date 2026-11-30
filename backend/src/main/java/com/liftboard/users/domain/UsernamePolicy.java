@@ -19,7 +19,9 @@ public final class UsernamePolicy {
 
     private static final Set<String> RESERVED = Set.of(
             "admin", "administrator", "root", "system", "support", "help", "liftboard", "official",
-            "moderator", "mod", "staff", "team", "security", "me", "null", "undefined", "api", "app");
+            "moderator", "mod", "staff", "team", "security", "me", "null", "undefined", "api", "app",
+            // Words used in /users/... paths, so a username can never shadow an endpoint.
+            "search", "suggestions");
 
     private UsernamePolicy() {
     }

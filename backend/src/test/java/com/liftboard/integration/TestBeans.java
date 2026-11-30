@@ -9,6 +9,13 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.proc.SecurityContext;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
+import java.sql.Connection;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import javax.sql.DataSource;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
@@ -82,6 +89,97 @@ public class TestBeans {
                 return decoder;
             }
         };
+    }
+
+    /**
+     * Counts SQL statements, for the N+1 checks in QueryCountIT (docs/PLAN.md section 6.5).
+     *
+     * @return the counter
+     */
+    @Bean
+    public static QueryCounter queryCounter() {
+        return new QueryCounter();
+    }
+
+    /**
+     * Wraps the application's DataSource so every statement it prepares is counted. Counting covers
+     * JPA and plain SQL alike, which Hibernate's own statistics would not.
+     *
+     * @param counter the counter
+     * @return the post-processor
+     */
+    @Bean
+    public static BeanPostProcessor countingDataSource(QueryCounter counter) {
+        return new BeanPostProcessor() {
+            @Override
+            public Object postProcessAfterInitialization(Object bean, String beanName) {
+                return bean instanceof DataSource dataSource && !Proxy.isProxyClass(bean.getClass())
+                        ? counter.wrap(dataSource) : bean;
+            }
+        };
+    }
+
+    /**
+     * Counts the statements prepared on each thread while recording. Integration tests call the API
+     * over HTTP, so the request runs on a server thread; the busiest thread in the window is that
+     * request.
+     */
+    public static class QueryCounter {
+
+        private final Map<Long, AtomicInteger> byThread = new ConcurrentHashMap<>();
+        private volatile boolean recording;
+
+        /** Starts a fresh count. */
+        public void start() {
+            byThread.clear();
+            recording = true;
+        }
+
+        /**
+         * Stops counting.
+         *
+         * @return the statements prepared by the busiest thread since {@link #start()}
+         */
+        public int stop() {
+            recording = false;
+            return byThread.values().stream().mapToInt(AtomicInteger::get).max().orElse(0);
+        }
+
+        private void count() {
+            if (recording) {
+                byThread.computeIfAbsent(Thread.currentThread().threadId(), unused -> new AtomicInteger())
+                        .incrementAndGet();
+            }
+        }
+
+        DataSource wrap(DataSource target) {
+            return (DataSource) Proxy.newProxyInstance(DataSource.class.getClassLoader(),
+                    new Class<?>[] {DataSource.class}, (proxy, method, args) -> {
+                        Object result = invoke(method, target, args);
+                        return result instanceof Connection connection && method.getName().equals("getConnection")
+                                ? wrap(connection) : result;
+                    });
+        }
+
+        private Connection wrap(Connection target) {
+            return (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(),
+                    new Class<?>[] {Connection.class}, (proxy, method, args) -> {
+                        String name = method.getName();
+                        if (name.equals("prepareStatement") || name.equals("prepareCall")
+                                || name.equals("createStatement")) {
+                            count();
+                        }
+                        return invoke(method, target, args);
+                    });
+        }
+
+        private static Object invoke(java.lang.reflect.Method method, Object target, Object[] args) throws Throwable {
+            try {
+                return method.invoke(target, args);
+            } catch (InvocationTargetException e) {
+                throw e.getCause();
+            }
+        }
     }
 
     /**

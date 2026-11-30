@@ -36,6 +36,17 @@ public interface LeaderboardStore {
     Optional<BoardEntry> entryOf(BoardQuery query, UUID userId);
 
     /**
+     * Finds one lifter's row on a board as if one of their lifts did not count: where they stood
+     * before it, for a record post's old rank.
+     *
+     * @param query the board
+     * @param userId the lifter
+     * @param liftId the lift to leave out; it must be the lifter's
+     * @return the row with its rank, or empty if the lifter has no other matching lift or is hidden
+     */
+    Optional<BoardEntry> entryWithout(BoardQuery query, UUID userId, UUID liftId);
+
+    /**
      * Returns the best row that is not this lifter's: the number they have to beat.
      *
      * @param query the board

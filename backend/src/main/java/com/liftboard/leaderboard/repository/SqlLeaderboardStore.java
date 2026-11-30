@@ -96,6 +96,15 @@ public class SqlLeaderboardStore implements LeaderboardStore {
     }
 
     @Override
+    public Optional<BoardEntry> entryWithout(BoardQuery query, UUID userId, UUID liftId) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("who", userId);
+        params.put("excludedLift", liftId);
+        return run(query, "user_id = :who", 1, params, false, " AND l.id <> :excludedLift").stream()
+                .map(Ranked::entry).findFirst();
+    }
+
+    @Override
     public Optional<BoardEntry> leaderExcluding(BoardQuery query, UUID userId) {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("who", userId);
@@ -200,7 +209,16 @@ public class SqlLeaderboardStore implements LeaderboardStore {
      */
     private List<Ranked> run(BoardQuery query, String selection, int limit, Map<String, Object> params,
             boolean withViewer) {
-        String where = liftConditions(query, params) + " AND " + VISIBLE
+        return run(query, selection, limit, params, withViewer, "");
+    }
+
+    /**
+     * As above, with a fixed extra SQL condition on {@code lifts l} (its values already in
+     * {@code params}).
+     */
+    private List<Ranked> run(BoardQuery query, String selection, int limit, Map<String, Object> params,
+            boolean withViewer, String extraLiftCondition) {
+        String where = liftConditions(query, params) + extraLiftCondition + " AND " + VISIBLE
                 + (query.filtersByBracket() ? " AND (NOT u.hide_body_stats OR u.id = CAST(:viewer AS uuid))" : "");
         params.put("viewer", query.viewerId());
         String best = query.board().isTotal() ? totalBest(where) : singleBest(where);
