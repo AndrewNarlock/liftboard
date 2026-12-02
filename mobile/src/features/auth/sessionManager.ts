@@ -2,6 +2,8 @@ import { setAuthHooks } from '@/api/client';
 import { ApiFailure } from '@/api/errors';
 import type { Session } from '@/api/schema';
 
+import { unregisterForPushes } from '../notifications/pushRegistration';
+
 import { logout, logoutEverywhere, refreshSession } from './authApi';
 import { useSessionStore } from './sessionStore';
 
@@ -83,6 +85,8 @@ export async function signedIn(session: Session): Promise<void> {
  */
 export async function signOut(): Promise<void> {
   const session = useSessionStore.getState().session;
+  // While the access token still works, so this device stops getting the account's pushes.
+  await unregisterForPushes();
   await useSessionStore.getState().clear();
   if (session) {
     try {
@@ -95,6 +99,7 @@ export async function signOut(): Promise<void> {
 
 /** Signs out on every device, then on this one. */
 export async function signOutEverywhere(): Promise<void> {
+  await unregisterForPushes();
   await logoutEverywhere();
   await useSessionStore.getState().clear();
 }

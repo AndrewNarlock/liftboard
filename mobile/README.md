@@ -39,6 +39,23 @@ iPhone builds need the Apple Developer Program; that comes at the end of the pro
 The map loads OpenFreeMap's free style unless `EXPO_PUBLIC_MAP_STYLE_URL` is set (docs/adr/0008).
 Gyms come from your local database; import them first (tools/gym-import/README.md).
 
+## Push notifications (Phase 5)
+
+The app gets an Expo push token after you sign in and allow notifications, and the backend sends
+pushes through Expo's free push service (docs/adr/0017). The notification list in the app works
+without any of this; only the pushes need it.
+
+- **A new development build** is needed once, because Phase 5 added the native `expo-notifications`
+  package: run the EAS build command above again and install the new build.
+- **Android needs Firebase Cloud Messaging**, free: create a Firebase project, add an Android app
+  with the package name `com.liftboard.app`, download its `google-services.json`, and upload an FCM
+  v1 service account key to EAS (`npx eas-cli credentials`, Android, "Google Service Account Key for
+  Push Notifications"). The `google-services.json` file then has to be wired into the build; that is
+  a small change to make once the file exists. Until then, Android cannot get a push token and the
+  app quietly works without pushes.
+- Locally the backend sends pushes itself (it runs the worker's jobs too). Pushes wait a minute so
+  quick ones group, come at most every 15 minutes, and at most five a day.
+
 ## Trying sign-up in development
 
 1. Start the backend as above. With no mail server configured it writes every email to its log.

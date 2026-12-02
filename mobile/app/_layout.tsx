@@ -1,5 +1,6 @@
 import { focusManager, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
@@ -7,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { installAuthHooks } from '@/features/auth/sessionManager';
 import { useSessionStore } from '@/features/auth/sessionStore';
+import { notificationKeys } from '@/features/notifications/useNotifications';
 import { createQueryClient } from '@/lib/queryClient';
 import { useTheme } from '@/theme';
 
@@ -31,6 +33,30 @@ export default function RootLayout() {
       }),
     [queryClient],
   );
+
+  // Pushes: show them while the app is open, refresh the badge, and open the list when one is tapped.
+  useEffect(() => {
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+      }),
+    });
+    const received = Notifications.addNotificationReceivedListener(() => {
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+    });
+    const tapped = Notifications.addNotificationResponseReceivedListener(() => {
+      if (useSessionStore.getState().status === 'signedIn') {
+        router.push('/notifications');
+      }
+    });
+    return () => {
+      received.remove();
+      tapped.remove();
+    };
+  }, [queryClient]);
 
   // Tell the query cache when the app returns to the foreground, so stale data is refreshed.
   useEffect(() => {

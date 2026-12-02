@@ -8,6 +8,7 @@ import { formatWeight, type WeightUnit } from '@/lib/units';
 import { useTheme } from '@/theme';
 
 import { BOARD_LABELS } from '../leaderboard/labels';
+import { ReportLink } from '../safety/ReportLink';
 
 import { useDeleteLift, useLiftHistory } from './useLifts';
 
@@ -86,7 +87,11 @@ function LiftRow({ lift, unit, canDelete }: { readonly lift: Lift; readonly unit
             </Pressable>
           )}
         </View>
-      ) : null}
+      ) : (
+        <View style={styles.actions}>
+          <ReportLink targetType="LIFT" targetId={lift.id} accessibilityLabel={`Report ${label}`} />
+        </View>
+      )}
       {remove.isError ? <Text style={{ color: colors.danger, fontSize: 13 }}>{submitMessage(remove.error)}</Text> : null}
     </View>
   );

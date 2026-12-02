@@ -8,6 +8,7 @@ import { DEFAULT_MAP_CENTER } from '@/lib/config';
 import { useTheme } from '@/theme';
 
 import { GymRecordsSummary } from '../leaderboard/GymRecordsSummary';
+import { useUnreadCount } from '../notifications/useNotifications';
 import { useMyProfile } from '../profile/useMyProfile';
 
 import { GymMap, type GymMapHandle } from './GymMap';
@@ -35,6 +36,7 @@ export function MapScreen() {
   const [location, setLocation] = useState<LocationState>('checking');
   const area = useGymsInArea(bounds);
   const unit = useMyProfile().data?.unitPreference ?? 'KG';
+  const unread = useUnreadCount().data ?? 0;
   const gyms = area.data?.gyms ?? [];
   const selected = gyms.find((gym) => gym.id === selectedId) ?? null;
 
@@ -91,6 +93,16 @@ export function MapScreen() {
             style={[panel, styles.iconButton, { padding: spacing.md }]}
           >
             <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '600' }}>Feed</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={unread > 0 ? `Notifications, ${unread} new` : 'Notifications'}
+            onPress={() => router.push('/notifications')}
+            style={[panel, styles.iconButton, { padding: spacing.md }]}
+          >
+            <Text style={{ color: colors.primary, fontSize: 16, fontWeight: '600' }}>
+              {unread > 0 ? `🔔 ${unread > 99 ? '99+' : unread}` : '🔔'}
+            </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"

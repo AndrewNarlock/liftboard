@@ -18,6 +18,7 @@ import { LifterStatsView } from '../leaderboard/LifterStatsView';
 import { LiftHistory } from '../lifts/LiftHistory';
 import { FollowButton } from '../social/FollowButton';
 import { FollowCounts } from '../social/FollowCounts';
+import { ReportLink } from '../safety/ReportLink';
 import { profileKey, useBlock } from '../social/useSocial';
 
 import { getProfile } from './profileApi';
@@ -97,6 +98,11 @@ export function PublicProfileScreen({ username }: PublicProfileScreenProps) {
           <LiftHistory username={profile.username} unit={unit} canDelete={profile.isSelf} />
           <UserPosts username={profile.username} unit={unit} />
         </>
+      )}
+      {profile.isSelf ? null : (
+        <View style={{ alignItems: 'center' }}>
+          <ReportLink targetType="USER" username={profile.username} accessibilityLabel={`Report ${name}`} fontSize={15} />
+        </View>
       )}
       {profile.isSelf ? null : <BlockControl username={profile.username} name={name} />}
     </Screen>

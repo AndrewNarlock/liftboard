@@ -100,6 +100,7 @@ export function SettingsScreen() {
             variant="secondary"
             onPress={() => router.push({ pathname: '/people/[kind]', params: { kind: 'blocked' } })}
           />
+          <PrimaryButton label="Push notifications" variant="secondary" onPress={() => router.push('/notification-settings')} />
           <PrimaryButton label="Download my data" variant="secondary" onPress={() => exportData.mutate()} loading={exportData.isPending} />
           <PrimaryButton label="Server status" variant="secondary" onPress={() => router.push('/status')} />
           <PrimaryButton

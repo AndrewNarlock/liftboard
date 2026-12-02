@@ -106,6 +106,20 @@ describe('MapScreen', () => {
     expect(url.searchParams.get('bbox')).toBe('-122.7,47.1,-122.4,47.4');
   });
 
+  it('shows how many notifications are new and opens them', async () => {
+    mockApi({
+      'GET /api/v1/gyms': { gyms: [], truncated: false },
+      'GET /api/v1/users/me': PROFILE,
+      'GET /api/v1/notifications/unread-count': { count: 3 },
+    });
+    await renderWithProviders(<MapScreen />);
+
+    const bell = await screen.findByRole('button', { name: 'Notifications, 3 new' });
+    expect(screen.getByText('🔔 3')).toBeOnTheScreen();
+    await fireEvent.press(bell);
+    expect(router.push).toHaveBeenCalledWith('/notifications');
+  });
+
   it('opens a panel for a tapped gym with its records, which leads to the gym or to logging a lift', async () => {
     mapBackend({ gyms: [IRON], truncated: false }, { records: [SQUAT_RECORD] });
     await renderWithProviders(<MapScreen />);

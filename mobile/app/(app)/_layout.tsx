@@ -1,11 +1,13 @@
 import { Redirect, Stack } from 'expo-router';
 
 import { useSessionStore } from '@/features/auth/sessionStore';
+import { usePushRegistration } from '@/features/notifications/pushRegistration';
 import { useTheme } from '@/theme';
 
 /** Screens for signed-in users. When the session ends (sign-out, expiry, deletion) the user goes back to the welcome screen. */
 export default function SignedInLayout() {
   const status = useSessionStore((s) => s.status);
+  usePushRegistration();
   const { colors } = useTheme();
   if (status === 'signedOut') {
     return <Redirect href="/welcome" />;
@@ -36,6 +38,9 @@ export default function SignedInLayout() {
       <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="status" options={{ title: 'Server status' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+      <Stack.Screen name="notification-settings" options={{ title: 'Push notifications' }} />
+      <Stack.Screen name="report" options={{ title: 'Report' }} />
     </Stack>
   );
 }
