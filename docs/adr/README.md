@@ -22,5 +22,6 @@ To add one, copy `0000-template.md`, take the next number, and add it to this li
 | [0015](0015-reports-moderation-and-text-filter.md) | Reports, hiding instead of deleting, reversible bans, fake lifts deleted, and a slur and spam filter |
 | [0016](0016-staff-access-and-immediate-revocation.md) | Staff sign in to a separate admin page with a TOTP code; every token is checked so a ban is immediate |
 | [0017](0017-notifications-and-push-batching.md) | Notifications as rows; pushes through Expo, batched and capped at five a day |
+| [0018](0018-upload-rules.md) | Lift videos for Premium only; no photo posts; profile pictures off until after launch |
 
 Decisions the plan asks for later: billing integration (before Phase 8).
