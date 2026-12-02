@@ -20,6 +20,10 @@ live with for now, with the reason).
 | Photos and videos | R2 buckets `quarantine` and `media` | Personal images; abuse material risk |
 | Signing keys and secrets | Server `.env` (root only), GitHub Actions secrets | Forge tokens, read storage, send mail |
 | Leaderboard integrity | `lifts`, `gym_records` (Phase 3) | The product's value; cheating |
+| Staff access | `staff_members` (role, TOTP secret encrypted), staff tokens | Hide anyone's content, ban anyone, read the audit log |
+| Reports | `reports` | Who reported whom; retaliation if leaked |
+| Push tokens | `push_tokens` | Send pushes to someone's phone |
+| Notifications | `notifications` | Who interacts with whom; comment text |
 
 ## 2. Who might attack, and how
 
@@ -33,6 +37,8 @@ live with for now, with the reason).
 | Malicious uploader | Hide GPS data, exploit an image parser, store illegal content | Media uploads |
 | Cheater | Fake lifts to top a board | Lift logging (Phase 3), videos (Phase 7) |
 | Server intruder | Read the database or secrets | SSH, Docker, dependencies |
+| Spammer or harasser | Flood posts and comments, abuse people, get content taken down by mass reports | Posts, comments, usernames, reports |
+| Rogue or hijacked moderator | Hide or ban people, read reports | Admin page, staff sign-in |
 
 ## 3. Controls
 
@@ -53,8 +59,10 @@ live with for now, with the reason).
 | Sign in with Apple and Google: ID token signature checked against the provider's published keys, plus issuer, audience, expiry, and (Apple) the nonce; Google email must be verified | done |
 | No automatic linking of a social login to an existing password account with the same email (prevents takeover through a provider account) | done |
 | On the phone: tokens only in the iOS Keychain or Android Keystore through `expo-secure-store`, never in AsyncStorage or logs | done |
-| Second factor for moderators and admins | planned, Phase 5 |
-| Access tokens of a deleted or banned account stay valid until they expire (at most 15 minutes) | accepted until Phase 5 adds immediate revocation for bans |
+| Second factor for moderators and admins: staff sign in with password plus a TOTP code (RFC 6238); a code works once; the secret is shown once and stored AES-256-GCM encrypted under a key derived from the server's HMAC key (ADR 0016) | done |
+| Staff sign-in gives the same answer for every failure (unknown email, wrong password or code, not staff, banned), costs a full hash for unknown emails, backs off per email, allows 10 tries per IP per 15 minutes, and audits failures on staff accounts | done |
+| Staff roles are granted and revoked only from the server's command line, never through the API, and every change is audited | done |
+| Every access token is checked against the account on each request (`AccessGate`): a banned or deleted account, or a staff token whose role was taken away, is refused at once in this process (cached 30 seconds per account otherwise). A ban also revokes every refresh token (ADR 0016; BanIT) | done |
 | Per-IP limits need the real client IP. Behind Cloudflare, Caddy must trust Cloudflare's ranges and pass the client address on | planned, Phase 6 (production setup) |
 
 ### Authorization
@@ -74,7 +82,14 @@ live with for now, with the reason).
 | Comments can be deleted only by their author or the post's author; posts only by their author | done |
 | Follow limits: 200 follows and 50 requests a day per account; a declined request cannot be resent for 30 days (stored, so it survives restarts) | done |
 | Posts (30 a day), comments (120 an hour) and likes (600 an hour) are rate limited per account | done |
-| Moderator and admin roles | planned, Phase 5 |
+| Moderator and admin roles: `/api/v1/admin/**` takes only staff tokens (30 minutes, no refresh token); the audit log needs the admin role; every other endpoint refuses staff tokens, so staff powers stay on the admin page and an app token never reaches it (SecurityConfigTest, StaffAccessIT) | done |
+| Every moderator action is written to the audit log with the moderator as actor, in the same transaction as the change (ModerationIT checks every action) | done |
+| The admin page is static files served with its own policy: GET only, `script-src 'self'`, `connect-src 'self'`, no framing; text from the API is set as text, never HTML; the staff token lives in `sessionStorage` | done |
+| Reports: a post, comment or lift only by someone who can see it; a profile by username even across a block; one per reporter and target; 30 a day per account; the reported person is never told who reported | done |
+| A post or comment reported by three different people is hidden until a moderator looks; a moderator's dismissal stops further automatic hiding (ADR 0015) | done |
+| A ban hides the account's profile, posts, comments, board rows and notifications from everyone; the person learns of it only after entering the right password (`ACCOUNT_SUSPENDED`) | done |
+| Notifications: only the recipient reads them; ones whose actor was since blocked, banned or deleted are left out; your own actions never notify you | done |
+| Push devices: an Expo token is registered only for the caller and removed only by its owner (or when Expo says it is gone); tokens are never in the data export | done |
 
 ### Input and output
 
@@ -144,19 +159,24 @@ See docs/PLAN.md section 12 for server hardening. In the repository today:
   (ADR 0008).
 - **OpenStreetMap licence (ODbL).** Attribution is shown. Whether our gym table is a derivative
   database that must be shared goes to the legal review before launch (ADR 0008).
-- **Gym submissions wait for a moderator queue that arrives in Phase 5.** Until then they are only
-  stored (10 a day per user), so spam cannot reach the map.
+- **The admin page is on the public API host.** Its API needs a staff token (password plus TOTP),
+  but before launch consider an IP allow-list or Cloudflare Access in front of `/admin` (ADR 0016).
+- **The access check is cached 30 seconds per account.** A ban made in one API process reaches other
+  processes within that time; there is one API process today. Revoking a staff role from the
+  command line also takes up to 30 seconds.
+- **The text filter is a word list.** It misses new spellings and slurs in other languages; reports
+  and moderators cover the rest (ADR 0015).
+- **Expo push receipts are not checked**, so tokens that die later are only removed when a send
+  reports them (ADR 0017).
 
 - **Unverified lifts are self-reported.** Anyone can log a fake number on the Unverified board; the
-  far-from-gym flag is a soft signal (a phone can fake its position). Reports and moderator removal
-  arrive in Phase 5, video verification in Phase 7. The board is labeled Unverified in the app.
+  far-from-gym flag is a soft signal (a phone can fake its position). Lifts can be reported, flagged
+  lifts wait for a moderator, and a moderator can remove a fake lift (Phase 5); video verification
+  comes in Phase 7. The board is labeled Unverified in the app.
 - **Followers-only profiles still appear on boards** when "appear on gym leaderboards" is on: the
   board shows username, display name, avatar, division and (unless hidden) bracket. The settings
   screen says so under that switch (ADR 0010); the privacy policy must say it too.
 
-- **Text filtering for slurs and spam on posts and comments arrives in Phase 5**, with reports and
-  the moderator queue. Until then posts and comments are only length-checked, cleaned of control and
-  invisible formatting characters, and rate limited.
 - **Comments by someone in a block are hidden but still counted** in a post's comment count, so a
   count can be higher than the comments shown (ADR 0013).
 - **No independent penetration test yet.** Required before public launch (docs/PLAN.md section 11).

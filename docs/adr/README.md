@@ -19,5 +19,8 @@ To add one, copy `0000-template.md`, take the next number, and add it to this li
 | [0012](0012-follows-and-blocks-in-users.md) | Follows and blocks live in the users feature; blocked lifters stay on boards without a profile link |
 | [0013](0013-feed-built-on-read.md) | The feed is built when read, one query per page, with per-author index probes |
 | [0014](0014-post-audience.md) | Each post is for everyone (on Nearby, pinned to a gym) or for followers only |
+| [0015](0015-reports-moderation-and-text-filter.md) | Reports, hiding instead of deleting, reversible bans, fake lifts deleted, and a slur and spam filter |
+| [0016](0016-staff-access-and-immediate-revocation.md) | Staff sign in to a separate admin page with a TOTP code; every token is checked so a ban is immediate |
+| [0017](0017-notifications-and-push-batching.md) | Notifications as rows; pushes through Expo, batched and capped at five a day |
 
 Decisions the plan asks for later: billing integration (before Phase 8).
