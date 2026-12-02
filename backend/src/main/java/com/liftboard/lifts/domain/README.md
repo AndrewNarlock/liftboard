@@ -10,3 +10,4 @@
 | `LiftChanged` | Outbox payload: one lifter's lifts for one gym, lift and tier changed |
 | `LiftSummary`, `LiftBest`, `ProgressPoint` | Read models for history and stats; none holds snapshot values |
 | `LiftCursor` | Keyset cursor for lift history |
+| `ModeratedLift` | A lift as a moderator sees it, without the lifter's private snapshot |

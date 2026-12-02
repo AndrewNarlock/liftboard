@@ -58,13 +58,13 @@ class ProductionGuardsTest {
 
     @Test
     void secretsNeverAppearInToString() {
-        assertThat(new LiftboardProperties.Secrets(true, KEY, "k1", KEY).toString()).doesNotContain(KEY);
+        assertThat(new LiftboardProperties.Secrets(true, KEY, "k1", KEY, "").toString()).doesNotContain(KEY);
     }
 
     private static LiftboardProperties props(boolean required, String signing, String hmac,
             LiftboardProperties.Email.Mode mode) {
         return new LiftboardProperties(new LiftboardProperties.Cors(List.of()),
-                new LiftboardProperties.Secrets(required, signing, "k1", hmac),
+                new LiftboardProperties.Secrets(required, signing, "k1", hmac, ""),
                 new LiftboardProperties.Email(mode, "LiftBoard <no-reply@example.com>"));
     }
 

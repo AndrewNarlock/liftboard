@@ -1,4 +1,4 @@
-package com.liftboard.users.domain;
+package com.liftboard.common.account;
 
 import java.time.Instant;
 import java.util.Objects;

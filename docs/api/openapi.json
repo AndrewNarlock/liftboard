@@ -19,6 +19,9 @@
     "description" : "Follow, follow requests, friends, blocks and people search",
     "name" : "Social"
   }, {
+    "description" : "In-app notifications and push settings",
+    "name" : "Notifications"
+  }, {
     "description" : "The feed, posts, likes, comments and follow suggestions",
     "name" : "Feed"
   }, {
@@ -28,6 +31,9 @@
     "description" : "Profiles, settings, account deletion and data export",
     "name" : "Users"
   }, {
+    "description" : "The moderators' admin page. Staff tokens only.",
+    "name" : "Admin"
+  }, {
     "description" : "Sign-up, sign-in and sessions",
     "name" : "Auth"
   }, {
@@ -36,8 +42,991 @@
   }, {
     "description" : "Per-gym boards, records and lifter stats",
     "name" : "Leaderboards"
+  }, {
+    "description" : "Reports",
+    "name" : "Safety"
   } ],
   "paths" : {
+    "/api/v1/admin/audit-log" : {
+      "get" : {
+        "operationId" : "adminAuditLog",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "The audit log, newest first (admins only)",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/auth/sign-in" : {
+      "post" : {
+        "description" : "Needs the account's password and the current code from its authenticator app. Every failure gets the same answer.",
+        "operationId" : "staffSignIn",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffSignInRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffSessionResponse"
+                }
+              }
+            },
+            "description" : "Signed in."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The email, password or code is incorrect."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many attempts; see the Retry-After header."
+          }
+        },
+        "summary" : "Sign in to the admin page",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/comments/{id}/hide" : {
+      "post" : {
+        "operationId" : "adminHideComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminNoteRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Hide a comment from everyone",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/comments/{id}/restore" : {
+      "post" : {
+        "operationId" : "adminRestoreComment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminNoteRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Make a hidden comment visible again",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/gym-submissions" : {
+      "get" : {
+        "operationId" : "adminGymSubmissions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Gym suggestions and reports, oldest first",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/gym-submissions/{id}/approve" : {
+      "post" : {
+        "description" : "A missing gym is added to the map; a closed, not-a-gym or duplicate report closes the gym; a wrong location or details report is only marked done (fix it in OpenStreetMap).",
+        "operationId" : "adminApproveGymSubmission",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Approve a gym suggestion or report",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/gym-submissions/{id}/reject" : {
+      "post" : {
+        "operationId" : "adminRejectGymSubmission",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Reject a gym suggestion or report",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/lifts/flagged" : {
+      "get" : {
+        "operationId" : "adminFlaggedLifts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Lifts logged far from their gym, not yet checked",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/lifts/{id}/keep" : {
+      "post" : {
+        "operationId" : "adminKeepLift",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminNoteRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Keep a flagged or reported lift",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/lifts/{id}/remove" : {
+      "post" : {
+        "description" : "The lift is deleted; its record post goes with it. The lifter is told.",
+        "operationId" : "adminRemoveLift",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminNoteRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Remove a fake lift from every board",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/me" : {
+      "get" : {
+        "operationId" : "staffMe",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StaffMeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Who is signed in to the admin page",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/overview" : {
+      "get" : {
+        "operationId" : "adminOverview",
+        "responses" : {
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "What waits for a moderator",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/posts/{id}/hide" : {
+      "post" : {
+        "operationId" : "adminHidePost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminNoteRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Hide a post from everyone",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/posts/{id}/restore" : {
+      "post" : {
+        "operationId" : "adminRestorePost",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminNoteRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Make a hidden post visible again",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/reports" : {
+      "get" : {
+        "operationId" : "adminReportQueue",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "The report queue, oldest first",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/reports/{type}/{targetId}" : {
+      "get" : {
+        "operationId" : "adminReportCase",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "POST", "COMMENT", "USER", "LIFT" ]
+          }
+        }, {
+          "in" : "path",
+          "name" : "targetId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "One reported post, comment, lift or profile in full",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/reports/{type}/{targetId}/dismiss" : {
+      "post" : {
+        "description" : "A post or comment hidden automatically by reports becomes visible again, and reports can no longer hide it automatically.",
+        "operationId" : "adminDismissReports",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "POST", "COMMENT", "USER", "LIFT" ]
+          }
+        }, {
+          "in" : "path",
+          "name" : "targetId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminNoteRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Keep it and close its reports",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/users" : {
+      "get" : {
+        "operationId" : "adminSearchUsers",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 1
+          }
+        } ],
+        "responses" : {
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Find accounts by username, banned or not",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/users/{id}" : {
+      "get" : {
+        "operationId" : "adminUser",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "One account with its reports and history",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/users/{id}/ban" : {
+      "post" : {
+        "description" : "Its sessions end at once, it cannot sign in, and its profile, posts, comments and board rows are hidden until the ban is lifted. The person is told by email.",
+        "operationId" : "adminBanUser",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminBanRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Ban an account",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/users/{id}/clear-profile" : {
+      "post" : {
+        "operationId" : "adminClearProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminNoteRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Clear an account's display name, bio and photo",
+        "tags" : [ "Admin" ]
+      }
+    },
+    "/api/v1/admin/users/{id}/unban" : {
+      "post" : {
+        "operationId" : "adminUnbanUser",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminNoteRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No valid staff token."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not allowed with this role."
+          }
+        },
+        "summary" : "Lift a ban",
+        "tags" : [ "Admin" ]
+      }
+    },
     "/api/v1/auth/login" : {
       "post" : {
         "operationId" : "login",
@@ -1360,6 +2349,198 @@
         "tags" : [ "Media" ]
       }
     },
+    "/api/v1/notifications" : {
+      "get" : {
+        "description" : "Newest first, 30 per page. Notifications from people since blocked, banned or deleted are left out.",
+        "operationId" : "getNotifications",
+        "parameters" : [ {
+          "description" : "From the previous page's `nextCursor`",
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "1 to 50, default 30",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationPage"
+                }
+              }
+            },
+            "description" : "One page."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The cursor or limit is not valid."
+          }
+        },
+        "summary" : "My notifications",
+        "tags" : [ "Notifications" ]
+      }
+    },
+    "/api/v1/notifications/devices" : {
+      "delete" : {
+        "description" : "Call before signing out. An unknown token is ignored.",
+        "operationId" : "unregisterPushDevice",
+        "parameters" : [ {
+          "description" : "The device's Expo push token",
+          "in" : "query",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Done."
+          }
+        },
+        "summary" : "Stop pushes on this device",
+        "tags" : [ "Notifications" ]
+      },
+      "post" : {
+        "description" : "Registering the same token again just keeps it fresh. A token another account registered before moves to the caller.",
+        "operationId" : "registerPushDevice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushDeviceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Registered."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not an Expo push token."
+          }
+        },
+        "summary" : "Get pushes on this device",
+        "tags" : [ "Notifications" ]
+      }
+    },
+    "/api/v1/notifications/read" : {
+      "post" : {
+        "operationId" : "markNotificationsRead",
+        "responses" : {
+          "204" : {
+            "description" : "Done."
+          }
+        },
+        "summary" : "Mark all my notifications read",
+        "tags" : [ "Notifications" ]
+      }
+    },
+    "/api/v1/notifications/settings" : {
+      "get" : {
+        "description" : "One switch per type. Moderation notices are always on and not listed.",
+        "operationId" : "getNotificationSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "My push switches",
+        "tags" : [ "Notifications" ]
+      },
+      "put" : {
+        "description" : "Only the types listed change.",
+        "operationId" : "updateNotificationSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NotificationSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationSettings"
+                }
+              }
+            },
+            "description" : "All switches afterwards."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A type cannot be switched off."
+          }
+        },
+        "summary" : "Change my push switches",
+        "tags" : [ "Notifications" ]
+      }
+    },
+    "/api/v1/notifications/unread-count" : {
+      "get" : {
+        "operationId" : "getUnreadNotificationCount",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UnreadNotificationCount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "How many notifications I have not seen",
+        "tags" : [ "Notifications" ]
+      }
+    },
     "/api/v1/posts" : {
       "post" : {
         "description" : "With `liftId`, posts one of my lifts with the rank it reached at its gym. Without, a text post with a body, a photo (upload with purpose POST_PHOTO first) or both. At most 30 a day.",
@@ -1730,6 +2911,59 @@
         } ],
         "summary" : "Like a post",
         "tags" : [ "Feed" ]
+      }
+    },
+    "/api/v1/reports" : {
+      "post" : {
+        "description" : "A moderator looks at reports within 24 hours. Reporting the same thing again changes nothing. A post or comment reported by three different people is hidden until a moderator looks. The reported person is never told who reported them.",
+        "operationId" : "createReport",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Received."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Missing target, your own content, or a note that is too long."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such thing, or you cannot see it."
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Too many reports today."
+          }
+        },
+        "summary" : "Report a post, comment, profile or lift",
+        "tags" : [ "Safety" ]
       }
     },
     "/api/v1/users/me" : {
@@ -2915,6 +4149,27 @@
   },
   "components" : {
     "schemas" : {
+      "AdminBanRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "reason" ]
+      },
+      "AdminNoteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        }
+      },
       "AgeGroupOption" : {
         "type" : "object",
         "properties" : {
@@ -2935,7 +4190,7 @@
           "code" : {
             "type" : "string",
             "description" : "Machine-readable error code. Switch on this, not on the text.",
-            "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "INVALID_CODE", "UNAUTHENTICATED", "INVALID_CREDENTIALS", "FORBIDDEN", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "PAYLOAD_TOO_LARGE", "UNSUPPORTED_MEDIA_TYPE", "RATE_LIMITED", "INTERNAL_ERROR", "SERVICE_UNAVAILABLE" ]
+            "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "INVALID_CODE", "UNAUTHENTICATED", "INVALID_CREDENTIALS", "FORBIDDEN", "ACCOUNT_SUSPENDED", "NOT_FOUND", "METHOD_NOT_ALLOWED", "NOT_ACCEPTABLE", "CONFLICT", "PAYLOAD_TOO_LARGE", "UNSUPPORTED_MEDIA_TYPE", "RATE_LIMITED", "INTERNAL_ERROR", "SERVICE_UNAVAILABLE" ]
           },
           "detail" : {
             "type" : "string",
@@ -3837,6 +5092,129 @@
         },
         "required" : [ "birthDate", "createdAt", "division", "email", "followersCount", "followingCount", "friendsCount", "hideBodyStats", "id", "pendingFollowRequests", "profileVisibility", "showOnLeaderboards", "unitPreference", "username" ]
       },
+      "Notification" : {
+        "type" : "object",
+        "properties" : {
+          "actor" : {
+            "$ref" : "#/components/schemas/NotificationActor"
+          },
+          "commentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "commentPreview" : {
+            "type" : "string"
+          },
+          "contentKind" : {
+            "type" : "string",
+            "enum" : [ "POST", "COMMENT", "LIFT", "PROFILE" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "gymId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "gymName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "liftType" : {
+            "type" : "string",
+            "enum" : [ "SQUAT", "BENCH", "DEADLIFT", "OHP" ]
+          },
+          "postId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "read" : {
+            "type" : "boolean"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "LIKE", "COMMENT", "NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_ACCEPTED", "PASSED_ON_BOARD", "CONTENT_REMOVED" ]
+          }
+        },
+        "required" : [ "createdAt", "id", "read", "type" ]
+      },
+      "NotificationActor" : {
+        "type" : "object",
+        "properties" : {
+          "avatarUrl" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "username" ]
+      },
+      "NotificationPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Notification"
+            }
+          },
+          "nextCursor" : {
+            "type" : "string"
+          },
+          "unreadCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "unreadCount" ]
+      },
+      "NotificationSetting" : {
+        "type" : "object",
+        "properties" : {
+          "push" : {
+            "type" : "boolean"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "LIKE", "COMMENT", "NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_ACCEPTED", "PASSED_ON_BOARD", "CONTENT_REMOVED" ]
+          }
+        },
+        "required" : [ "push", "type" ]
+      },
+      "NotificationSettings" : {
+        "type" : "object",
+        "properties" : {
+          "settings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationSetting"
+            }
+          }
+        },
+        "required" : [ "settings" ]
+      },
+      "NotificationSettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "settings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationSetting"
+            },
+            "maxItems" : 20,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "settings" ]
+      },
       "PasswordResetConfirmRequest" : {
         "type" : "object",
         "properties" : {
@@ -4095,6 +5473,21 @@
         },
         "required" : [ "followersCount", "followingCount", "friendsCount", "isPrivate", "isSelf", "memberSince", "relationship", "username" ]
       },
+      "PushDeviceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "platform" : {
+            "type" : "string",
+            "enum" : [ "ANDROID", "IOS" ]
+          },
+          "token" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "platform", "token" ]
+      },
       "RefreshRequest" : {
         "type" : "object",
         "properties" : {
@@ -4140,6 +5533,33 @@
           }
         },
         "required" : [ "reason" ]
+      },
+      "ReportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "details" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "SPAM", "HARASSMENT", "HATE", "SEXUAL", "VIOLENCE", "SELF_HARM", "FAKE_LIFT", "IMPERSONATION", "OTHER" ]
+          },
+          "targetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "targetType" : {
+            "type" : "string",
+            "enum" : [ "POST", "COMMENT", "USER", "LIFT" ]
+          },
+          "username" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9_]{3,20}$"
+          }
+        },
+        "required" : [ "reason", "targetType" ]
       },
       "Session" : {
         "type" : "object",
@@ -4278,6 +5698,58 @@
         },
         "required" : [ "outcome" ]
       },
+      "StaffMeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "role" : {
+            "type" : "string",
+            "enum" : [ "MODERATOR", "ADMIN" ]
+          }
+        },
+        "required" : [ "role" ]
+      },
+      "StaffSessionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "MODERATOR", "ADMIN" ]
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "accessToken", "expiresAt", "role", "username" ]
+      },
+      "StaffSignInRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "^[0-9 ]{6,8}$"
+          },
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 512,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "code", "email", "password" ]
+      },
       "SuggestGymRequest" : {
         "type" : "object",
         "properties" : {
@@ -4310,6 +5782,16 @@
           }
         },
         "required" : [ "latitude", "longitude", "name" ]
+      },
+      "UnreadNotificationCount" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "count" ]
       },
       "UpdateProfileRequest" : {
         "type" : "object",

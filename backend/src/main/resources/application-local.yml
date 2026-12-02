@@ -19,3 +19,17 @@ management:
 springdoc:
   api-docs:
     enabled: true
+
+liftboard:
+  # Locally there is one process, so the API also runs the worker's jobs (outbox sweep, clean-up,
+  # push batching). In production only the worker does.
+  worker:
+    enabled: ${LIFTBOARD_WORKER_ENABLED:true}
+  notifications:
+    push:
+      # Real pushes to the development build on your phone (Expo's push service needs no key).
+      sender: ${LIFTBOARD_PUSH_SENDER:expo}
+  secrets:
+    # Generated keys are kept here, outside the repo, so staff TOTP secrets (encrypted with a key
+    # derived from the HMAC key) still work after a restart. Delete the file to start over.
+    dev-key-file: ${LIFTBOARD_DEV_KEY_FILE:${user.home}/.liftboard/dev-keys.properties}

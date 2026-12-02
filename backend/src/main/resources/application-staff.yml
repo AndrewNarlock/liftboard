@@ -1,0 +1,20 @@
+# One-off staff role change (docs/runbooks/moderation.md). Add this profile next to the environment
+# profile, for example:
+#   --spring.profiles.active=local,staff --liftboard.staff.grant=your_username --liftboard.staff.role=ADMIN
+#   --spring.profiles.active=local,staff --liftboard.staff.revoke=their_username
+#
+# The process serves no HTTP, makes the change, prints a new TOTP secret once (for a grant), and exits.
+
+spring:
+  main:
+    web-application-type: none
+  flyway:
+    # Only the API changes the schema.
+    enabled: false
+
+liftboard:
+  staff:
+    command: true
+  # One-off commands never run the worker's scheduled jobs (they would keep the process alive).
+  worker:
+    enabled: false

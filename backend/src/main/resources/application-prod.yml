@@ -16,6 +16,9 @@ liftboard:
     mode: smtp
   media:
     storage: r2
+  notifications:
+    push:
+      sender: expo
 
 spring:
   mail:

@@ -1,5 +1,6 @@
 package com.liftboard.users.service;
 
+import com.liftboard.common.account.PersonalDataContributor;
 import com.liftboard.users.repository.BodyWeightRepository;
 import com.liftboard.users.service.ProfileViews.BodyWeight;
 import com.liftboard.users.service.ProfileViews.MyProfile;

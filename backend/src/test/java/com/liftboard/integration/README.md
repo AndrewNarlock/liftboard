@@ -28,6 +28,11 @@ with `./gradlew test`. See `docs/adr/0005-test-tiers.md`.
 | `QueryCountIT` | The N+1 guard: every list runs the same few SQL statements for one row as for a full page |
 | `FeedSeedCheckIT` | Feed pages match a reference query on the social seed and stay fast; tagged `seed`, run only by `./gradlew seedCheck` |
 | `SocialTestSupport` | API helpers shared by the Phase 4 tests |
+| `ModerationTestSupport` | Phase 5 helpers: make a staff account and sign in with a real TOTP code, admin calls, reports, audit counts |
+| `StaffAccessIT` | Staff sign-in with password and code, one answer for every failure, codes used once, staff and app tokens never mix, roles taken away at once |
+| `BanIT` | Phase 5's "done when", part two: a ban ends every session at once and hides everything; unbanning restores it |
+| `ModerationIT` | Reports, hiding after 3 reporters, every moderator action (and part one of "done when": each is in the audit log), the text filter |
+| `NotificationIT` | Notifications for likes, comments, follows and passes; switches, devices, grouped pushes and the 5-a-day cap |
 | `Fixtures` | Gyms, lifters, lifts, follows, blocks and posts written straight to the database, for control the API does not give |
 
 Tests share one application context. Keep data unique (`newEmail()`, `newUsername()`, and a random client IP

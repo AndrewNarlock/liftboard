@@ -11,5 +11,7 @@ public enum RevokeReason {
     /** The password was reset. */
     PASSWORD_RESET,
     /** The account was deleted. */
-    ACCOUNT_DELETED
+    ACCOUNT_DELETED,
+    /** A moderator banned the account. */
+    BANNED
 }

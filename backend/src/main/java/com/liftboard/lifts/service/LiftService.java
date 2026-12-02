@@ -6,6 +6,8 @@ import com.liftboard.common.error.FieldViolation;
 import com.liftboard.common.error.RateLimitedException;
 import com.liftboard.common.id.Ids;
 import com.liftboard.common.outbox.OutboxWriter;
+import com.liftboard.common.text.ContentFilter;
+import com.liftboard.common.text.Text;
 import com.liftboard.gyms.domain.GeoPoint;
 import com.liftboard.gyms.domain.GymStatus;
 import com.liftboard.gyms.service.GymMapService;
@@ -58,6 +60,8 @@ public class LiftService {
     public static final double FAR_FROM_GYM_METERS = 300;
     /** The most rows one history page returns. */
     public static final int MAX_PAGE_SIZE = 50;
+    /** Links allowed in a note before it counts as spam. */
+    static final int MAX_NOTE_LINKS = 1;
 
     private final LiftRepository lifts;
     private final LiftQueries queries;
@@ -203,6 +207,8 @@ public class LiftService {
         collect(problems, () -> Lift.checkWeight(command.liftType(), command.weightKg()));
         collect(problems, () -> Lift.checkReps(command.reps()));
         collect(problems, () -> Lift.checkNote(command.note()));
+        ContentFilter.standard().check(Text.multiLine(command.note()), MAX_NOTE_LINKS)
+                .ifPresent(p -> problems.add(new FieldViolation("note", p.message())));
         if ((command.latitude() == null) != (command.longitude() == null)) {
             problems.add(new FieldViolation("latitude", "latitude and longitude must be given together"));
         } else if (command.latitude() != null) {

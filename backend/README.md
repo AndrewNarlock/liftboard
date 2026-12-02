@@ -63,17 +63,19 @@ start over, drop both databases and the role in pgAdmin, then run the setup scri
 
 ```
 src/main/java/com/liftboard/
-  common/        error format, request ids (shared by every feature)
+  common/        error format, request ids, audit log, text filter (shared by every feature)
   config/        security, CORS, clock, OpenAPI, settings
   system/        the health endpoint
   auth/ users/ media/   accounts, profiles, uploads (Phase 1)
   gyms/                 the map, search, OSM import, suggestions (Phase 2)
   lifts/ leaderboard/   lift logging, boards, records, stats (Phase 3)
   common/outbox/        the transactional outbox (Phase 3)
-  feed/ moderation/ notifications/
-                 empty until their phase; each will hold api/ service/ domain/ repository/
+  feed/                 posts, likes, comments, the feed (Phase 4)
+  moderation/ notifications/
+                        reports, moderator actions, notifications and pushes (Phase 5)
 src/main/resources/
-  application*.yml     settings per profile: local, prod, worker, gym-import
+  application*.yml     settings per profile: local, prod, worker, gym-import, staff
+  static/admin/        the moderators' admin page (served at /admin/)
   db/migration/        Flyway SQL; never edit a merged file, add a new one
 src/test/java/com/liftboard/
   ArchitectureTest     the package rules
@@ -118,6 +120,14 @@ src/test/java/com/liftboard/
 | `GET /api/v1/gyms/{id}/leaderboard`, `/leaderboard/beat-this` | signed in | A gym's board with filters and my row; the number to beat in my bracket |
 | `GET /api/v1/gyms/{id}/records` | signed in | First place for each lift at a gym |
 | `GET /api/v1/leaderboard/options` | signed in | Age groups, weight classes, and whether the Verified board is on |
+| `GET /api/v1/users/{username}/posts`, `/feed`, `/posts/...`, follows and blocks | signed in | The Phase 4 social endpoints; see the contract |
+| `POST /api/v1/reports` | signed in, 30 a day | Report a post, comment, profile or lift |
+| `GET /api/v1/notifications`, `/unread-count`; `POST /notifications/read` | signed in | My notifications |
+| `GET`, `PUT /api/v1/notifications/settings` | signed in | Push switches per type |
+| `POST`, `DELETE /api/v1/notifications/devices` | signed in | Register or remove this phone's Expo push token |
+| `POST /api/v1/admin/auth/sign-in` | public, 10 per IP per 15 min | Staff sign-in: password plus authenticator code |
+| `/api/v1/admin/**` | staff tokens only; the audit log needs the admin role | The admin page's API: queue, actions, users, gym submissions, audit log |
+| `GET /admin/` | public page; its API needs a staff token | The moderators' admin page |
 
 The full contract, with every field, is `docs/api/openapi.json`.
 
@@ -125,6 +135,25 @@ The full contract, with every field, is `docs/api/openapi.json`.
 
 With no settings at all, the API uses development defaults: emails (including signup codes) are
 written to the API log instead of being sent, uploaded files go to `~/.liftboard/media`, and the
-signing keys are random on each start (you stay signed in, because refresh tokens are kept in the
-database). Sign in with Apple and Google stay off until their client ids are set; see
-`.env.example`. Production refuses all of these development modes.
+secret keys are generated once and kept in `~/.liftboard/dev-keys.properties`, outside the repo
+(delete it to start over; that also invalidates staff authenticator secrets). Sign in with Apple and
+Google stay off until their client ids are set; see `.env.example`. Production refuses all of these
+development modes.
+
+## Moderation and the admin page
+
+Moderators work at `/admin/` (`http://localhost:8080/admin/` locally). Staff roles are granted
+only from the command line, with the `staff` profile (stop the API first):
+
+```
+gradlew.bat bootRun --args="--spring.profiles.active=local,staff --liftboard.staff.grant=YOUR_USERNAME --liftboard.staff.role=ADMIN"
+```
+
+It prints a secret for an authenticator app once. Details, production commands and the daily
+routine: [docs/runbooks/moderation.md](../docs/runbooks/moderation.md). The page's helpers have
+their own tests: `node --test "src/test/admin/*.test.mjs"` (Node 24, nothing to install).
+
+Locally the API also runs the worker's scheduled jobs (outbox sweep, clean-up, push batching),
+because there is only one process; set `LIFTBOARD_WORKER_ENABLED=false` to turn that off. Pushes go
+through Expo's push service (`LIFTBOARD_PUSH_SENDER=expo`, the local default); use `log` to only
+log them.

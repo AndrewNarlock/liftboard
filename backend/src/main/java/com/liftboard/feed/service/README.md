@@ -14,3 +14,4 @@ Feed use cases (docs/PLAN.md sections 5.5 and 6.4, docs/adr/0013).
 | `FeedProperties` | Radius, page sizes and rate limits (`liftboard.feed.*`) |
 | `PostViewMapper` | Turns rows into views (signed URLs) and runs the shared paging steps |
 | `FeedViews` | What the services take and return |
+| `FeedModeration` | Who may report a post or comment, reading them hidden or not, hiding and restoring them (docs/adr/0015) |

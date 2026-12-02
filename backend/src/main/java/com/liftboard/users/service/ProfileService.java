@@ -5,6 +5,7 @@ import com.liftboard.common.error.ErrorCode;
 import com.liftboard.common.error.FieldViolation;
 import com.liftboard.common.id.Ids;
 import com.liftboard.common.outbox.OutboxWriter;
+import com.liftboard.common.text.ContentFilter;
 import com.liftboard.common.text.Text;
 import com.liftboard.media.service.MediaUrls;
 import com.liftboard.media.service.UploadService;
@@ -48,6 +49,10 @@ public class ProfileService {
     static final Duration CLOCK_SKEW = Duration.ofMinutes(5);
     /** How far back a body-weight measurement may be entered. */
     static final Duration MAX_BACKDATE = Duration.ofDays(365);
+    /** Links allowed in a display name before it counts as spam. */
+    static final int MAX_DISPLAY_NAME_LINKS = 0;
+    /** Links allowed in a bio before it counts as spam. */
+    static final int MAX_BIO_LINKS = 1;
 
     private final UserRepository users;
     private final BodyWeightRepository bodyWeights;
@@ -112,10 +117,14 @@ public class ProfileService {
         if (displayName != null && displayName.length() > User.MAX_DISPLAY_NAME) {
             problems.add(new FieldViolation("displayName", "must be at most " + User.MAX_DISPLAY_NAME + " characters"));
         }
+        ContentFilter.standard().check(displayName, MAX_DISPLAY_NAME_LINKS)
+                .ifPresent(p -> problems.add(new FieldViolation("displayName", p.message())));
         String bio = changes.bio() == null ? null : Text.multiLine(changes.bio());
         if (bio != null && bio.length() > User.MAX_BIO) {
             problems.add(new FieldViolation("bio", "must be at most " + User.MAX_BIO + " characters"));
         }
+        ContentFilter.standard().check(bio, MAX_BIO_LINKS)
+                .ifPresent(p -> problems.add(new FieldViolation("bio", p.message())));
         if (!problems.isEmpty()) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "One or more fields are invalid.", problems, null);
         }

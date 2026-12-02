@@ -1,5 +1,6 @@
 package com.liftboard.users.domain;
 
+import com.liftboard.common.text.ContentFilter;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -7,7 +8,8 @@ import java.util.regex.Pattern;
 
 /**
  * Rules for usernames: 3 to 20 letters, digits or underscores, unique ignoring case, and not one of
- * a few reserved names that could be used to impersonate the service.
+ * a few reserved names that could be used to impersonate the service, and free of slurs
+ * ({@link ContentFilter}).
  */
 public final class UsernamePolicy {
 
@@ -37,7 +39,8 @@ public final class UsernamePolicy {
             return Optional.of("must be 3-20 letters, digits or underscores");
         }
         String lower = username.toLowerCase(Locale.ROOT);
-        if (RESERVED.contains(lower) || lower.startsWith(DELETED_PREFIX)) {
+        if (RESERVED.contains(lower) || lower.startsWith(DELETED_PREFIX)
+                || ContentFilter.standard().blocksUsername(username)) {
             return Optional.of("is not available");
         }
         return Optional.empty();

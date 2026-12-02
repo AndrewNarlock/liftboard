@@ -13,3 +13,4 @@ Use cases for gyms.
 | `OverpassClient`, `OverpassQuery`, `OverpassResponseParser` | Download and read OpenStreetMap data |
 | `GymProperties` | Settings under `liftboard.gyms.*` |
 | `GymViews` | What the services return |
+| `GymSubmissionReview` | Moderators decide suggestions and reports: add a gym, close one, or mark done (docs/adr/0015) |

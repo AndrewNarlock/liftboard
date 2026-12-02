@@ -79,4 +79,27 @@ public interface LeaderboardStore {
      * @param change the slice that changed
      */
     void refresh(LiftChanged change);
+
+    /**
+     * Reads a lifter's best for one gym, lift and tier: their row on the all-time board, whether or
+     * not they are shown on boards.
+     *
+     * @param slice the gym, lift, tier and lifter
+     * @return the best, or empty if they have no lift there
+     */
+    Optional<SliceBest> bestOf(LiftChanged slice);
+
+    /**
+     * Lists the lifters a lifter just passed on a gym's all-time board: visible lifters who ranked
+     * above their old best (or anyone, if they had none) and now rank below their new best, nearest
+     * the top first. Nobody is listed if the lifter is hidden from boards, and nobody in a block with
+     * the lifter is listed.
+     *
+     * @param slice the gym, lift, tier and lifter
+     * @param before the lifter's best before, or {@code null}
+     * @param after the lifter's best now
+     * @param limit the most lifters
+     * @return their ids
+     */
+    List<UUID> passedBy(LiftChanged slice, SliceBest before, SliceBest after, int limit);
 }

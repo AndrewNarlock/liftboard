@@ -300,7 +300,7 @@ public class SocialQueries {
     public List<Person> followers(UUID userId, UUID viewer, KeysetCursor after, int limit) {
         return list("SELECT " + PERSON_COLUMNS + ", f.created_at AS since"
                 + " FROM follows f JOIN users u ON u.id = f.follower_id"
-                + " WHERE f.followee_id = :user AND f.status = 'ACCEPTED' AND u.deleted_at IS NULL"
+                + " WHERE f.followee_id = :user AND f.status = 'ACCEPTED' AND u.deleted_at IS NULL AND u.banned_at IS NULL"
                 + " AND " + NOT_BLOCKED_WITH_VIEWER, "f.created_at", "f.follower_id", userId, viewer, after, limit);
     }
 
@@ -316,7 +316,7 @@ public class SocialQueries {
     public List<Person> following(UUID userId, UUID viewer, KeysetCursor after, int limit) {
         return list("SELECT " + PERSON_COLUMNS + ", f.created_at AS since"
                 + " FROM follows f JOIN users u ON u.id = f.followee_id"
-                + " WHERE f.follower_id = :user AND f.status = 'ACCEPTED' AND u.deleted_at IS NULL"
+                + " WHERE f.follower_id = :user AND f.status = 'ACCEPTED' AND u.deleted_at IS NULL AND u.banned_at IS NULL"
                 + " AND " + NOT_BLOCKED_WITH_VIEWER, "f.created_at", "f.followee_id", userId, viewer, after, limit);
     }
 
@@ -334,7 +334,7 @@ public class SocialQueries {
                 + " JOIN follows back ON back.follower_id = f.followee_id AND back.followee_id = f.follower_id"
                 + " AND back.status = 'ACCEPTED'"
                 + " JOIN users u ON u.id = f.followee_id"
-                + " WHERE f.follower_id = :user AND f.status = 'ACCEPTED' AND u.deleted_at IS NULL"
+                + " WHERE f.follower_id = :user AND f.status = 'ACCEPTED' AND u.deleted_at IS NULL AND u.banned_at IS NULL"
                 + " AND " + NOT_BLOCKED_WITH_VIEWER, "f.created_at", "f.followee_id", userId, userId, after, limit);
     }
 
@@ -349,7 +349,7 @@ public class SocialQueries {
     public List<Person> requests(UUID userId, KeysetCursor after, int limit) {
         return list("SELECT " + PERSON_COLUMNS + ", f.created_at AS since"
                 + " FROM follows f JOIN users u ON u.id = f.follower_id"
-                + " WHERE f.followee_id = :user AND f.status = 'PENDING' AND u.deleted_at IS NULL"
+                + " WHERE f.followee_id = :user AND f.status = 'PENDING' AND u.deleted_at IS NULL AND u.banned_at IS NULL"
                 + " AND " + NOT_BLOCKED_WITH_VIEWER, "f.created_at", "f.follower_id", userId, userId, after, limit);
     }
 
@@ -362,7 +362,7 @@ public class SocialQueries {
     public int requestCount(UUID userId) {
         return jdbc.sql("""
                 SELECT count(*) FROM follows f JOIN users u ON u.id = f.follower_id
-                WHERE f.followee_id = :user AND f.status = 'PENDING' AND u.deleted_at IS NULL
+                WHERE f.followee_id = :user AND f.status = 'PENDING' AND u.deleted_at IS NULL AND u.banned_at IS NULL
                 """)
                 .param("user", userId)
                 .query(Integer.class)
@@ -380,7 +380,7 @@ public class SocialQueries {
     public List<Person> blocked(UUID userId, KeysetCursor after, int limit) {
         return list("SELECT " + PERSON_COLUMNS + ", b.created_at AS since"
                 + " FROM blocks b JOIN users u ON u.id = b.blocked_id"
-                + " WHERE b.blocker_id = :user AND u.deleted_at IS NULL",
+                + " WHERE b.blocker_id = :user AND u.deleted_at IS NULL AND u.banned_at IS NULL",
                 "b.created_at", "b.blocked_id", userId, userId, after, limit);
     }
 
@@ -397,7 +397,7 @@ public class SocialQueries {
         String lower = text.toLowerCase(Locale.ROOT);
         String escaped = lower.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         return jdbc.sql("SELECT " + PERSON_COLUMNS + ", u.created_at AS since FROM users u"
-                        + " WHERE u.deleted_at IS NULL AND u.id <> :viewer"
+                        + " WHERE u.deleted_at IS NULL AND u.banned_at IS NULL AND u.id <> :viewer"
                         + " AND (lower(u.username) LIKE :contains OR lower(u.display_name) LIKE :contains)"
                         + " AND (u.profile_visibility = 'PUBLIC' OR EXISTS (SELECT 1 FROM follows f"
                         + " WHERE f.follower_id = :viewer AND f.followee_id = u.id AND f.status = 'ACCEPTED'))"

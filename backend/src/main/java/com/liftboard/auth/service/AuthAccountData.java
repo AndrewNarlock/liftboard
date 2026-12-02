@@ -4,8 +4,9 @@ import com.liftboard.auth.domain.AuthProvider;
 import com.liftboard.auth.domain.RevokeReason;
 import com.liftboard.auth.repository.AuthIdentityRepository;
 import com.liftboard.auth.repository.OneTimeCodeRepository;
-import com.liftboard.users.domain.AccountDeletedEvent;
-import com.liftboard.users.service.PersonalDataContributor;
+import com.liftboard.common.account.AccountDeletedEvent;
+import com.liftboard.users.domain.UserBannedEvent;
+import com.liftboard.common.account.PersonalDataContributor;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -50,6 +51,17 @@ public class AuthAccountData implements PersonalDataContributor {
         identities.deleteAllForUser(event.userId());
         oneTimeCodes.deleteAllForUser(event.userId());
         sessions.revokeAll(event.userId(), RevokeReason.ACCOUNT_DELETED);
+    }
+
+    /**
+     * Ends every session of a banned account, in the banning transaction (docs/adr/0016). Its access
+     * tokens stop working at once too, through {@link AccessGate}.
+     *
+     * @param event the ban
+     */
+    @EventListener
+    public void onBanned(UserBannedEvent event) {
+        sessions.revokeAll(event.userId(), RevokeReason.BANNED);
     }
 
     @Override

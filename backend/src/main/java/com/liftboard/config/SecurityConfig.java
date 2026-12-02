@@ -4,19 +4,32 @@ import com.liftboard.common.error.ApiError;
 import com.liftboard.common.error.ApiErrorWriter;
 import com.liftboard.common.error.ErrorCode;
 import com.liftboard.common.web.RequestId;
+import com.liftboard.common.web.StaffTokens;
 import jakarta.servlet.DispatcherType;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -67,6 +80,8 @@ public class SecurityConfig {
         "/api/v1/auth/logout",
         "/api/v1/auth/password-reset",
         "/api/v1/auth/password-reset/confirm",
+        // Staff sign-in for the admin page: password plus TOTP code, with its own stricter limit.
+        "/api/v1/admin/auth/sign-in",
     };
 
     /**
@@ -75,6 +90,104 @@ public class SecurityConfig {
      * pre-signed R2 URLs instead.
      */
     static final String LOCAL_MEDIA_PATH = "/api/v1/media/local/**";
+
+    /** The admin page's API. Staff tokens with at least the moderator role only. */
+    static final String[] STAFF_PATHS = {"/api/v1/admin", "/api/v1/admin/**"};
+
+    /** Admin endpoints that need the admin role. */
+    static final String[] ADMIN_ONLY_PATHS = {"/api/v1/admin/audit-log", "/api/v1/admin/audit-log/**"};
+
+    /** The admin web page's files (docs/adr/0016). Public; the API behind them is not. */
+    static final String[] ADMIN_PAGE_PATHS = {"/admin", "/admin/", "/admin/**"};
+
+    /**
+     * The admin page may run only its own scripts and styles and talk only to this server. Images
+     * may also come from the media storage's signed HTTPS URLs.
+     */
+    static final String ADMIN_PAGE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; "
+            + "img-src 'self' data: https:; connect-src 'self'; base-uri 'none'; form-action 'none'; "
+            + "frame-ancestors 'none'";
+
+    /**
+     * Serves the admin web page's static files with headers suited to a page rather than an API. It
+     * runs before the API chain and covers only {@link #ADMIN_PAGE_PATHS}: GET and HEAD only, no
+     * credentials, and a content security policy that allows nothing but the page's own files.
+     *
+     * @param http Spring Security's builder
+     * @param errors writes error responses in the shared format
+     * @param mediaStorage {@code local} in development, where media is served over plain HTTP
+     * @return the filter chain for the admin page
+     * @throws Exception if the configuration is invalid
+     */
+    @Bean
+    @Order(1)
+    public SecurityFilterChain adminPageSecurity(HttpSecurity http, ApiErrorWriter errors,
+            @Value("${liftboard.media.storage:local}") String mediaStorage) throws Exception {
+        // Local development serves media from this machine over plain HTTP.
+        String csp = "local".equalsIgnoreCase(mediaStorage) ? ADMIN_PAGE_CSP.replace("https:", "https: http:")
+                : ADMIN_PAGE_CSP;
+        http
+                .securityMatcher(ADMIN_PAGE_PATHS)
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
+                .requestCache(AbstractHttpConfigurer::disable)
+                .anonymous(Customizer.withDefaults())
+                .headers(headers -> headers
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .maxAgeInSeconds(Duration.ofDays(365).toSeconds()))
+                        .frameOptions(frame -> frame.deny())
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
+                        .contentSecurityPolicy(policy -> policy.policyDirectives(csp))
+                        .permissionsPolicyHeader(permissions -> permissions
+                                .policy("camera=(), geolocation=(), microphone=()"))
+                        .crossOriginResourcePolicy(corp -> corp.policy(CrossOriginResourcePolicy.SAME_ORIGIN))
+                        .crossOriginOpenerPolicy(coop -> coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN)))
+                .authorizeHttpRequests(authorize -> authorize
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.GET, ADMIN_PAGE_PATHS).permitAll()
+                        .requestMatchers(HttpMethod.HEAD, ADMIN_PAGE_PATHS).permitAll()
+                        .anyRequest().denyAll())
+                .exceptionHandling(handling -> handling
+                        .authenticationEntryPoint(authenticationEntryPoint(errors))
+                        .accessDeniedHandler(accessDeniedHandler(errors)));
+        return http.build();
+    }
+
+    /**
+     * Turns a verified access token into authorities. App tokens get none. A staff token (scope
+     * {@code admin}) gets {@code SCOPE_admin} and {@code ROLE_MODERATOR}, plus {@code ROLE_ADMIN}
+     * for an admin. {@code AccessGate} has already checked the role against the database.
+     *
+     * @return the converter
+     */
+    static JwtAuthenticationConverter staffAwareAuthorities() {
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(staffAuthorities());
+        return converter;
+    }
+
+    /**
+     * The authorities part of {@link #staffAwareAuthorities()}, on its own so tests can apply it.
+     *
+     * @return the converter from a token to its authorities
+     */
+    static Converter<Jwt, Collection<GrantedAuthority>> staffAuthorities() {
+        JwtGrantedAuthoritiesConverter scopes = new JwtGrantedAuthoritiesConverter();
+        return jwt -> {
+            List<GrantedAuthority> authorities = new ArrayList<>(scopes.convert(jwt));
+            if (StaffTokens.isStaffToken(jwt)) {
+                authorities.add(new SimpleGrantedAuthority(StaffTokens.MODERATOR_AUTHORITY));
+                if ("ADMIN".equals(jwt.getClaimAsString(StaffTokens.ROLE_CLAIM))) {
+                    authorities.add(new SimpleGrantedAuthority(StaffTokens.ADMIN_AUTHORITY));
+                }
+            }
+            return authorities;
+        };
+    }
 
     /**
      * Builds the security filter chain.
@@ -127,12 +240,21 @@ public class SecurityConfig {
                         authorize.requestMatchers(HttpMethod.GET, LOCAL_MEDIA_PATH).permitAll()
                                 .requestMatchers(HttpMethod.PUT, LOCAL_MEDIA_PATH).permitAll();
                     }
-                    authorize.anyRequest().authenticated();
+                    // The admin page's API takes staff tokens only (docs/adr/0016). Reading the
+                    // audit log needs the admin role; everything else there needs moderator.
+                    authorize.requestMatchers(ADMIN_ONLY_PATHS).hasAuthority(StaffTokens.ADMIN_AUTHORITY)
+                            .requestMatchers(STAFF_PATHS).hasAuthority(StaffTokens.MODERATOR_AUTHORITY)
+                            // Everything else takes app tokens only, so a staff token cannot act in
+                            // the app and staff access stays on the admin page.
+                            .anyRequest().access(AuthorizationManagers.allOf(
+                                    AuthenticatedAuthorizationManager.authenticated(),
+                                    AuthorizationManagers.not(
+                                            AuthorityAuthorizationManager.hasAuthority(StaffTokens.STAFF_AUTHORITY))));
                 })
                 // Every other call needs a valid access token (a JWT we signed), checked by the
                 // JwtDecoder bean from the auth feature.
                 .oauth2ResourceServer(resourceServer -> resourceServer
-                        .jwt(Customizer.withDefaults())
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(staffAwareAuthorities()))
                         .authenticationEntryPoint(unauthenticated)
                         .accessDeniedHandler(denied))
                 .exceptionHandling(handling -> handling

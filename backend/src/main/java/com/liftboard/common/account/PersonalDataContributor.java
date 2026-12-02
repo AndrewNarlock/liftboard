@@ -1,4 +1,4 @@
-package com.liftboard.users.service;
+package com.liftboard.common.account;
 
 import java.util.UUID;
 

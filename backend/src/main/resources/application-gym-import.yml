@@ -12,3 +12,6 @@ liftboard:
   gyms:
     osm-import:
       run: true
+  # One-off commands never run the worker's scheduled jobs (they would keep the process alive).
+  worker:
+    enabled: false

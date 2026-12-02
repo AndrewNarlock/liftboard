@@ -5,7 +5,7 @@ import com.liftboard.common.audit.AuditLog;
 import com.liftboard.common.email.EmailMessage;
 import com.liftboard.common.email.Mailer;
 import com.liftboard.media.service.UploadService;
-import com.liftboard.users.domain.AccountDeletedEvent;
+import com.liftboard.common.account.AccountDeletedEvent;
 import com.liftboard.users.domain.User;
 import com.liftboard.users.repository.BodyWeightRepository;
 import com.liftboard.users.repository.UserRepository;

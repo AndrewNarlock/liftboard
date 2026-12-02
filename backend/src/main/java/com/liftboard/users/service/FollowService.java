@@ -6,6 +6,9 @@ import com.liftboard.common.error.FieldViolation;
 import com.liftboard.common.outbox.OutboxWriter;
 import com.liftboard.common.ratelimit.RateLimit;
 import com.liftboard.common.ratelimit.RateLimiter;
+import com.liftboard.notifications.domain.NewNotification;
+import com.liftboard.notifications.domain.NotificationType;
+import com.liftboard.notifications.service.Notifier;
 import com.liftboard.users.domain.Audience;
 import com.liftboard.users.domain.FollowChanged;
 import com.liftboard.users.domain.FollowState;
@@ -36,6 +39,7 @@ public class FollowService {
     private final ProfileService profiles;
     private final SocialQueries social;
     private final OutboxWriter outbox;
+    private final Notifier notifier;
     private final RateLimiter rateLimiter;
     private final SocialProperties properties;
     private final RateLimit followsPerDay;
@@ -48,15 +52,17 @@ public class FollowService {
      * @param profiles finds the other person
      * @param social follow records
      * @param outbox announces changes, so counts are recounted
+     * @param notifier tells people about new followers, requests and accepted requests
      * @param rateLimiter enforces the daily limits
      * @param properties the daily limits and the decline cooldown
      * @param clock the application clock
      */
-    public FollowService(ProfileService profiles, SocialQueries social, OutboxWriter outbox, RateLimiter rateLimiter,
-            SocialProperties properties, Clock clock) {
+    public FollowService(ProfileService profiles, SocialQueries social, OutboxWriter outbox, Notifier notifier,
+            RateLimiter rateLimiter, SocialProperties properties, Clock clock) {
         this.profiles = profiles;
         this.social = social;
         this.outbox = outbox;
+        this.notifier = notifier;
         this.rateLimiter = rateLimiter;
         this.properties = properties;
         this.followsPerDay = new RateLimit("follow-user", properties.followsPerDay(), Duration.ofDays(1));
@@ -98,8 +104,13 @@ public class FollowService {
         if (outcome == FollowState.REQUESTED) {
             rateLimiter.consume(requestsPerDay, viewerId.toString());
         }
-        if (social.insertFollow(viewerId, target.id(), outcome, now) && outcome == FollowState.ACCEPTED) {
-            outbox.append(FollowChanged.EVENT_TYPE, new FollowChanged(viewerId, target.id()));
+        if (social.insertFollow(viewerId, target.id(), outcome, now)) {
+            if (outcome == FollowState.ACCEPTED) {
+                outbox.append(FollowChanged.EVENT_TYPE, new FollowChanged(viewerId, target.id()));
+                notifier.notify(NewNotification.newFollower(viewerId, target.id()));
+            } else {
+                notifier.notify(NewNotification.followRequest(viewerId, target.id()));
+            }
         }
         return social.relationship(viewerId, target.id());
     }
@@ -118,6 +129,9 @@ public class FollowService {
         Optional<FollowState> removed = social.deleteFollow(viewerId, target.id(), FollowState.NONE);
         if (removed.isPresent() && removed.get() == FollowState.ACCEPTED) {
             outbox.append(FollowChanged.EVENT_TYPE, new FollowChanged(viewerId, target.id()));
+            notifier.retractFollow(NotificationType.NEW_FOLLOWER, viewerId, target.id());
+        } else if (removed.isPresent()) {
+            notifier.retractFollow(NotificationType.FOLLOW_REQUEST, viewerId, target.id());
         }
         return social.relationship(viewerId, target.id());
     }
@@ -136,6 +150,8 @@ public class FollowService {
             throw noSuchRequest();
         }
         outbox.append(FollowChanged.EVENT_TYPE, new FollowChanged(follower.id(), ownerId));
+        notifier.retractFollow(NotificationType.FOLLOW_REQUEST, follower.id(), ownerId);
+        notifier.notify(NewNotification.followAccepted(ownerId, follower.id()));
     }
 
     /**
@@ -153,6 +169,7 @@ public class FollowService {
             throw noSuchRequest();
         }
         social.recordDecline(follower.id(), ownerId, clock.instant());
+        notifier.retractFollow(NotificationType.FOLLOW_REQUEST, follower.id(), ownerId);
     }
 
     /**
@@ -167,6 +184,7 @@ public class FollowService {
         User follower = visibleOther(ownerId, username);
         if (social.deleteFollow(follower.id(), ownerId, FollowState.ACCEPTED).isPresent()) {
             outbox.append(FollowChanged.EVENT_TYPE, new FollowChanged(follower.id(), ownerId));
+            notifier.retractFollow(NotificationType.NEW_FOLLOWER, follower.id(), ownerId);
         }
     }
 

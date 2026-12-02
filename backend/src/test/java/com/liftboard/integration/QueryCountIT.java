@@ -100,6 +100,22 @@ class QueryCountIT extends SocialTestSupport {
         assertThat(read(viewer, "/api/v1/users/suggestions").get("suggestions").size()).isPositive();
     }
 
+    @Test
+    void theNotificationInboxIsOneQueryPerPage() throws Exception {
+        for (int i = 0; i < 22; i++) {
+            jdbc.sql("""
+                    INSERT INTO notifications (id, recipient_id, type, actor_id, post_id, created_at)
+                    VALUES (:id, :recipient, 'LIKE', :actor, :post, now() - make_interval(secs => :i))
+                    """)
+                    .param("id", UUID.randomUUID()).param("recipient", viewer.id()).param("actor", fixtureUser(true))
+                    .param("post", busyPost).param("i", i)
+                    .update();
+        }
+        int one = statements("/api/v1/notifications?limit=1");
+        int page = statements("/api/v1/notifications?limit=20");
+        assertThat(page).isEqualTo(one).isLessThanOrEqualTo(MOST_STATEMENTS);
+    }
+
     private int statements(String path) throws Exception {
         read(viewer, path); // warm up, so one-off work (caches, first use) is not counted
         counter.start();

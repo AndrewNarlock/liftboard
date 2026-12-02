@@ -13,3 +13,4 @@ Plain rules and values for the boards. No database, no framework, so every rule 
 | `RecordHolder`, `HeldRecord` | First place at a gym; records a lifter holds |
 | `BeatThis` | What a lifter needs to take first place in their bracket |
 | `LeaderboardStore` | Where rankings come from. `repository/SqlLeaderboardStore` is the implementation (docs/adr/0010) |
+| `SliceBest` | A lifter's best for one gym, lift and tier, for finding who they just passed |

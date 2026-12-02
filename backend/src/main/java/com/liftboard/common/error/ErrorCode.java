@@ -23,6 +23,11 @@ public enum ErrorCode {
     INVALID_CREDENTIALS(401, "Invalid credentials"),
     /** The caller is known but is not allowed to do this. */
     FORBIDDEN(403, "Forbidden"),
+    /**
+     * The email and password (or social sign-in) are right, but a moderator has banned the account.
+     * Only someone who already proved they own the account ever sees this.
+     */
+    ACCOUNT_SUSPENDED(403, "Account suspended"),
     /** The resource does not exist, or the caller is not allowed to know that it does. */
     NOT_FOUND(404, "Not found"),
     /** The path exists but does not support this HTTP method. */
@@ -49,7 +54,7 @@ public enum ErrorCode {
      * fields, or a statement about credentials or codes), so they are never picked by status alone.
      */
     private static final Set<ErrorCode> ONLY_RAISED_BY_OUR_CODE =
-            EnumSet.of(VALIDATION_FAILED, INVALID_CODE, INVALID_CREDENTIALS);
+            EnumSet.of(VALIDATION_FAILED, INVALID_CODE, INVALID_CREDENTIALS, ACCOUNT_SUSPENDED);
 
     private final int httpStatus;
     private final String title;
