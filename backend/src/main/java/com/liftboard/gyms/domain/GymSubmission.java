@@ -120,6 +120,26 @@ public class GymSubmission extends BaseEntity {
         return submission;
     }
 
+    /**
+     * Records a moderator's decision.
+     *
+     * @param approved {@code true} to approve, {@code false} to reject
+     * @param now the current time
+     * @throws IllegalStateException if it was already decided
+     */
+    public void decide(boolean approved, Instant now) {
+        if (status != SubmissionStatus.PENDING) {
+            throw new IllegalStateException("submission already " + status);
+        }
+        this.status = approved ? SubmissionStatus.APPROVED : SubmissionStatus.REJECTED;
+        this.reviewedAt = Objects.requireNonNull(now, "now");
+    }
+
+    /** @return when a moderator decided, or empty while pending */
+    public Optional<Instant> reviewedAt() {
+        return Optional.ofNullable(reviewedAt);
+    }
+
     /** @return who sent it */
     public UUID userId() {
         return userId;

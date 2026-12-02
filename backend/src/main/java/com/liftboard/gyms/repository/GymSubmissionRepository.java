@@ -2,8 +2,10 @@ package com.liftboard.gyms.repository;
 
 import com.liftboard.gyms.domain.GymSubmission;
 import com.liftboard.gyms.domain.ReportReason;
+import com.liftboard.gyms.domain.SubmissionStatus;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -24,6 +26,23 @@ public interface GymSubmissionRepository extends JpaRepository<GymSubmission, UU
             + " and s.reason = :reason and s.status = com.liftboard.gyms.domain.SubmissionStatus.PENDING")
     boolean hasOpenReport(@Param("userId") UUID userId, @Param("gymId") UUID gymId,
             @Param("reason") ReportReason reason);
+
+    /**
+     * Lists submissions in one state, oldest first, for the moderator queue.
+     *
+     * @param status the state
+     * @param page how many to return (use the first page)
+     * @return the submissions
+     */
+    List<GymSubmission> findByStatusOrderByCreatedAtAsc(SubmissionStatus status, Pageable page);
+
+    /**
+     * Counts submissions in one state.
+     *
+     * @param status the state
+     * @return the count
+     */
+    long countByStatus(SubmissionStatus status);
 
     /**
      * Returns everything the user sent, newest first. Used by the data export.

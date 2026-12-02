@@ -2,8 +2,8 @@ package com.liftboard.gyms.service;
 
 import com.liftboard.gyms.domain.GymSubmission;
 import com.liftboard.gyms.repository.GymSubmissionRepository;
-import com.liftboard.users.domain.AccountDeletedEvent;
-import com.liftboard.users.service.PersonalDataContributor;
+import com.liftboard.common.account.AccountDeletedEvent;
+import com.liftboard.common.account.PersonalDataContributor;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

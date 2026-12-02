@@ -65,6 +65,30 @@ public class UserAccounts {
     }
 
     /**
+     * Finds a live account by username, ignoring case, whether or not it is banned. For server-side
+     * tools such as granting a staff role.
+     *
+     * @param username the username
+     * @return the account, if any
+     */
+    @Transactional(readOnly = true)
+    public Optional<UserAccount> findLiveByUsername(String username) {
+        return users.findByUsernameIncludingBanned(username).map(UserAccounts::toAccount);
+    }
+
+    /**
+     * Checks whether an account may use the API right now: it exists, is not deleted and is not
+     * banned. Checked for every access token (docs/adr/0016), so it is one indexed lookup.
+     *
+     * @param id the user id
+     * @return {@code true} if it may
+     */
+    @Transactional(readOnly = true)
+    public boolean isActive(UUID id) {
+        return users.isActive(id);
+    }
+
+    /**
      * Checks whether a username can be registered.
      *
      * @param username the requested username
@@ -126,6 +150,6 @@ public class UserAccounts {
     }
 
     private static UserAccount toAccount(User user) {
-        return new UserAccount(user.id(), user.email(), user.username());
+        return new UserAccount(user.id(), user.email(), user.username(), user.isBanned());
     }
 }

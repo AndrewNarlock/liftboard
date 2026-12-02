@@ -117,7 +117,7 @@ public class SessionService {
             }
             throw sessionExpired();
         }
-        if (accounts.findLive(token.userId()).isEmpty()) {
+        if (accounts.findLive(token.userId()).filter(account -> !account.banned()).isEmpty()) {
             throw sessionExpired();
         }
         return issue(token.userId(), token.familyId(), token.deviceInfo());

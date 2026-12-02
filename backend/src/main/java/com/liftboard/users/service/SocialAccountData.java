@@ -1,8 +1,9 @@
 package com.liftboard.users.service;
 
+import com.liftboard.common.account.PersonalDataContributor;
 import com.liftboard.common.outbox.OutboxWriter;
 import com.liftboard.common.pagination.KeysetCursor;
-import com.liftboard.users.domain.AccountDeletedEvent;
+import com.liftboard.common.account.AccountDeletedEvent;
 import com.liftboard.users.domain.FollowChanged;
 import com.liftboard.users.domain.Person;
 import com.liftboard.users.repository.SocialQueries;

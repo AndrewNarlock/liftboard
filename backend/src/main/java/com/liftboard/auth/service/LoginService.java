@@ -92,6 +92,10 @@ public class LoginService {
         }
 
         throttle.recordSuccess(normalized);
+        if (account.get().banned()) {
+            // Only someone who knows the password learns that the account is banned.
+            throw suspended();
+        }
         AuthIdentity found = identity.get();
         found.markUsed(clock.instant());
         if (passwordEncoder.upgradeEncoding(found.passwordHash())) {
@@ -100,5 +104,15 @@ public class LoginService {
         }
         identities.save(found);
         return sessions.start(found.userId(), deviceName != null ? deviceName : client.userAgent());
+    }
+
+    /**
+     * The error for a banned account that proved who it is.
+     *
+     * @return {@code ACCOUNT_SUSPENDED}
+     */
+    static ApiException suspended() {
+        return new ApiException(ErrorCode.ACCOUNT_SUSPENDED,
+                "This account has been suspended for breaking the community rules.");
     }
 }

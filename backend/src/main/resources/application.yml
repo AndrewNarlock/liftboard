@@ -134,3 +134,14 @@ liftboard:
       areas:
         # About 25 km around University Place, WA: Tacoma, Lakewood, Gig Harbor, Puyallup, Federal Way.
         south-puget-sound: "-122.88,47.01,-122.22,47.46"
+  notifications:
+    # docs/adr/0017. Pushes go through Expo's free push service; "log" only writes them to the log.
+    push:
+      sender: ${LIFTBOARD_PUSH_SENDER:log}
+      # Only if "enhanced push security" is turned on for the Expo project.
+      expo-access-token: ${LIFTBOARD_EXPO_ACCESS_TOKEN:}
+      # At most this many pushes per person a day (a product decision, 2026-11-30); the rest stay in
+      # the in-app list.
+      daily-limit: 5
+      delay: 1m
+      min-gap: 15m

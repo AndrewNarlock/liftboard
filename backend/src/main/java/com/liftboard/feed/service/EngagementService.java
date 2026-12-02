@@ -7,6 +7,7 @@ import com.liftboard.common.outbox.OutboxWriter;
 import com.liftboard.common.pagination.KeysetCursor;
 import com.liftboard.common.ratelimit.RateLimit;
 import com.liftboard.common.ratelimit.RateLimiter;
+import com.liftboard.common.text.ContentFilter;
 import com.liftboard.common.text.Text;
 import com.liftboard.feed.domain.Comment;
 import com.liftboard.feed.domain.CommentRow;
@@ -15,8 +16,11 @@ import com.liftboard.feed.repository.CommentRepository;
 import com.liftboard.feed.repository.FeedQueries;
 import com.liftboard.feed.service.FeedViews.CommentPage;
 import com.liftboard.feed.service.FeedViews.CommentView;
+import com.liftboard.notifications.domain.NewNotification;
+import com.liftboard.notifications.service.Notifier;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -25,17 +29,23 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Likes and comments (docs/PLAN.md section 5.5). Both need a post the caller may see. Counts are
  * recounted by the outbox right after commit ({@link EngagementHandler}), while the app shows the
- * change at once.
+ * change at once. The post's author is notified of likes and comments (docs/adr/0017); comments
+ * pass the slur and spam filter (docs/adr/0015).
  */
 @Service
 public class EngagementService {
 
+    /** Links allowed in a comment before it counts as spam. */
+    static final int MAX_COMMENT_LINKS = 2;
+    /** The same comment text this many times in an hour counts as spam. */
+    static final int MAX_REPEATED_COMMENTS = 3;
     private static final String COMMENT_CURSOR = "cm";
 
     private final FeedQueries queries;
     private final CommentRepository comments;
     private final OutboxWriter outbox;
     private final PostViewMapper mapper;
+    private final Notifier notifier;
     private final RateLimiter rateLimiter;
     private final RateLimit likesPerHour;
     private final RateLimit commentsPerHour;
@@ -48,16 +58,18 @@ public class EngagementService {
      * @param comments comment records
      * @param outbox announces changes, so counts are recounted
      * @param mapper paging helpers and author views
+     * @param notifier tells post authors about likes and comments
      * @param rateLimiter the hourly limits
      * @param properties the hourly limits' sizes
      * @param clock the application clock
      */
     public EngagementService(FeedQueries queries, CommentRepository comments, OutboxWriter outbox,
-            PostViewMapper mapper, RateLimiter rateLimiter, FeedProperties properties, Clock clock) {
+            PostViewMapper mapper, Notifier notifier, RateLimiter rateLimiter, FeedProperties properties, Clock clock) {
         this.queries = queries;
         this.comments = comments;
         this.outbox = outbox;
         this.mapper = mapper;
+        this.notifier = notifier;
         this.rateLimiter = rateLimiter;
         this.likesPerHour = new RateLimit("like-user", properties.likesPerHour(), Duration.ofHours(1));
         this.commentsPerHour = new RateLimit("comment-user", properties.commentsPerHour(), Duration.ofHours(1));
@@ -74,10 +86,13 @@ public class EngagementService {
      */
     @Transactional
     public void like(UUID userId, UUID postId) {
-        requireVisible(userId, postId);
+        UUID author = requireVisible(userId, postId);
         rateLimiter.consume(likesPerHour, userId.toString());
         if (queries.like(postId, userId, clock.instant())) {
             outbox.append(PostEngagementChanged.EVENT_TYPE, new PostEngagementChanged(postId));
+            if (!author.equals(userId)) {
+                notifier.notify(NewNotification.like(userId, author, postId));
+            }
         }
     }
 
@@ -95,6 +110,7 @@ public class EngagementService {
         rateLimiter.consume(likesPerHour, userId.toString());
         if (queries.unlike(postId, userId)) {
             outbox.append(PostEngagementChanged.EVENT_TYPE, new PostEngagementChanged(postId));
+            notifier.retractLike(userId, postId);
         }
     }
 
@@ -111,14 +127,24 @@ public class EngagementService {
      */
     @Transactional
     public CommentView comment(UUID userId, UUID postId, String body) {
-        requireVisible(userId, postId);
+        UUID author = requireVisible(userId, postId);
         String text = Text.multiLine(body);
         if (text == null || text.length() > Comment.MAX_BODY) {
             throw PostViewMapper.invalid("body", "must be 1 to " + Comment.MAX_BODY + " characters");
         }
+        ContentFilter.standard().check(text, MAX_COMMENT_LINKS).ifPresent(problem -> {
+            throw PostViewMapper.invalid("body", problem.message());
+        });
+        Instant now = clock.instant();
+        if (queries.countSameComments(userId, text, now.minus(Duration.ofHours(1))) >= MAX_REPEATED_COMMENTS) {
+            throw PostViewMapper.invalid("body", ContentFilter.Problem.SPAM.message());
+        }
         rateLimiter.consume(commentsPerHour, userId.toString());
-        Comment saved = comments.saveAndFlush(new Comment(Ids.newId(clock), postId, userId, text, clock.instant()));
+        Comment saved = comments.saveAndFlush(new Comment(Ids.newId(clock), postId, userId, text, now));
         outbox.append(PostEngagementChanged.EVENT_TYPE, new PostEngagementChanged(postId));
+        if (!author.equals(userId)) {
+            notifier.notify(NewNotification.comment(userId, author, postId, saved.id()));
+        }
         return queries.comment(saved.id()).map(c -> view(c, userId))
                 .orElseThrow(() -> new IllegalStateException("a new comment must be readable"));
     }
@@ -164,10 +190,8 @@ public class EngagementService {
         return new CommentPage(page.stream().map(c -> view(c, userId)).toList(), next);
     }
 
-    private void requireVisible(UUID userId, UUID postId) {
-        if (queries.visibleAuthor(userId, postId).isEmpty()) {
-            throw PostService.noSuchPost();
-        }
+    private UUID requireVisible(UUID userId, UUID postId) {
+        return queries.visibleAuthor(userId, postId).orElseThrow(PostService::noSuchPost);
     }
 
     private CommentView view(CommentRow c, UUID viewerId) {

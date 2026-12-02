@@ -32,6 +32,8 @@ public class User extends BaseEntity {
     public static final int MIN_HEIGHT_CM = 100;
     /** Tallest allowed height in centimetres. */
     public static final int MAX_HEIGHT_CM = 250;
+    /** Longest moderator note on a ban. */
+    public static final int MAX_BAN_REASON = 500;
 
     @Column(name = "email")
     private String email;
@@ -83,6 +85,12 @@ public class User extends BaseEntity {
 
     @Column(name = "deleted_at")
     private Instant deletedAt;
+
+    @Column(name = "banned_at")
+    private Instant bannedAt;
+
+    @Column(name = "ban_reason")
+    private String banReason;
 
     @Version
     @Column(name = "version", nullable = false)
@@ -153,6 +161,64 @@ public class User extends BaseEntity {
      */
     public boolean isDeleted() {
         return deletedAt != null;
+    }
+
+    /**
+     * Bans the account (docs/adr/0015). The caller revokes its sessions; every read hides its
+     * profile, posts, comments and board rows while it stays banned. Banning again changes nothing.
+     *
+     * @param reason the moderator's note, never shown to other users; at most {@link #MAX_BAN_REASON}
+     *     characters
+     * @param now the current time
+     * @return {@code true} if the account was not banned before
+     */
+    public boolean ban(String reason, Instant now) {
+        requireLength(reason, MAX_BAN_REASON, "reason");
+        if (bannedAt != null) {
+            return false;
+        }
+        this.bannedAt = Objects.requireNonNull(now, "now");
+        this.banReason = reason;
+        touch(now);
+        return true;
+    }
+
+    /**
+     * Lifts a ban. Everything the account made becomes visible again.
+     *
+     * @param now the current time
+     * @return {@code true} if the account was banned before
+     */
+    public boolean unban(Instant now) {
+        if (bannedAt == null) {
+            return false;
+        }
+        this.bannedAt = null;
+        this.banReason = null;
+        touch(now);
+        return true;
+    }
+
+    /**
+     * Returns whether the account is banned.
+     *
+     * @return {@code true} between {@link #ban} and {@link #unban}
+     */
+    public boolean isBanned() {
+        return bannedAt != null;
+    }
+
+    /**
+     * Clears the display name, bio and avatar, for a moderator removing an offensive profile. The
+     * caller deletes the avatar file.
+     *
+     * @param now the current time
+     */
+    public void clearProfileText(Instant now) {
+        this.displayName = null;
+        this.bio = null;
+        this.avatarKey = null;
+        touch(now);
     }
 
     /**
@@ -359,5 +425,15 @@ public class User extends BaseEntity {
     /** @return when the account was deleted, or {@code null} */
     public Instant deletedAt() {
         return deletedAt;
+    }
+
+    /** @return when the account was banned, or {@code null} */
+    public Instant bannedAt() {
+        return bannedAt;
+    }
+
+    /** @return the moderator's note on the ban, or {@code null}; never shown to other users */
+    public String banReason() {
+        return banReason;
     }
 }

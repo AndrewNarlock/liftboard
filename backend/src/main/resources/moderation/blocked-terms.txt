@@ -1,0 +1,52 @@
+# Terms the text filter blocks (com.liftboard.common.text.ContentFilter, docs/adr/0015).
+#
+# Only hateful slurs belong here. Ordinary swearing is allowed on purpose (a product decision,
+# 2026-11-30), so do not add general profanity.
+#
+# One term per line, in plain lowercase letters. Each is matched as a whole word, after accents
+# are removed and look-alike characters are undone (0 for o, @ for a, and so on); letters may
+# repeat and a trailing "s" is allowed, so list only the base form.
+# A leading "!" marks a term that is unambiguous enough to also be searched for inside usernames,
+# which have no spaces. Leave the "!" off any term that appears inside innocent words.
+#
+# Changing this list changes what users can post: add a test case in ContentFilterTest when you do.
+
+# Racial and ethnic slurs
+!nigger
+nigga
+!niglet
+!sandnigger
+!wetback
+!beaner
+spic
+chink
+!chinky
+!gook
+!zipperhead
+!raghead
+!towelhead
+!kike
+yid
+heeb
+!jigaboo
+!porchmonkey
+!golliwog
+coon
+!darkie
+paki
+redskin
+!cameljockey
+
+# Slurs about sexuality and gender
+!faggot
+fag
+faggy
+dyke
+!tranny
+!trannie
+!shemale
+
+# Slurs about disability
+retard
+retarded
+!mongoloid

@@ -54,13 +54,18 @@ public record LiftboardProperties(
      *     stay signed in through refresh tokens, which live in the database)
      * @param tokenSigningKey signs access tokens
      * @param tokenSigningKeyId names the signing key inside each token, for rotation
-     * @param hmacKey protects codes, IP addresses in the audit log, and local media URLs
+     * @param hmacKey protects codes, IP addresses in the audit log, local media URLs, and (through a
+     *     derived key) staff TOTP secrets
+     * @param devKeyFile development only: a file outside the repo where generated keys are kept, so
+     *     they survive restarts (encrypted staff TOTP secrets need the same key every time). Empty:
+     *     new random keys on every start. Ignored when {@code required} is true
      */
     public record Secrets(
             @DefaultValue("false") boolean required,
             String tokenSigningKey,
             @NotBlank @DefaultValue("k1") String tokenSigningKeyId,
-            String hmacKey) {
+            String hmacKey,
+            @DefaultValue("") String devKeyFile) {
 
         /** Hides the keys from logs and error messages. */
         @Override

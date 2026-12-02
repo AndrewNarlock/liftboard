@@ -2,8 +2,8 @@ package com.liftboard.lifts.service;
 
 import com.liftboard.lifts.domain.Lift;
 import com.liftboard.lifts.repository.LiftRepository;
-import com.liftboard.users.domain.AccountDeletedEvent;
-import com.liftboard.users.service.PersonalDataContributor;
+import com.liftboard.common.account.AccountDeletedEvent;
+import com.liftboard.common.account.PersonalDataContributor;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;

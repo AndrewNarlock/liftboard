@@ -8,6 +8,8 @@ management:
 
 liftboard:
   auth:
+    # Long, so QueryCountIT never sees a cache refill. Bans clear the cache at once anyway.
+    access-check-ttl: 10m
     # Tokens for these audiences are made by TestBeans.FakeIdentityProviders.
     apple:
       audiences: com.liftboard.app
@@ -25,6 +27,12 @@ liftboard:
     local:
       # A fresh folder per run, in the system temp folder.
       directory: ${java.io.tmpdir}/liftboard-test-media-${random.uuid}
+  notifications:
+    push:
+      # Tests run the push job by hand, so nothing waits.
+      sender: log
+      delay: 0s
+      min-gap: 0s
 
 springdoc:
   api-docs:

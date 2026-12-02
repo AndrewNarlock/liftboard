@@ -17,3 +17,8 @@ Sign-in use cases. See docs/adr/0006 for the design and docs/security.md for eve
 | `AuthAccountData` | Removes sign-in data when an account is deleted; adds the sign-in section to the data export |
 | `TokenConfig` | JWT encoder and decoder, and the Argon2id password encoder |
 | `AuthCleanupJob` | Worker job: deletes expired tokens, pending signups and codes |
+| `AccessGate` | Checks every access token's account (live, not banned, staff role still held); cached 30 s, cleared at once on a ban or deletion (docs/adr/0016) |
+| `StaffSignInService` | Staff sign-in: password plus TOTP code, same answer for every failure, issues the 30-minute staff token |
+| `StaffDirectory` | Grants and revokes staff roles (command line only) and reads a role |
+| `StaffCommandRunner` | The `staff` profile: grant or revoke once, print the new TOTP secret, then exit |
+| `TotpCipher` | Encrypts TOTP secrets for storage (AES-256-GCM) |

@@ -22,6 +22,10 @@ import org.springframework.validation.annotation.Validated;
  * @param codeMaxAttempts wrong attempts before a code stops working
  * @param apple Sign in with Apple
  * @param google Sign in with Google
+ * @param staffTokenTtl lifetime of an admin-page token (30 minutes; there is no refresh token, so
+ *     a moderator signs in again with password and code after it)
+ * @param accessCheckTtl how long the answer to "may this account still use the API" is cached per
+ *     account ({@link AccessGate}); a ban in the same process takes effect at once regardless
  */
 @ConfigurationProperties("liftboard.auth")
 @Validated
@@ -33,7 +37,9 @@ public record AuthProperties(
         @NotNull @DefaultValue("15m") Duration codeTtl,
         @Min(1) @Max(10) @DefaultValue("5") int codeMaxAttempts,
         @Valid @NotNull @DefaultValue Provider apple,
-        @Valid @NotNull @DefaultValue Provider google) {
+        @Valid @NotNull @DefaultValue Provider google,
+        @NotNull @DefaultValue("30m") Duration staffTokenTtl,
+        @NotNull @DefaultValue("30s") Duration accessCheckTtl) {
 
     /**
      * One social sign-in provider. It is switched off until at least one audience is configured.

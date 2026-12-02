@@ -12,5 +12,5 @@ The user entity, the follow graph's values, and their rules. Plain code, tested 
 | `Relationship, FollowState` | How a viewer and another person are connected; friends are two accepted follows |
 | `FollowChanged` | Outbox payload: recount both people's follow counts |
 | `FollowCounts, Person` | Follow counts, and one person in a list |
-| `AccountDeletedEvent` | Published when an account is deleted, so other features remove their data |
+| `UserBannedEvent` | Published when a moderator bans an account, so the auth feature revokes its sessions |
 | `Division, UnitPreference, ProfileVisibility` | Enumerations stored by name |

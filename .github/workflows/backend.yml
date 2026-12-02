@@ -38,6 +38,15 @@ jobs:
       - name: Test
         run: ./gradlew check --no-daemon
 
+      # The admin web page's helpers (src/main/resources/static/admin/lib.js). Node's built-in test
+      # runner, so nothing is installed.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: Test the admin page
+        run: node --test "src/test/admin/*.test.mjs"
+
       - name: Upload test and coverage reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -9,7 +9,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * A gym on the map.
@@ -65,9 +67,52 @@ public class Gym extends BaseEntity {
 
     /**
      * For JPA only. Imported gyms are written by the import's upsert ({@code GymQueries}); gyms
-     * from approved suggestions arrive with the moderation queue in Phase 5.
+     * from approved suggestions are made by {@link #fromSuggestion}.
      */
     protected Gym() {
+    }
+
+    private Gym(UUID id, String name, String address, GeoPoint position, Instant now) {
+        super(id);
+        this.name = checkName(name);
+        this.address = checkAddress(address);
+        Objects.requireNonNull(position, "position");
+        this.latitude = position.latitude();
+        this.longitude = position.longitude();
+        this.source = GymSource.USER;
+        this.status = GymStatus.ACTIVE;
+        this.createdAt = Objects.requireNonNull(now, "now");
+        this.updatedAt = now;
+    }
+
+    /**
+     * Makes an open gym from a suggestion a moderator approved.
+     *
+     * @param id the new id
+     * @param name the gym's name
+     * @param address its address, or {@code null}
+     * @param position where it is
+     * @param now the current time
+     * @return the new, unsaved gym
+     * @throws IllegalArgumentException if a value is out of range
+     */
+    public static Gym fromSuggestion(UUID id, String name, String address, GeoPoint position, Instant now) {
+        return new Gym(id, name, address, position, now);
+    }
+
+    /**
+     * Closes the gym: it leaves the map and search, and lifts logged there keep it.
+     *
+     * @param now the current time
+     * @return {@code true} if it was open
+     */
+    public boolean close(Instant now) {
+        if (status == GymStatus.CLOSED) {
+            return false;
+        }
+        this.status = GymStatus.CLOSED;
+        this.updatedAt = Objects.requireNonNull(now, "now");
+        return true;
     }
 
     /** @return the gym's name */

@@ -5,6 +5,7 @@ import com.liftboard.common.error.ErrorCode;
 import com.liftboard.common.id.Ids;
 import com.liftboard.common.ratelimit.RateLimit;
 import com.liftboard.common.ratelimit.RateLimiter;
+import com.liftboard.common.text.ContentFilter;
 import com.liftboard.common.text.Text;
 import com.liftboard.feed.domain.Post;
 import com.liftboard.feed.domain.PostAudience;
@@ -43,6 +44,11 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 public class PostService {
+
+    /** Links allowed in a post before it counts as spam. */
+    static final int MAX_POST_LINKS = 2;
+    /** The same post text again within this time is refused as a duplicate. */
+    static final Duration DUPLICATE_WINDOW = Duration.ofDays(1);
 
     private final PostRepository posts;
     private final FeedQueries queries;
@@ -110,6 +116,12 @@ public class PostService {
             Post.checkBody(body);
         } catch (IllegalArgumentException e) {
             throw PostViewMapper.invalid("body", "must be at most " + Post.MAX_BODY + " characters");
+        }
+        ContentFilter.standard().check(body, MAX_POST_LINKS).ifPresent(problem -> {
+            throw PostViewMapper.invalid("body", problem.message());
+        });
+        if (body != null && queries.countSamePosts(userId, body, clock.instant().minus(DUPLICATE_WINDOW)) > 0) {
+            throw PostViewMapper.invalid("body", "you already posted this today");
         }
         if (request.liftId() != null) {
             return inTransaction.execute(status -> save(userId, recordPost(userId, request, body, clock.instant())));

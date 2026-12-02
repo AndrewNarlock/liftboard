@@ -10,6 +10,7 @@ import com.liftboard.leaderboard.domain.Brackets;
 import com.liftboard.leaderboard.domain.HeldRecord;
 import com.liftboard.leaderboard.domain.LeaderboardStore;
 import com.liftboard.leaderboard.domain.RecordHolder;
+import com.liftboard.leaderboard.domain.SliceBest;
 import com.liftboard.leaderboard.domain.WeightClass;
 import com.liftboard.lifts.domain.LiftChanged;
 import com.liftboard.lifts.domain.LiftType;
@@ -51,7 +52,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class SqlLeaderboardStore implements LeaderboardStore {
 
-    private static final String VISIBLE = "u.deleted_at IS NULL AND u.show_on_leaderboards";
+    private static final String VISIBLE = "u.deleted_at IS NULL AND u.banned_at IS NULL AND u.show_on_leaderboards";
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -121,7 +122,7 @@ public class SqlLeaderboardStore implements LeaderboardStore {
                 JOIN users u ON u.id = r.user_id
                 JOIN lifts l ON l.id = r.best_lift_id
                 WHERE r.gym_id = :gym AND r.verification_status = :tier
-                  AND u.deleted_at IS NULL AND u.show_on_leaderboards
+                  AND u.deleted_at IS NULL AND u.banned_at IS NULL AND u.show_on_leaderboards
                 ORDER BY r.lift_type, r.best_e1rm_kg DESC, r.achieved_at, r.user_id
                 """)
                 .param("gym", gymId)
@@ -141,13 +142,13 @@ public class SqlLeaderboardStore implements LeaderboardStore {
                 SELECT r.gym_id, r.lift_type, r.verification_status, r.best_e1rm_kg, r.achieved_at
                 FROM gym_records r
                 JOIN users me ON me.id = r.user_id
-                WHERE r.user_id = :user AND me.deleted_at IS NULL AND me.show_on_leaderboards
+                WHERE r.user_id = :user AND me.deleted_at IS NULL AND me.banned_at IS NULL AND me.show_on_leaderboards
                   AND NOT EXISTS (
                       SELECT 1 FROM gym_records o
                       JOIN users ou ON ou.id = o.user_id
                       WHERE o.gym_id = r.gym_id AND o.lift_type = r.lift_type
                         AND o.verification_status = r.verification_status AND o.user_id <> r.user_id
-                        AND ou.deleted_at IS NULL AND ou.show_on_leaderboards
+                        AND ou.deleted_at IS NULL AND ou.banned_at IS NULL AND ou.show_on_leaderboards
                         AND (o.best_e1rm_kg > r.best_e1rm_kg
                              OR (o.best_e1rm_kg = r.best_e1rm_kg
                                  AND (o.achieved_at < r.achieved_at
@@ -188,6 +189,48 @@ public class SqlLeaderboardStore implements LeaderboardStore {
                 .params(sliceParams(change))
                 .param("now", utc(clock.instant()))
                 .update();
+    }
+
+    @Override
+    public Optional<SliceBest> bestOf(LiftChanged slice) {
+        return jdbc.sql("""
+                SELECT best_lift_id, best_e1rm_kg, achieved_at FROM gym_records
+                WHERE gym_id = :gym AND lift_type = :lift AND user_id = :user AND verification_status = :tier
+                """)
+                .params(sliceParams(slice))
+                .query((rs, row) -> new SliceBest(rs.getObject("best_lift_id", UUID.class),
+                        rs.getBigDecimal("best_e1rm_kg"), instant(rs, "achieved_at")))
+                .optional();
+    }
+
+    @Override
+    public List<UUID> passedBy(LiftChanged slice, SliceBest before, SliceBest after, int limit) {
+        // "Ranks below" and "ranks above" use the boards' order: score, then earlier lift, then user id.
+        String belowNew = "(o.best_e1rm_kg < :newScore OR (o.best_e1rm_kg = :newScore"
+                + " AND (o.achieved_at > :newAt OR (o.achieved_at = :newAt AND o.user_id > :user))))";
+        String aboveOld = before == null ? "TRUE"
+                : "(o.best_e1rm_kg > :oldScore OR (o.best_e1rm_kg = :oldScore"
+                        + " AND (o.achieved_at < :oldAt OR (o.achieved_at = :oldAt AND o.user_id < :user))))";
+        Map<String, Object> params = new LinkedHashMap<>(sliceParams(slice));
+        params.put("newScore", after.scoreKg());
+        params.put("newAt", utc(after.achievedAt()));
+        if (before != null) {
+            params.put("oldScore", before.scoreKg());
+            params.put("oldAt", utc(before.achievedAt()));
+        }
+        params.put("limit", limit);
+        return jdbc.sql("SELECT o.user_id FROM gym_records o JOIN users ou ON ou.id = o.user_id"
+                        + " WHERE o.gym_id = :gym AND o.lift_type = :lift AND o.verification_status = :tier"
+                        + " AND o.user_id <> :user AND ou.deleted_at IS NULL AND ou.banned_at IS NULL"
+                        + " AND ou.show_on_leaderboards AND " + belowNew + " AND " + aboveOld
+                        + " AND EXISTS (SELECT 1 FROM users me WHERE me.id = :user AND me.deleted_at IS NULL"
+                        + " AND me.banned_at IS NULL AND me.show_on_leaderboards)"
+                        + " AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = :user AND b.blocked_id = o.user_id)"
+                        + " OR (b.blocker_id = o.user_id AND b.blocked_id = :user))"
+                        + " ORDER BY o.best_e1rm_kg DESC, o.achieved_at, o.user_id LIMIT :limit")
+                .params(params)
+                .query(UUID.class)
+                .list();
     }
 
     /**

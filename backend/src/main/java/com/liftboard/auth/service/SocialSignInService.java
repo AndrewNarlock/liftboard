@@ -87,7 +87,11 @@ public class SocialSignInService {
         Instant now = clock.instant();
 
         Optional<AuthIdentity> known = identities.findByProviderAndProviderSubject(provider, person.subject());
-        if (known.isPresent() && accounts.findLive(known.get().userId()).isPresent()) {
+        Optional<UserAccount> knownAccount = known.flatMap(i -> accounts.findLive(i.userId()));
+        if (knownAccount.isPresent()) {
+            if (knownAccount.get().banned()) {
+                throw LoginService.suspended();
+            }
             AuthIdentity identity = known.get();
             identity.markUsed(now);
             identities.save(identity);

@@ -15,6 +15,7 @@ Profile, account and follow-graph use cases.
 | `SocialAccountData` | The follow graph in the data export, and removed with the account |
 | `SocialProperties` | Follow limits (`liftboard.social.*`) |
 | `AccountDeletionService` | Deletes an account in one transaction and signs out every device |
-| `DataExportService` | "Download my data"; features add sections through `PersonalDataContributor` |
+| `DataExportService` | "Download my data"; features add sections through `common.account.PersonalDataContributor` |
+| `AccountModeration` | Ban, unban and clear a profile, for the moderation feature (Phase 5) |
 | `AccountPurgeJob` | Worker job: permanently removes accounts deleted more than 30 days ago |
 | `ProfileViews, UserAccount, NewAccount` | Read models and inputs passed to and from the services |
