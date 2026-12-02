@@ -1,6 +1,6 @@
 # Architecture
 
-How LiftBoard is put together as of Phase 4. The target design is in [PLAN.md](PLAN.md); the
+How LiftBoard is put together as of Phase 5. The target design is in [PLAN.md](PLAN.md); the
 reasons behind individual choices are in [adr/](adr/). Update this file whenever a phase changes
 the picture.
 
@@ -16,13 +16,19 @@ the lifter, per-gym boards with filters, the "Beat this" card, gym records, lift
 transactional outbox that the worker sweeps. Phase 4 added the social side: follows with requests
 for followers-only profiles, friends, blocks, people search and suggestions, and the feed (record
 posts from lifts, text and photo posts, likes, comments, and Following, Friends and Nearby tabs).
+Phase 5 added safety and notifications: reports on every post, comment, profile and lift, a slur and
+spam filter, a moderators' admin page with a TOTP second factor, reversible bans that end sessions at
+once, the audit trail for every moderator action, and in-app notifications with batched pushes.
 
 ```mermaid
 flowchart LR
     Mobile["Mobile app<br/>Expo, React Native"] -->|"HTTPS, JSON"| Caddy
+    Admin["Admin page in a browser<br/>staff only"] -->|"HTTPS"| Caddy
+    Worker -.->|"pushes"| Expo["Expo push service<br/>to FCM and APNs"]
+    Expo -.-> Mobile
     subgraph Server["One server, Docker Compose"]
         Caddy["Caddy<br/>HTTPS, blocks /actuator"] --> API["Spring Boot API"]
-        Worker["Worker<br/>same image, profile 'worker'<br/>outbox sweep, clean-up and purge jobs"]
+        Worker["Worker<br/>same image, profile 'worker'<br/>outbox sweep, push batching,<br/>clean-up and purge jobs"]
         API --> PG[("PostgreSQL 16<br/>+ PostGIS")]
         Worker --> PG
     end
@@ -68,8 +74,8 @@ Design in [ADR 0008](adr/0008-maplibre-and-openstreetmap.md) and [ADR 0009](adr/
 3. **Search** (`/gyms/search`) matches partial names and addresses and small typos (trigram
    indexes), ranking nearer gyms first when the app sends the user's position. **Nearby**
    (`/gyms/nearby`) uses `ST_DWithin` on the geography index.
-4. **Suggestions and reports** are stored as pending `gym_submissions` (10 a day per user). The
-   moderator queue that approves them arrives in Phase 5.
+4. **Suggestions and reports** are stored as pending `gym_submissions` (10 a day per user) and
+   decided by a moderator on the admin page (Phase 5).
 
 ### Lifts and leaderboards
 
@@ -127,6 +133,44 @@ Design in [ADR 0012](adr/0012-follows-and-blocks-in-users.md) and [ADR 0013](adr
    author (or each gym within 25 km, for Nearby, posts for everyone only) are read through an index
    probe and merged, with visibility decided per post in the same statement. Keyset cursors, 20 posts a page.
 
+### Moderation and staff access
+
+Design in [ADR 0015](adr/0015-reports-moderation-and-text-filter.md) and
+[ADR 0016](adr/0016-staff-access-and-immediate-revocation.md); how to use it in
+[runbooks/moderation.md](runbooks/moderation.md).
+
+1. **Reports** (`POST /reports`): one per reporter and target. A post, comment or lift only by
+   someone who can see it; a profile by username, even across a block. Three different reporters
+   hide a post or comment until a moderator looks, unless a moderator already kept it.
+2. **Hidden, not deleted**: posts and comments have `hidden_at`; banned accounts have `banned_at`.
+   Every read that hid deleted accounts also hides these, inside the same SQL that pages. Fake lifts
+   are the exception: a moderator's removal deletes them (section 13.10).
+3. **The text filter** (`common.text.ContentFilter`) checks posts, comments, usernames, display names,
+   bios and lift notes for slurs (whole words, after undoing look-alike characters) and spam (too many
+   links, long runs, repeated text).
+4. **Staff** are normal accounts with a `staff_members` row, granted only from the command line. They
+   sign in at `/admin/` with password plus TOTP code and get a 30-minute staff token, which works only
+   on `/api/v1/admin/**`; app tokens never work there. The admin page is static files served by the
+   API under its own strict content security policy.
+5. **Every token is checked** after its signature by `AccessGate`: the account must still be live and
+   unbanned, and a staff token's role must still be held (cached 30 seconds per account, cleared at once
+   on a ban). So a ban ends sessions immediately. Every moderator action is audited in the same
+   transaction as the change.
+
+### Notifications
+
+Design in [ADR 0017](adr/0017-notifications-and-push-batching.md).
+
+1. **Rows first**: likes, comments, follows, requests, accepted requests, passes on a gym board and
+   moderation notices each write a `notifications` row in the transaction that made the change. Taking
+   an action back deletes its row. The inbox leaves out actors since blocked, banned or deleted.
+2. **Passes** are found in the `lift.changed` handler by comparing the lifter's best before and after
+   the refresh, so a repeated event notifies nobody twice.
+3. **Pushes** are a separate step in the worker (every minute): per person, switched-off types and
+   invisible actors are skipped, a push waits 15 minutes after the last one, at most 5 go out in 24
+   hours, and everything waiting becomes one grouped message, sent through Expo's push service after
+   commit.
+
 ## Repository layout
 
 ```
@@ -144,14 +188,15 @@ Packages under `com.liftboard` are features, plus two shared ones:
 
 | Package | Role |
 | --- | --- |
-| `common` | Error format, request ids. Depends on no feature |
+| `common` | Error format, request ids, audit log, outbox, the text filter, account-deletion hooks. Depends on no feature |
 | `config` | Security rules, CORS, clock, OpenAPI description, settings |
 | `system` | The public health endpoint |
 | `auth`, `users`, `media` | Accounts, profiles and uploads (Phase 1); follows, requests and blocks (Phase 4) |
 | `gyms` | Gyms, the map, search, the OSM import, suggestions and reports (Phase 2) |
 | `lifts`, `leaderboard` | Lift logging, boards, records, stats and the outbox handler (Phase 3) |
 | `feed` | Posts, likes, comments, the feed tabs and follow suggestions (Phase 4). Follows and blocks are in `users` |
-| `moderation`, `notifications` | Empty until Phase 5 |
+| `moderation` | Reports, moderator actions, the admin page's API (Phase 5) |
+| `notifications` | In-app notifications, push devices and switches, push batching (Phase 5) |
 
 Inside a feature the layers are `api` (controllers, DTOs), `service` (use cases), `domain`
 (entities, rules) and `repository` (database access). `ArchitectureTest` enforces:
@@ -185,6 +230,8 @@ geography column the database derives from them, with GiST and trigram indexes) 
 `V4__lifts_and_leaderboards.sql` adds lifts (with the board index), gym records and the outbox.
 `V5__social_and_feed.sql` adds follows, declines, blocks, follow counts on users, posts, comments and
 likes, and trigram indexes for people search. `V6__post_audience.sql` adds each post's audience.
+`V7__moderation_and_notifications.sql` adds bans, staff members, hidden posts and comments, the
+flagged-lift review mark, reports, notifications, push switches, push devices and the push log.
 Tables arrive with their features.
 
 ## API contract
@@ -210,8 +257,9 @@ Server data goes through TanStack Query. Every failed call becomes an `ApiFailur
 `EXPO_PUBLIC_API_URL`; a release build refuses anything that is not HTTPS.
 
 The map (`GymMap`, the only file that uses MapLibre) needs native code, so the app runs in a
-development build, not Expo Go. The signed-in home screen is `/map`; its Feed and Me buttons open
-the feed and the profile.
+development build, not Expo Go. The signed-in home screen is `/map`; its Feed, bell and Me buttons open
+the feed, the notifications (with the unread count) and the profile. Pushes use `expo-notifications`:
+the app registers its Expo push token when signed in and removes it before signing out.
 
 ## Environments
 
