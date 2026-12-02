@@ -31,12 +31,27 @@ export function BoardRowView({ row, unit }: BoardRowViewProps) {
         ? `${formatWeight(row.squatKg, unit)} + ${formatWeight(row.benchKg, unit)} + ${formatWeight(row.deadliftKg, unit)}`
         : '';
   const meta = [DIVISION_LABELS[row.division], bracket].filter(Boolean).join(' · ');
+  // Someone else's lift can be reported from its row (a long press), even when the profile does not open.
+  const reportable = row.liftId != null && !row.isViewer;
+  const reportLift = () =>
+    router.push({ pathname: '/report', params: { targetType: 'LIFT', targetId: row.liftId as string } });
   return (
     <Pressable
       accessibilityRole={row.lifter.canOpenProfile ? 'button' : 'text'}
       accessibilityLabel={`${row.rank}. ${name}${row.isViewer ? ' (you)' : ''}, ${formatWeight(row.scoreKg, unit)}`}
-      disabled={!row.lifter.canOpenProfile}
-      onPress={() => router.push({ pathname: '/users/[username]', params: { username: row.lifter.username } })}
+      accessibilityHint={reportable ? 'Long press to report this lift' : undefined}
+      accessibilityActions={reportable ? [{ name: 'report', label: 'Report this lift' }] : undefined}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'report') {
+          reportLift();
+        }
+      }}
+      onLongPress={reportable ? reportLift : undefined}
+      onPress={
+        row.lifter.canOpenProfile
+          ? () => router.push({ pathname: '/users/[username]', params: { username: row.lifter.username } })
+          : undefined
+      }
       style={[
         styles.row,
         {

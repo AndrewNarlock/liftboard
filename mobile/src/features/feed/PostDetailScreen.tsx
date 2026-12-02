@@ -13,6 +13,7 @@ import { submitMessage } from '@/lib/forms';
 import { useTheme } from '@/theme';
 
 import { useMyProfile } from '../profile/useMyProfile';
+import { ReportLink } from '../safety/ReportLink';
 
 import { PostCard } from './PostCard';
 import { useComments, useCreateComment, useDeleteComment, usePost } from './useFeed';
@@ -68,7 +69,7 @@ export function PostDetailScreen({ postId }: PostDetailScreenProps) {
       {comments.isError ? <FormMessage message={submitMessage(comments.error)} /> : null}
       {comments.isSuccess && list.length === 0 ? <Text style={{ color: colors.textMuted }}>No comments yet.</Text> : null}
       {list.map((comment) => (
-        <CommentRow key={comment.id} comment={comment} postId={postId} />
+        <CommentRow key={comment.id} comment={comment} postId={postId} myUsername={me.data?.username} />
       ))}
       {comments.hasNextPage ? (
         <PrimaryButton label="Show more comments" variant="secondary" loading={comments.isFetchingNextPage} onPress={() => void comments.fetchNextPage()} />
@@ -89,7 +90,15 @@ export function PostDetailScreen({ postId }: PostDetailScreenProps) {
   );
 }
 
-function CommentRow({ comment, postId }: { readonly comment: Comment; readonly postId: string }) {
+function CommentRow({
+  comment,
+  postId,
+  myUsername,
+}: {
+  readonly comment: Comment;
+  readonly postId: string;
+  readonly myUsername?: string;
+}) {
   const { colors, spacing } = useTheme();
   const remove = useDeleteComment(postId);
   const name = comment.author.displayName ?? comment.author.username;
@@ -114,6 +123,9 @@ function CommentRow({ comment, postId }: { readonly comment: Comment; readonly p
             <Pressable accessibilityRole="button" accessibilityLabel={`Delete comment by ${name}`} onPress={() => remove.mutate(comment.id)} hitSlop={8}>
               <Text style={{ color: colors.textMuted, fontSize: 12 }}>{remove.isPending ? 'Deleting…' : 'Delete'}</Text>
             </Pressable>
+          ) : null}
+          {myUsername !== undefined && comment.author.username !== myUsername ? (
+            <ReportLink targetType="COMMENT" targetId={comment.id} accessibilityLabel={`Report comment by ${name}`} fontSize={12} />
           ) : null}
         </View>
         {remove.isError ? <Text style={{ color: colors.danger, fontSize: 12 }}>{submitMessage(remove.error)}</Text> : null}

@@ -255,6 +255,8 @@ describe('PostDetailScreen', () => {
 
     expect(await screen.findByText('Deadlift day')).toBeOnTheScreen();
     expect(await screen.findByText(/Strong!/)).toBeOnTheScreen();
+    // Someone else's comment can be reported.
+    expect(await screen.findByRole('button', { name: 'Report comment by Ann' })).toBeOnTheScreen();
 
     await fireEvent.changeText(screen.getByLabelText('Add a comment'), '  Thanks  ');
     await fireEvent.press(screen.getByRole('button', { name: 'Comment' }));

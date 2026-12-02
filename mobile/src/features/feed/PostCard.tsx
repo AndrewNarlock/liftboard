@@ -11,6 +11,7 @@ import { formatWeight, type WeightUnit } from '@/lib/units';
 import { useTheme } from '@/theme';
 
 import { BOARD_LABELS, ordinal } from '../leaderboard/labels';
+import { ReportLink } from '../safety/ReportLink';
 
 import { useDeletePost, useToggleLike } from './useFeed';
 
@@ -140,7 +141,9 @@ export function PostCard({ post, unit, linkToPost = true, onDeleted }: PostCardP
               <Text style={{ color: colors.textMuted }}>Delete</Text>
             </Pressable>
           )
-        ) : null}
+        ) : (
+          <ReportLink targetType="POST" targetId={post.id} accessibilityLabel={`Report post by ${name}`} fontSize={14} />
+        )}
       </View>
       {toggleLike.isError ? <Text style={{ color: colors.danger, fontSize: 13 }}>{submitMessage(toggleLike.error)}</Text> : null}
       {remove.isError ? <Text style={{ color: colors.danger, fontSize: 13 }}>{submitMessage(remove.error)}</Text> : null}

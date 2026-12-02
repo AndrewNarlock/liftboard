@@ -45,6 +45,12 @@
       ],
       "@maplibre/maplibre-react-native",
       [
+        "expo-notifications",
+        {
+          "color": "#1F6FEB"
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "LiftBoard uses your location to show gyms near you. It is not stored.",
