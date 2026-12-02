@@ -8,7 +8,7 @@ LiftBoard (working name) is a mobile app where lifters log their lifts at real g
 
 **How to use this document.** Save it as `docs/PLAN.md` in a new repo, then tell Claude Code to read it and build one phase at a time (section 10 has a prompt per phase). Do not let it start a phase until the previous phase's definition of done passes in CI.
 
-**Later additions that win over earlier sections.** Section 12 (low-cost hosting), section 13 (secure lift videos) and section 14 (following and friends) were added after sections 2 to 11. Where they conflict, sections 12 to 14 are correct. In short: no AWS or Terraform, PostgreSQL-only leaderboards at launch, Cloudflare R2 for media, a quarantine-and-review pipeline for every video, and follows with private-profile requests and derived friends. Video is built last, in Phase 7, after the app has been released without it. Subscriptions come right after in Phase 8 (section 15) and control who can verify lifts. Until then every lift is unverified, and the app shows only the Unverified board. The "pending" lift state from section 5.4 is dropped in favor of the two boards in section 13.10.
+**Later additions that win over earlier sections.** Section 12 (low-cost hosting), section 13 (secure lift videos) and section 14 (following and friends) were added after sections 2 to 11. Where they conflict, sections 12 to 14 are correct. In short: no AWS or Terraform, PostgreSQL-only leaderboards at launch, Cloudflare R2 for media, a quarantine-and-review pipeline for every video, and follows with private-profile requests and derived friends. Video is built last, in Phase 7, after the app has been released without it. Subscriptions come right after in Phase 8 (section 15) and control who can verify lifts. Until then every lift is unverified, and the app shows only the Unverified board. The "pending" lift state from section 5.4 is dropped in favor of the two boards in section 13.10. Section 16 (decided 2026-12-02) wins over everything before it on uploads: lift videos are the only upload, for Premium subscribers only (invited testers in Phase 7); photo posts are removed, and profile pictures are off until after launch.
 
 **Working agreements for Claude Code (also copy into `CLAUDE.md`):**
 
@@ -189,7 +189,7 @@ All endpoints live under `/api/v1`, return JSON, use cursor pagination, and requ
 
 **5.5 Feed**
 
-- Posts are either a record post (auto-generated from a lift, showing old rank, new rank and the gym) or a text and photo post.
+- Posts are either a record post (auto-generated from a lift, showing old rank, new rank and the gym) or a text post. (Photo posts were built in Phase 4 and are removed at the start of Phase 6, and profile pictures are switched off until after launch; see section 16.)
 - Two tabs: Following and Nearby (posts from gyms within 25 km). Both load 20 posts per page using a cursor, newest first.
 - Likes toggle and comments are one level deep in the MVP. Both update counts through a background job, so the UI shows the change instantly.
 - Blocked users never appear anywhere. Deleting a post removes its comments and likes.
@@ -456,19 +456,19 @@ Done when: every moderator action appears in the audit log and a banned user's s
 
 **Phase 6: Hardening and release**
 
-> Run the full test suite and the weekly load test. Fix every finding from Semgrep, CodeQL, ZAP and dependency scans. Complete the store checklist in section 9, the privacy policy draft, the runbooks, and the production deployment from section 12. Produce a release report listing coverage, p95 latencies, open risks, and anything that deviated from this plan.
+> First, per section 16.1: remove photo posts and switch profile picture uploads off. Then run the full test suite and the weekly load test. Fix every finding from Semgrep, CodeQL, ZAP and dependency scans. Complete the store checklist in section 9, the privacy policy draft, the runbooks, and the production deployment from section 12. Produce a release report listing coverage, p95 latencies, open risks, and anything that deviated from this plan.
 
 Done when: the penetration test from section 11 has no open high findings and the TestFlight build passes the crash-free threshold.
 
 **Phase 7: Lift videos (built last, after the app is released without them)**
 
-> Build the video feature from section 13 behind a feature flag. Add the `videos` and `user_trust` migrations and `lifts.video_id`. Build the quarantine and media buckets, pre-signed uploads, the sandboxed ffmpeg worker, the Python scoring service, the `decide` function with thresholds in config, the admin review queue, video reports, visibility settings and cleanup on account deletion. Start with every video going to human review. Then turn on the Verified tab and the verification rules from section 13.10, so a lift moves to the Verified board when its video is approved. Mobile: record or pick a video on the lift form, upload progress, a status on the lift (processing, in review, approved), and videos on profiles and gym board rows.
+> Build the video feature from section 13 behind a feature flag. Add the `videos` and `user_trust` migrations and `lifts.video_id`. Build the quarantine and media buckets, pre-signed uploads, the sandboxed ffmpeg worker, the Python scoring service, the `decide` function with thresholds in config, the admin review queue, video reports, visibility settings and cleanup on account deletion. Only invited testers can upload (`verification.policy=TESTERS_ONLY`, section 16.2), and every video goes to human review. Apply for a hash-matching service for known abuse material; until it is in place no video is auto-approved. Then turn on the Verified tab and the verification rules from section 13.10, so a lift moves to the Verified board when its video is approved. Mobile: record or pick a video on the lift form, upload progress, a status on the lift (processing, in review, approved), and videos on profiles and gym board rows.
 
 Done when: every test in section 13.9 passes, a wrong-type, oversized or too-long file is rejected before it reaches the worker, a pending video is invisible to everyone except its owner and moderators, and the model-quality bar on the labeled test set is met.
 
 **Phase 8: Subscription**
 
-> Build the subscription feature from section 15. Add the `subscriptions` and `billing_events` migrations, the `verification.policy` setting with the three modes and the `mayUploadVerificationVideo` rule, the entitlement, sync and webhook endpoints with signature checks and idempotency, and the lapse and refund rules. Write the billing ADR first. Mobile: the paywall shown when someone taps Verify on a lift, purchase and restore flows, and an entitlement status screen. Ship with the policy still on `FREE_BETA`, then switch it on the server.
+> Build the subscription feature from section 15. Add the `subscriptions` and `billing_events` migrations, the `verification.policy` setting with its two modes (section 16.2) and the `mayUploadVerificationVideo` rule, the entitlement, sync and webhook endpoints with signature checks and idempotency, and the lapse and refund rules. Write the billing ADR first. Mobile: the paywall shown when someone taps Verify on a lift, purchase and restore flows, and an entitlement status screen. Ship with the policy still on `TESTERS_ONLY`, then switch it to `PAID_ONLY` on the server.
 
 Done when: every test in section 15.8 passes, sandbox purchases for both stores update entitlement through the webhooks, and switching the policy changes who can upload without an app release.
 
@@ -493,7 +493,7 @@ Claude Code can write this app and its tests. These items need a person, and som
 - [ ] Minimum age: 18+ (default, simplest legally)
 - [ ] Auth: in-house with Spring Security (default) or a managed provider
 - [ ] First launch city and gyms
-- [ ] Subscription policy after the beta: verification for subscribers only (default) or a small free monthly allowance (section 15)
+- [x] Subscription policy: lift videos for subscribers only, invited testers before payments exist (decided 2026-12-02, section 16)
 
 **One caution on scope.** This is a large product: five features that are each a project of their own, plus security, moderation and store review. If you build it solo with Claude Code, expect months, not weeks, mostly in review, device testing and fixing. If you need a faster first version, ship Phases 0 to 3 (accounts, map, lifts, leaderboards) and add the feed afterward; the leaderboard is what makes the app different.
 
@@ -567,7 +567,7 @@ A worker container with no outbound network access, a memory limit and a time li
 
 **13.4 Layer 4: automated checks on the frames**
 
-A small Python service (FastAPI, ONNX Runtime, CPU only) running next to the worker scores the frames with open-source models. Check the license of each model before using it commercially.
+A small Python service (FastAPI, ONNX Runtime, CPU only) running next to the worker scores the frames with open-source models. Profile pictures will reuse it when they come back (section 16.3). Check the license of each model before using it commercially.
 
 - **Explicit content score** from an open-source NSFW image classifier. This is the safety check.
 - **Lifting score** from an open-source image-text model such as CLIP, comparing each frame against prompts like "a person lifting a barbell in a gym" and "something else". This is the "is it a lift" check.
@@ -716,10 +716,12 @@ Everything stays free except one thing: adding lifts to the Verified boards. Pre
 | Gym map and viewing every board, including Verified | Yes | Yes |
 | Logging lifts (they appear on the Unverified board) | Yes | Yes |
 | Uploading a verification video, so a lift moves to the Verified board | No | Yes |
-| Green check and Verified bests on the profile | Only for lifts verified while subscribed or during the beta | Yes |
+| Green check and Verified bests on the profile | Only for lifts verified while subscribed or as an invited tester | Yes |
 | Later extras (progress analytics, bracket comparisons, rival alerts) | Basic | Full |
 
 **15.2 The policy switch**
+
+**Replaced by section 16.2:** only `TESTERS_ONLY` (Phase 7) and `PAID_ONLY` (Phase 8) are built; the table and code below are kept for history.
 
 One server-side setting, `verification.policy`, controls who may upload verification videos. It is read on every upload request, so changing it needs no app release.
 
@@ -743,7 +745,7 @@ public boolean mayUploadVerificationVideo(User user, VerificationPolicy policy, 
 **15.3 Rules that keep verification trustworthy**
 
 - Paying never skips moderation. Every verified lift follows section 13, including forced human review for any lift that would enter the top 3 of a Verified board.
-- A lift verified while subscribed (or during the beta) stays verified if the subscription lapses, so the boards stay trustworthy. New uploads stop until the person resubscribes.
+- A lift verified while subscribed (or as an invited tester) stays verified if the subscription lapses, so the boards stay trustworthy. New uploads stop until the person resubscribes.
 - Videos already stored count toward the 100-video cap and stay available after a lapse.
 - If a subscription is refunded or revoked by the store, new uploads stop immediately; existing verified lifts are left alone unless a moderator finds them fake.
 
@@ -775,12 +777,50 @@ public boolean mayUploadVerificationVideo(User user, VerificationPolicy policy, 
 
 **15.7 Launch order**
 
-Ship Phase 7 with `FREE_BETA`, watch how many lifts get verified and how much storage that uses, then ship Phase 8 and switch to `PAID_ONLY` (or `FREE_ALLOWANCE`). Choose prices after the beta, using what you see. A mature app like Strava charges $79.99 a year, but a new niche app will probably need to price lower and test.
+Ship Phase 7 with `TESTERS_ONLY` (section 16.2), watch how testers use it and how much storage that uses, then ship Phase 8 and switch to `PAID_ONLY`. Choose prices after the tester period, using what you see. A mature app like Strava charges $79.99 a year, but a new niche app will probably need to price lower and test.
 
 **15.8 Tests**
 
-- The policy function for every mode, subscriber state and allowance boundary.
+- The policy function for both modes, every subscriber state, and tester and non-tester accounts.
 - A client that claims to be subscribed is rejected; an expired, revoked or refunded subscription blocks new uploads.
 - A replayed webhook changes nothing; a webhook with a bad signature is rejected.
 - A lapse leaves earlier verified lifts verified; resubscribing restores uploads.
 - A subscriber's would-be top-3 verified lift still goes to human review.
+
+## 16. What can be uploaded: lift videos for Premium only, no other images for now (decided 2026-12-02; wins over sections 5, 10, 13 and 15 where they conflict)
+
+The owner is the only moderator, so the app limits what can be uploaded at all. That keeps the review work small and makes abuse cost money. Decision record: `docs/adr/0018-upload-rules.md`.
+
+| What | Who can upload |
+| --- | --- |
+| Lift videos | Premium subscribers (Phase 8); invited testers in Phase 7. The full pipeline in section 13 applies, and paying never skips a check |
+| Photo posts | Nobody: removed. Posts are text, plus the record posts generated from lifts |
+| Profile pictures | Nobody for now: everyone shows the default picture. Added back after launch, together with the checks in 16.3 |
+
+The app therefore launches in Phase 6 with no uploaded images or videos at all.
+
+**16.1 Photo posts and profile pictures are taken out (start of Phase 6)**
+
+- **Photo posts:** remove the post photo upload purpose, the photo fields on posts, the server's photo processing and the photo picker in the post composer. A new Flyway migration drops the photo columns, and stored post photos are deleted from both buckets.
+- **Profile pictures:** a server setting (`liftboard.media.avatars-enabled`, off) makes the avatar endpoints refuse uploads, and the app hides the option and always shows the default picture. The avatar code from Phase 1 stays, because it comes back in 16.3. Stored avatars are deleted, and `avatar_key` is cleared.
+- Update `docs/api/openapi.json` and regenerate the app's API types. Only test accounts exist, so no real user loses anything.
+
+**16.2 Lift videos are paid-only**
+
+- The `verification.policy` setting from section 15.2 has two modes instead of three:
+  - `TESTERS_ONLY`: only accounts a moderator has marked as video testers (an audited admin action) may upload. Phase 7 ships with this, and every tester video goes to human review.
+  - `PAID_ONLY`: active Premium subscribers only. Phase 8 switches to this.
+- `FREE_BETA` and `FREE_ALLOWANCE` are dropped.
+- Paying never skips moderation: a subscriber's first videos go to human review (section 13.5), and a would-be top-3 verified lift always does (section 13.10).
+- **Known child abuse material:** in Phase 7, apply for a free hash-matching service for video frames (for example Microsoft PhotoDNA) and confirm the NCMEC reporting requirements. Until a hash check is in place, no video is auto-approved: every one goes to human review, whatever the uploader's trust. Get legal advice before videos go live (section 13.8).
+
+**16.3 Profile pictures later (after launch, not scheduled)**
+
+When profile pictures come back, each new one is held in quarantine and scanned before anyone else sees it, using the scanning service from Phase 7: hash matching against known abuse images, the nudity classifier, CLIP prompts for gore, weapons and hate symbols, OCR checked by the slur filter, and hashes of rejected pictures. Clear passes publish, clear failures are rejected with a strike, and uncertain ones go to the admin review queue. Until a hash check is in place, every new picture goes to review. Write an ADR when this is scheduled.
+
+**16.4 Tests**
+
+- No endpoint accepts a post photo, and the photo columns are gone.
+- With avatars off, the avatar upload is refused, every profile and board row returns no picture, and the setting cannot be changed by a client.
+- `TESTERS_ONLY` lets in only marked testers; `PAID_ONLY` only active subscribers; a client cannot mark itself a tester or a subscriber.
+- Without a hash check configured, the video decision never returns auto-approve.
