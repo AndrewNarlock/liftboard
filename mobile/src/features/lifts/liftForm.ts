@@ -1,4 +1,4 @@
-import type { LogLiftRequest } from '@/api/schema';
+import type { BoardRow, LogLiftRequest } from '@/api/schema';
 import { compactErrors, type FieldErrors } from '@/lib/forms';
 import { parseWeight, type WeightUnit } from '@/lib/units';
 
@@ -10,7 +10,7 @@ import type { LiftType } from '../leaderboard/labels';
  */
 
 /** The heaviest weight the server accepts for each lift, in kilograms. */
-export const LIFT_CEILINGS_KG: Readonly<Record<LiftType, number>> = { SQUAT: 600, BENCH: 450, DEADLIFT: 600, OHP: 300 };
+export const LIFT_CEILINGS_KG: Readonly<Record<LiftType, number>> = { SQUAT: 600, BENCH: 450, DEADLIFT: 600 };
 
 /** A body weight older than this must be recorded again before logging a lift. */
 export const BODY_WEIGHT_MAX_AGE_DAYS = 30;
@@ -20,7 +20,6 @@ export const LIFT_CHOICES: readonly { value: LiftType; label: string }[] = [
   { value: 'SQUAT', label: 'Squat' },
   { value: 'BENCH', label: 'Bench' },
   { value: 'DEADLIFT', label: 'Deadlift' },
-  { value: 'OHP', label: 'Overhead press' },
 ];
 
 /** What the user typed. */
@@ -110,4 +109,69 @@ export function checkLiftForm(
       ...(sendBodyWeight && bodyWeightKg !== null ? { bodyWeightKg: roundKg(bodyWeightKg) } : {}),
     },
   };
+}
+
+/**
+ * Rounds half away from zero to some decimal places, like the server's `HALF_UP`. The small nudge
+ * stops values such as 1.005, stored as 1.00499..., from rounding down.
+ */
+function roundHalfUp(value: number, places: number): number {
+  const scale = 10 ** places;
+  return Math.round(value * scale + 1e-9) / scale;
+}
+
+/**
+ * The estimated one-rep max, with the server's Epley formula, so the form can show it before the
+ * lift is sent. The server's own number is the one that counts.
+ *
+ * @param weightKg the weight lifted
+ * @param reps the reps done, 1 to 10
+ * @returns the weight itself for a single, otherwise `weight × (1 + reps / 30)`, to 2 decimals
+ */
+export function estimateOneRepMaxKg(weightKg: number, reps: number): number {
+  if (reps === 1) {
+    return weightKg;
+  }
+  return roundHalfUp(weightKg * (1 + roundHalfUp(reps / 30, 4)), 2);
+}
+
+/** Where a new lift would land on a gym's board, worked out from the board's first page. */
+export type RankPreview =
+  /** It would be the gym record. */
+  | { readonly kind: 'record' }
+  /** It would put the lifter at this rank. */
+  | { readonly kind: 'place'; readonly rank: number }
+  /** The lifter's best on the board is already as good, so their rank stays. */
+  | { readonly kind: 'unchanged'; readonly bestKg: number; readonly rank: number }
+  /** It lands below the first page, so the rank is not known yet. */
+  | { readonly kind: 'unknown' };
+
+/**
+ * Previews the rank a lift would reach, from the first page of the board it joins. Boards rank by
+ * the weight lifted, then by reps; a full tie goes to the lift logged first, so it counts as ahead.
+ *
+ * @param board the board's first page, with the lifter's own row
+ * @param weightKg the new lift's weight
+ * @param reps the new lift's reps
+ */
+export function previewRank(
+  board: { readonly rows: readonly BoardRow[]; readonly viewer?: BoardRow; readonly nextCursor?: string },
+  weightKg: number,
+  reps: number,
+): RankPreview {
+  const { viewer } = board;
+  if (viewer && atLeastAsGood(viewer, weightKg, reps)) {
+    return { kind: 'unchanged', bestKg: viewer.scoreKg, rank: viewer.rank };
+  }
+  const others = board.rows.filter((row) => !row.isViewer);
+  const ahead = others.filter((row) => atLeastAsGood(row, weightKg, reps)).length;
+  if (ahead === others.length && board.nextCursor) {
+    return { kind: 'unknown' };
+  }
+  return ahead === 0 ? { kind: 'record' } : { kind: 'place', rank: ahead + 1 };
+}
+
+/** Whether a board row ranks at or above a set of this weight and reps. */
+function atLeastAsGood(row: BoardRow, weightKg: number, reps: number): boolean {
+  return row.scoreKg > weightKg || (row.scoreKg === weightKg && (row.reps ?? 0) >= reps);
 }

@@ -1,8 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
 
 import type { InfiniteData } from '@tanstack/react-query';
 import type { PostPage } from '@/api/schema';
@@ -23,21 +22,6 @@ jest.mock('expo-location', () => ({
   getForegroundPermissionsAsync: jest.fn(),
   getLastKnownPositionAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
-}));
-
-jest.mock('expo-image-picker', () => ({
-  requestMediaLibraryPermissionsAsync: jest.fn(async () => ({ granted: true })),
-  launchImageLibraryAsync: jest.fn(),
-}));
-
-jest.mock('expo-image-manipulator', () => ({
-  SaveFormat: { JPEG: 'jpeg' },
-  ImageManipulator: {
-    manipulate: jest.fn(() => ({
-      resize: jest.fn(),
-      renderAsync: jest.fn(async () => ({ saveAsync: jest.fn(async () => ({ uri: 'file:///cache/photo.jpg' })) })),
-    })),
-  },
 }));
 
 const location = jest.mocked(Location);
@@ -139,7 +123,7 @@ describe('FeedScreen', () => {
 describe('PostCard', () => {
   it('marks a followers-only post', async () => {
     const view = await renderWithProviders(<PostCard post={post('p1', { audience: 'FOLLOWERS', gym: { id: 'g1', name: 'Iron Temple' } })} unit="KG" />);
-    expect(screen.getByText(/Iron Temple · Followers only/)).toBeOnTheScreen();
+    expect(screen.getByText('Iron Temple, Followers only')).toBeOnTheScreen();
     await view.unmount();
 
     await renderWithProviders(<PostCard post={post('p2', { gym: { id: 'g1', name: 'Iron Temple' } })} unit="KG" />);
@@ -176,16 +160,17 @@ describe('PostCard', () => {
     await renderWithProviders(<FeedScreen />);
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Like' }));
-    expect(await screen.findByText('♥ 3')).toBeOnTheScreen();
+    const unlike = await screen.findByRole('button', { name: 'Unlike' });
+    expect(within(unlike).getByText('3')).toBeOnTheScreen();
     await waitFor(() => expect(requestsOf(fetchMock)).toContain('POST /api/v1/posts/p1/like'));
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Unlike' }));
-    expect(await screen.findByText('♡ 2')).toBeOnTheScreen();
+    await fireEvent.press(unlike);
+    expect(within(await screen.findByRole('button', { name: 'Like' })).getByText('2')).toBeOnTheScreen();
 
     refuse = true;
     await fireEvent.press(screen.getByRole('button', { name: 'Like' }));
     expect(await screen.findByText('Too many attempts. Please wait a moment and try again.')).toBeOnTheScreen();
-    expect(screen.getByText('♡ 2')).toBeOnTheScreen();
+    expect(within(screen.getByRole('button', { name: 'Like' })).getByText('2')).toBeOnTheScreen();
   });
 
   it('lets the author delete after confirming, and opens the post from the comment count', async () => {
@@ -403,58 +388,18 @@ describe('NewPostScreen', () => {
     expect(router.back).not.toHaveBeenCalled();
   });
 
-  it('uploads a photo straight to storage, then posts it', async () => {
-    jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({
-      canceled: false,
-      assets: [{ uri: 'file:///picked.jpg', width: 4000, height: 3000 }],
-    } as never);
-    const calls: string[] = [];
-    const fetchMock = mockApi({
-      'POST /api/v1/media/uploads': async (request: Request) => {
-        calls.push('ticket');
-        expect(await request.json()).toMatchObject({ purpose: 'POST_PHOTO', contentType: 'image/jpeg' });
-        return jsonResponse(201, { uploadId: 'up1', url: '/api/v1/media/local/quarantine/uploads/up1?sig=a', method: 'PUT', headers: {}, expiresAt: '2099-01-01T00:00:00Z' });
-      },
-      'PUT /api/v1/media/local/quarantine/uploads/up1': () => {
-        calls.push('upload');
-        return new Response(null, { status: 200 });
-      },
-      'POST /api/v1/posts': () => {
-        calls.push('post');
-        return jsonResponse(201, post('p9'));
-      },
-    });
-    const realFetch = fetchMock.getMockImplementation()!;
-    fetchMock.mockImplementation((input, init) => {
-      const request = input instanceof Request ? input : new Request(input, init);
-      return request.url.startsWith('file:') ? Promise.resolve(new Response(new Blob(['x'.repeat(10)]))) : realFetch(request, init);
-    });
+  it('is text only: no photo button, and nothing to post until something is written', async () => {
+    const fetchMock = mockApi({ 'POST /api/v1/posts': () => jsonResponse(201, post('p9')) });
     await renderWithProviders(<NewPostScreen />);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
-    expect(await screen.findByLabelText('Chosen photo')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Add a photo' })).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: 'Followers only' }));
+    expect(screen.getByRole('button', { name: 'Post' })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('What happened?'), '  Leg day  ');
     await fireEvent.press(screen.getByRole('button', { name: 'Post' }));
 
-    await waitFor(() => expect(calls).toEqual(['ticket', 'upload', 'post']));
-    expect(await requestTo(fetchMock, 'POST', '/api/v1/posts')!.json()).toEqual({ photoUploadId: 'up1', audience: 'FOLLOWERS' });
-  });
-
-  it('explains when photo access is denied and lets a photo be removed', async () => {
-    jest.mocked(ImagePicker.requestMediaLibraryPermissionsAsync).mockResolvedValueOnce({ granted: false } as never);
-    mockApi({});
-    await renderWithProviders(<NewPostScreen />);
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
-    expect(await screen.findByText('Allow photo access in Settings to add a photo.')).toBeOnTheScreen();
-
-    jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({
-      canceled: false,
-      assets: [{ uri: 'file:///picked.jpg', width: 800, height: 600 }],
-    } as never);
-    await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Remove photo' }));
-    expect(screen.queryByLabelText('Chosen photo')).toBeNull();
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(await requestTo(fetchMock, 'POST', '/api/v1/posts')!.json()).toEqual({ body: 'Leg day', audience: 'FOLLOWERS' });
   });
 
   it('shows why the server refused a post', async () => {

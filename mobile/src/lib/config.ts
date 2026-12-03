@@ -54,32 +54,56 @@ export const apiBaseUrl = resolveApiBaseUrl({
 
 /** Inputs for {@link resolveMapStyleUrl}. */
 export interface MapStyleInput {
-  /** The value of `EXPO_PUBLIC_MAP_STYLE_URL`, if set. */
+  /** The configured value, if set. */
   readonly configured: string | undefined;
+  /** The style to use when nothing is configured. Defaults to {@link DEFAULT_MAP_STYLE_URL}. */
+  readonly fallback?: string;
+  /** The setting's name, for the error message. Defaults to `EXPO_PUBLIC_MAP_STYLE_URL`. */
+  readonly setting?: string;
 }
 
-/** OpenFreeMap's "liberty" style: free, no account or key, OpenStreetMap data (docs/adr/0008). */
-export const DEFAULT_MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+/**
+ * OpenFreeMap's "positron" style: a quiet grey map that lets the gym pins and lift colors stand out.
+ * Free, no account or key, OpenStreetMap data (docs/adr/0008, docs/adr/0019).
+ */
+export const DEFAULT_MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+
+/** OpenFreeMap's "dark" style, for the dark theme (docs/adr/0019). */
+export const DEFAULT_DARK_MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
 
 /**
  * Decides which map style (streets, labels, colors) the map loads.
  *
- * @returns `EXPO_PUBLIC_MAP_STYLE_URL` if set, otherwise {@link DEFAULT_MAP_STYLE_URL}
+ * @returns the configured value if set, otherwise the fallback
  * @throws if the configured value is not an https URL
  */
-export function resolveMapStyleUrl({ configured }: MapStyleInput): string {
+export function resolveMapStyleUrl({
+  configured,
+  fallback = DEFAULT_MAP_STYLE_URL,
+  setting = 'EXPO_PUBLIC_MAP_STYLE_URL',
+}: MapStyleInput): string {
   const value = configured?.trim();
   if (!value) {
-    return DEFAULT_MAP_STYLE_URL;
+    return fallback;
   }
   if (!/^https:\/\/[^\s]+$/i.test(value)) {
-    throw new Error('EXPO_PUBLIC_MAP_STYLE_URL must be an https URL.');
+    throw new Error(`${setting} must be an https URL.`);
   }
   return value;
 }
 
-/** The map style this build loads. Public by design. */
-export const mapStyleUrl = resolveMapStyleUrl({ configured: process.env.EXPO_PUBLIC_MAP_STYLE_URL });
+/**
+ * The map styles this build loads, one per theme. Public by design. `EXPO_PUBLIC_MAP_STYLE_URL`
+ * replaces the light style and `EXPO_PUBLIC_MAP_STYLE_URL_DARK` the dark one.
+ */
+export const mapStyleUrls = {
+  light: resolveMapStyleUrl({ configured: process.env.EXPO_PUBLIC_MAP_STYLE_URL }),
+  dark: resolveMapStyleUrl({
+    configured: process.env.EXPO_PUBLIC_MAP_STYLE_URL_DARK,
+    fallback: DEFAULT_DARK_MAP_STYLE_URL,
+    setting: 'EXPO_PUBLIC_MAP_STYLE_URL_DARK',
+  }),
+} as const;
 
 /**
  * Where the map opens when the user's location is unknown: the launch area, University Place, WA

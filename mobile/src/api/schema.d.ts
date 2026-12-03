@@ -735,7 +735,7 @@ export interface paths {
         };
         /**
          * A gym's board
-         * @description Each lifter appears once, with their best lift matching every filter, ranked by estimated one-rep max (equal scores: whoever lifted first). Age group and weight class are the lifter's when they lifted. Lifters who hide body stats are left out of age-group and weight-class boards.
+         * @description Each lifter appears once, with their best lift matching every filter, ranked by the weight lifted (equal weights: more reps, then whoever lifted first). Age group and weight class are the lifter's when they lifted. The open division includes everyone. Lifters who hide body stats are left out of age-group and weight-class boards.
          */
         readonly get: operations["getLeaderboard"];
         readonly put?: never;
@@ -754,8 +754,8 @@ export interface paths {
             readonly cookie?: never;
         };
         /**
-         * The number to beat in my bracket
-         * @description Uses the caller's division, age group today and weight class at their latest body weight, on the all-time board.
+         * The number to beat on a board
+         * @description Takes the same filters as `GET /gyms/{id}/leaderboard`, so the card always matches the board on screen.
          */
         readonly get: operations["getBeatThis"];
         readonly put?: never;
@@ -1018,8 +1018,8 @@ export interface paths {
         readonly get?: never;
         readonly put?: never;
         /**
-         * Post a lift or a text and photo
-         * @description With `liftId`, posts one of my lifts with the rank it reached at its gym. Without, a text post with a body, a photo (upload with purpose POST_PHOTO first) or both. At most 30 a day.
+         * Post a lift or some text
+         * @description With `liftId`, posts one of my lifts with the rank it reached at its gym. Without, a text post with a body. At most 30 a day.
          */
         readonly post: operations["createPost"];
         readonly delete?: never;
@@ -1582,7 +1582,7 @@ export interface components {
         };
         readonly BeatThis: {
             /** @enum {string} */
-            readonly board: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP" | "TOTAL";
+            readonly board: "SQUAT" | "BENCH" | "DEADLIFT" | "TOTAL";
             readonly bracket: components["schemas"]["Bracket"];
             readonly gapKg?: number;
             readonly leader?: components["schemas"]["BoardRow"];
@@ -1597,7 +1597,7 @@ export interface components {
         };
         readonly Board: {
             /** @enum {string} */
-            readonly board: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP" | "TOTAL";
+            readonly board: "SQUAT" | "BENCH" | "DEADLIFT" | "TOTAL";
             readonly nextCursor?: string;
             readonly rows: readonly components["schemas"]["BoardRow"][];
             /** @enum {string} */
@@ -1618,6 +1618,7 @@ export interface components {
             readonly deadliftKg?: number;
             /** @enum {string} */
             readonly division: "MEN" | "WOMEN" | "OPEN";
+            readonly e1rmKg?: number;
             readonly isViewer: boolean;
             /** Format: uuid */
             readonly liftId?: string;
@@ -1645,9 +1646,10 @@ export interface components {
         };
         readonly Bracket: {
             /** @enum {string} */
-            readonly ageGroup: "AGE_18_24" | "AGE_25_29" | "AGE_30_34" | "AGE_35_39" | "AGE_40_44" | "AGE_45_49" | "AGE_50_54" | "AGE_55_59" | "AGE_60_PLUS";
+            readonly ageGroup?: "AGE_18_24" | "AGE_25_29" | "AGE_30_34" | "AGE_35_39" | "AGE_40_44" | "AGE_45_49" | "AGE_50_54" | "AGE_55_59" | "AGE_60_PLUS";
             /** @enum {string} */
             readonly division: "MEN" | "WOMEN" | "OPEN";
+            readonly mine: boolean;
             readonly weightClass?: string;
         };
         readonly Comment: {
@@ -1674,14 +1676,12 @@ export interface components {
             readonly gymId?: string;
             /** Format: uuid */
             readonly liftId?: string;
-            /** Format: uuid */
-            readonly photoUploadId?: string;
         };
         readonly CreateUploadRequest: {
             /** @example image/jpeg */
             readonly contentType: string;
             /** @enum {string} */
-            readonly purpose: "AVATAR" | "POST_PHOTO";
+            readonly purpose: "AVATAR";
             /**
              * Format: int64
              * @example 348112
@@ -1753,7 +1753,7 @@ export interface components {
             readonly achievedAt: string;
             readonly e1rmKg: number;
             /** @enum {string} */
-            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT";
             readonly lifter: components["schemas"]["Lifter"];
             /** Format: int32 */
             readonly reps: number;
@@ -1804,14 +1804,16 @@ export interface components {
         readonly HeldRecord: {
             /** Format: date-time */
             readonly achievedAt: string;
-            readonly e1rmKg: number;
             /** Format: uuid */
             readonly gymId: string;
             readonly gymName?: string;
             /** @enum {string} */
-            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT";
+            /** Format: int32 */
+            readonly reps: number;
             /** @enum {string} */
             readonly tier: "UNVERIFIED" | "VERIFIED";
+            readonly weightKg: number;
         };
         readonly Lift: {
             readonly e1rmKg: number;
@@ -1821,7 +1823,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             /** @enum {string} */
-            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT";
             readonly note?: string;
             /** Format: date-time */
             readonly performedAt: string;
@@ -1839,7 +1841,7 @@ export interface components {
             /** Format: int64 */
             readonly liftCount: number;
             /** @enum {string} */
-            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT";
             /** Format: date-time */
             readonly performedAt: string;
             /** Format: int32 */
@@ -1872,7 +1874,7 @@ export interface components {
             /** Format: double */
             readonly latitude?: number;
             /** @enum {string} */
-            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT";
             /** Format: double */
             readonly longitude?: number;
             readonly note?: string;
@@ -1939,7 +1941,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             /** @enum {string} */
-            readonly liftType?: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            readonly liftType?: "SQUAT" | "BENCH" | "DEADLIFT";
             /** Format: uuid */
             readonly postId?: string;
             readonly read: boolean;
@@ -2004,7 +2006,6 @@ export interface components {
             /** Format: int32 */
             readonly likeCount: number;
             readonly likedByMe: boolean;
-            readonly photoUrl?: string;
             readonly record?: components["schemas"]["PostRecord"];
         };
         readonly PostAuthor: {
@@ -2026,7 +2027,7 @@ export interface components {
             /** Format: uuid */
             readonly liftId: string;
             /** @enum {string} */
-            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT";
             /** Format: int32 */
             readonly newRank?: number;
             /** Format: int32 */
@@ -2038,11 +2039,11 @@ export interface components {
             readonly weightKg: number;
         };
         readonly ProgressPoint: {
-            readonly bestE1rmKg: number;
+            readonly bestWeightKg: number;
             /** Format: date */
             readonly day: string;
             /** @enum {string} */
-            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP";
+            readonly liftType: "SQUAT" | "BENCH" | "DEADLIFT";
         };
         readonly PublicProfile: {
             readonly avatarUrl?: string;
@@ -3748,12 +3749,15 @@ export interface operations {
     readonly getLeaderboard: {
         readonly parameters: {
             readonly query: {
-                readonly board: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP" | "TOTAL";
+                readonly board: "SQUAT" | "BENCH" | "DEADLIFT" | "TOTAL";
                 readonly tier?: "UNVERIFIED" | "VERIFIED";
+                /** @description `MEN` or `WOMEN`; `OPEN` or left out for everyone */
                 readonly division?: "MEN" | "WOMEN" | "OPEN";
                 readonly ageGroup?: "AGE_18_24" | "AGE_25_29" | "AGE_30_34" | "AGE_35_39" | "AGE_40_44" | "AGE_45_49" | "AGE_50_54" | "AGE_55_59" | "AGE_60_PLUS";
-                /** @description A code from `GET /leaderboard/options`, for example `83` or `120+`; needs `division` */
+                /** @description A code from `GET /leaderboard/options` for the division (the open classes when no division is given), for example `83` or `120+` */
                 readonly weightClass?: string;
+                /** @description Use the caller's own division, age group today and weight class at their latest body weight, in place of `division`, `ageGroup` and `weightClass` */
+                readonly myBracket?: boolean;
                 readonly range?: "ALL_TIME" | "THIS_YEAR" | "THIS_MONTH";
                 readonly singlesOnly?: boolean;
                 /** @description From the previous page's `nextCursor` */
@@ -3801,8 +3805,14 @@ export interface operations {
     readonly getBeatThis: {
         readonly parameters: {
             readonly query: {
-                readonly board: "SQUAT" | "BENCH" | "DEADLIFT" | "OHP" | "TOTAL";
+                readonly board: "SQUAT" | "BENCH" | "DEADLIFT" | "TOTAL";
                 readonly tier?: "UNVERIFIED" | "VERIFIED";
+                readonly division?: "MEN" | "WOMEN" | "OPEN";
+                readonly ageGroup?: "AGE_18_24" | "AGE_25_29" | "AGE_30_34" | "AGE_35_39" | "AGE_40_44" | "AGE_45_49" | "AGE_50_54" | "AGE_55_59" | "AGE_60_PLUS";
+                readonly weightClass?: string;
+                readonly myBracket?: boolean;
+                readonly range?: "ALL_TIME" | "THIS_YEAR" | "THIS_MONTH";
+                readonly singlesOnly?: boolean;
             };
             readonly header?: never;
             readonly path: {
@@ -3819,6 +3829,15 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["BeatThis"];
+                };
+            };
+            /** @description A filter is not valid. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
                 };
             };
             /** @description No such gym, or the Verified board is not available yet. */
@@ -4074,6 +4093,15 @@ export interface operations {
                     readonly "application/problem+json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description Profile picture uploads are switched off for now. */
+            readonly 403: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
             /** @description Too many uploads. */
             readonly 429: {
                 headers: {
@@ -4284,7 +4312,7 @@ export interface operations {
                     readonly "application/json": components["schemas"]["Post"];
                 };
             };
-            /** @description A value was not accepted, or the photo is not an acceptable image. */
+            /** @description A value was not accepted. */
             readonly 400: {
                 headers: {
                     readonly [name: string]: unknown;
@@ -4293,7 +4321,7 @@ export interface operations {
                     readonly "application/problem+json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description No such lift among mine, gym, or upload. */
+            /** @description No such lift among mine, or no such gym. */
             readonly 404: {
                 headers: {
                     readonly [name: string]: unknown;
@@ -4700,6 +4728,15 @@ export interface operations {
             };
             /** @description The file is missing or is not an acceptable image. */
             readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Profile pictures are switched off for now. */
+            readonly 403: {
                 headers: {
                     readonly [name: string]: unknown;
                 };

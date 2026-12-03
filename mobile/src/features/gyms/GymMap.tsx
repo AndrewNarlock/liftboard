@@ -3,15 +3,17 @@ import {
   GeoJSONSource,
   Layer,
   Map as MapLibreMap,
+  Marker,
   UserLocation,
   type CameraRef,
   type GeoJSONSourceRef,
 } from '@maplibre/maplibre-react-native';
 import { useImperativeHandle, useMemo, useRef, type Ref } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { GymSummary } from '@/api/schema';
-import { mapStyleUrl } from '@/lib/config';
+import { Icon } from '@/components/Icon';
+import { mapStyleUrls } from '@/lib/config';
 import { useTheme } from '@/theme';
 
 import type { LatLng } from './gymsApi';
@@ -39,6 +41,8 @@ export interface GymMapProps {
   readonly onAreaChange: (bounds: MapBounds) => void;
   /** Called when the user taps a single gym pin. */
   readonly onGymPress: (gymId: string) => void;
+  /** The gym whose panel is open; its pin is drawn larger. */
+  readonly selectedGymId?: string | null;
   /** Lets the screen move the camera. */
   readonly ref?: Ref<GymMapHandle>;
 }
@@ -50,14 +54,26 @@ const COUNT_FONT = ['Noto Sans Bold'];
 
 /**
  * The gym map. Every use of the map library is inside this file, so the library can be swapped
- * (docs/adr/0008). Clustering happens on the phone, as docs/PLAN.md section 6.1 asks.
+ * (docs/adr/0008). Clustering happens on the phone, as docs/PLAN.md section 6.1 asks. Gyms are small
+ * rings, groups are solid circles with a count, and the selected gym is a large medallion; the map
+ * style follows the light or dark theme (docs/adr/0019).
  */
-export function GymMap({ initialCenter, initialZoom, gyms, showUserLocation, onAreaChange, onGymPress, ref }: GymMapProps) {
-  const { colors } = useTheme();
+export function GymMap({
+  initialCenter,
+  initialZoom,
+  gyms,
+  showUserLocation,
+  onAreaChange,
+  onGymPress,
+  selectedGymId = null,
+  ref,
+}: GymMapProps) {
+  const { colors, isDark } = useTheme();
   const camera = useRef<CameraRef>(null);
   const source = useRef<GeoJSONSourceRef>(null);
   const currentCenter = useRef<LatLng>(initialCenter);
   const data = useMemo(() => toFeatureCollection(gyms), [gyms]);
+  const selected = gyms.find((gym) => gym.id === selectedGymId) ?? null;
 
   useImperativeHandle(ref, () => ({
     flyTo: (center, zoom) => {
@@ -69,7 +85,7 @@ export function GymMap({ initialCenter, initialZoom, gyms, showUserLocation, onA
   return (
     <MapLibreMap
       style={StyleSheet.absoluteFill}
-      mapStyle={mapStyleUrl}
+      mapStyle={isDark ? mapStyleUrls.dark : mapStyleUrls.light}
       attribution
       attributionPosition={{ bottom: 8, right: 8 }}
       logo={false}
@@ -113,17 +129,16 @@ export function GymMap({ initialCenter, initialZoom, gyms, showUserLocation, onA
           filter={['has', 'point_count']}
           paint={{
             'circle-color': colors.primary,
-            'circle-opacity': 0.85,
             'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 50, 26],
-            'circle-stroke-color': colors.onPrimary,
-            'circle-stroke-width': 2,
+            'circle-stroke-color': colors.surface,
+            'circle-stroke-width': 3,
           }}
         />
         <Layer
           type="symbol"
           id="gym-cluster-counts"
           filter={['has', 'point_count']}
-          layout={{ 'text-field': ['get', 'point_count_abbreviated'], 'text-font': COUNT_FONT, 'text-size': 13 }}
+          layout={{ 'text-field': ['get', 'point_count_abbreviated'], 'text-font': COUNT_FONT, 'text-size': 14 }}
           paint={{ 'text-color': colors.onPrimary }}
         />
         <Layer
@@ -131,10 +146,10 @@ export function GymMap({ initialCenter, initialZoom, gyms, showUserLocation, onA
           id="gym-points"
           filter={['!', ['has', 'point_count']]}
           paint={{
-            'circle-color': colors.primary,
-            'circle-radius': 9,
-            'circle-stroke-color': colors.onPrimary,
-            'circle-stroke-width': 2,
+            'circle-color': colors.surface,
+            'circle-radius': 6,
+            'circle-stroke-color': colors.primary,
+            'circle-stroke-width': 3.5,
           }}
         />
         <Layer
@@ -153,6 +168,32 @@ export function GymMap({ initialCenter, initialZoom, gyms, showUserLocation, onA
           paint={{ 'text-color': colors.text, 'text-halo-color': colors.background, 'text-halo-width': 1.5 }}
         />
       </GeoJSONSource>
+      {selected ? (
+        <Marker id="selected-gym" lngLat={[selected.longitude, selected.latitude]} anchor="center">
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[styles.medallion, { backgroundColor: colors.primary, borderColor: colors.surface, shadowColor: colors.shadow }]}
+          >
+            <Icon name="barbell" color={colors.onPrimary} size={26} />
+          </View>
+        </Marker>
+      ) : null}
     </MapLibreMap>
   );
 }
+
+const styles = StyleSheet.create({
+  medallion: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowOpacity: 1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
+});

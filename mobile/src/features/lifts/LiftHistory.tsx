@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import type { Lift } from '@/api/schema';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { WeightText } from '@/components/WeightText';
 import { submitMessage } from '@/lib/forms';
 import { formatWeight, type WeightUnit } from '@/lib/units';
 import { useTheme } from '@/theme';
@@ -29,78 +30,92 @@ function day(iso: string): string {
 
 /** A user's lifts, newest first, a page at a time. The owner can delete a lift after confirming. */
 export function LiftHistory({ username, unit, canDelete }: LiftHistoryProps) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors } = useTheme();
   const history = useLiftHistory(username);
   const lifts = history.data?.pages.flatMap((page) => page.lifts) ?? [];
 
   return (
-    <View style={[styles.card, { borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm, backgroundColor: colors.surface }]}>
+    <View style={styles.section}>
       <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
         Recent lifts
       </Text>
-      {history.isPending ? <ActivityIndicator accessibilityLabel="Loading lifts" color={colors.primary} /> : null}
-      {history.isError ? <Text style={{ color: colors.textMuted }}>{submitMessage(history.error)}</Text> : null}
-      {history.isSuccess && lifts.length === 0 ? <Text style={{ color: colors.textMuted }}>No lifts logged yet.</Text> : null}
-      {lifts.map((lift) => (
-        <LiftRow key={lift.id} lift={lift} unit={unit} canDelete={canDelete} />
-      ))}
+      {history.isPending ? <ActivityIndicator accessibilityLabel="Loading lifts" color={colors.text} /> : null}
+      {history.isError ? <Text style={[styles.text, { color: colors.textMuted }]}>{submitMessage(history.error)}</Text> : null}
+      {history.isSuccess && lifts.length === 0 ? <Text style={[styles.text, { color: colors.textMuted }]}>No lifts logged yet.</Text> : null}
+      {lifts.length > 0 ? (
+        <View>
+          {lifts.map((lift) => (
+            <LiftRow key={lift.id} lift={lift} unit={unit} canDelete={canDelete} />
+          ))}
+        </View>
+      ) : null}
       {history.hasNextPage ? (
-        <PrimaryButton label="Show more lifts" variant="secondary" loading={history.isFetchingNextPage} onPress={() => void history.fetchNextPage()} />
+        <PrimaryButton
+          label="Show more lifts"
+          variant="secondary"
+          size="sm"
+          loading={history.isFetchingNextPage}
+          onPress={() => void history.fetchNextPage()}
+        />
       ) : null}
     </View>
   );
 }
 
 function LiftRow({ lift, unit, canDelete }: { readonly lift: Lift; readonly unit: WeightUnit; readonly canDelete: boolean }) {
-  const { colors, spacing } = useTheme();
+  const { colors, plates } = useTheme();
   const [confirming, setConfirming] = useState(false);
   const remove = useDeleteLift();
   const label = `${BOARD_LABELS[lift.liftType]} ${formatWeight(lift.weightKg, unit)} × ${lift.reps}`;
   return (
-    <View style={{ gap: spacing.xs }}>
+    <View style={[styles.lift, { borderBottomColor: colors.divider }]}>
       <View style={styles.row}>
-        <View style={styles.shrink}>
-          <Text style={{ color: colors.text, fontWeight: '600' }}>{label}</Text>
-          <Text style={{ color: colors.textMuted, fontSize: 12 }}>
-            {[day(lift.performedAt), lift.gymName, lift.verificationStatus === 'VERIFIED' ? '✓ Verified' : 'Unverified']
-              .filter(Boolean)
-              .join(' · ')}
+        <View style={[styles.dot, { backgroundColor: plates[lift.liftType].color }]} />
+        <View style={styles.grow}>
+          <Text style={[styles.name, { color: colors.text }]}>{label}</Text>
+          <Text style={[styles.meta, { color: colors.textMuted }]}>
+            {[day(lift.performedAt), lift.gymName, lift.verificationStatus === 'VERIFIED' ? '✓ Verified' : 'Unverified'].filter(Boolean).join(', ')}
           </Text>
-          {lift.note ? <Text style={{ color: colors.text, fontSize: 13 }}>{lift.note}</Text> : null}
+          {lift.note ? <Text style={[styles.note, { color: colors.text }]}>{lift.note}</Text> : null}
         </View>
-        <Text style={{ color: colors.text, fontWeight: '700' }}>{formatWeight(lift.e1rmKg, unit)}</Text>
+        <WeightText kg={lift.weightKg} unit={unit} size={16} />
       </View>
-      {canDelete ? (
-        <View style={[styles.actions, { gap: spacing.md }]}>
-          {confirming ? (
+      <View style={styles.actions}>
+        {canDelete ? (
+          confirming ? (
             <>
               <Pressable accessibilityRole="button" accessibilityLabel={`Confirm delete ${label}`} onPress={() => remove.mutate(lift.id)} hitSlop={8}>
-                <Text style={{ color: colors.danger, fontWeight: '600' }}>{remove.isPending ? 'Deleting…' : 'Delete for good'}</Text>
+                <Text style={[styles.link, { color: colors.danger }]}>{remove.isPending ? 'Deleting…' : 'Delete for good'}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Keep it" onPress={() => setConfirming(false)} hitSlop={8}>
-                <Text style={{ color: colors.primary }}>Keep it</Text>
+                <Text style={[styles.link, { color: colors.text }]}>Keep it</Text>
               </Pressable>
             </>
           ) : (
             <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${label}`} onPress={() => setConfirming(true)} hitSlop={8}>
-              <Text style={{ color: colors.textMuted, fontSize: 13 }}>Delete</Text>
+              <Text style={[styles.meta, { color: colors.textMuted }]}>Delete</Text>
             </Pressable>
-          )}
-        </View>
-      ) : (
-        <View style={styles.actions}>
+          )
+        ) : (
           <ReportLink targetType="LIFT" targetId={lift.id} accessibilityLabel={`Report ${label}`} />
-        </View>
-      )}
-      {remove.isError ? <Text style={{ color: colors.danger, fontSize: 13 }}>{submitMessage(remove.error)}</Text> : null}
+        )}
+      </View>
+      {remove.isError ? <Text style={[styles.meta, { color: colors.danger }]}>{submitMessage(remove.error)}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1 },
-  heading: { fontSize: 18, fontWeight: '700' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
-  shrink: { flexShrink: 1 },
-  actions: { flexDirection: 'row' },
+  section: { gap: 4 },
+  heading: { fontSize: 17, fontWeight: '700', marginBottom: 4 },
+  text: { fontSize: 15, lineHeight: 21 },
+  lift: { gap: 6, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  dot: { width: 10, height: 10, borderRadius: 5, marginTop: 6 },
+  grow: { flex: 1, minWidth: 0 },
+  name: { fontSize: 15, fontWeight: '600' },
+  meta: { fontSize: 13, lineHeight: 18 },
+  note: { fontSize: 14, lineHeight: 19, marginTop: 2 },
+  actions: { flexDirection: 'row', gap: 16, paddingLeft: 20 },
+  link: { fontSize: 14, fontWeight: '600' },
 });

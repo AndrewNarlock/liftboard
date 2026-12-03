@@ -15,11 +15,10 @@ export interface FollowCountsProps {
   readonly isSelf: boolean;
 }
 
-/** Followers, following and friends counts; each opens its list when allowed. */
+/** Followers, following and friends counts in one line; each opens its list when allowed. */
 export function FollowCounts({ username, followers, following, friends, canOpen, isSelf }: FollowCountsProps) {
-  const { spacing } = useTheme();
   return (
-    <View style={[styles.row, { gap: spacing.lg }]}>
+    <View style={styles.row}>
       <Count
         label="Followers"
         value={followers}
@@ -47,15 +46,19 @@ function Count({ label, value, onPress }: { readonly label: string; readonly val
       accessibilityLabel={`${value} ${label.toLowerCase()}`}
       onPress={onPress}
       disabled={!onPress}
-      style={styles.count}
+      hitSlop={8}
+      style={({ pressed }) => [styles.count, { opacity: pressed ? 0.6 : 1 }]}
     >
-      <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>{value}</Text>
-      <Text style={{ color: onPress ? colors.primary : colors.textMuted, fontSize: 13 }}>{label}</Text>
+      <Text style={[styles.label, { color: colors.textMuted }]}>
+        <Text style={[styles.value, { color: colors.text }]}>{value}</Text> {label.toLowerCase()}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'center' },
-  count: { alignItems: 'center', minWidth: 64 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 4 },
+  count: { minHeight: 44, justifyContent: 'center' },
+  value: { fontSize: 16, fontWeight: '700' },
+  label: { fontSize: 15 },
 });

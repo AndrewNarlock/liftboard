@@ -9,9 +9,14 @@ export interface ProgressChartProps {
   /** One lift's points, oldest first. */
   readonly points: readonly ProgressPoint[];
   readonly unit: WeightUnit;
+  /** The bar color, such as the lift's plate color. Defaults to the text color. */
+  readonly color?: string;
+  /** Height in points. */
+  readonly height?: number;
 }
 
-const HEIGHT = 120;
+/** The most recent days drawn; older ones still count in the spoken summary. */
+const MAX_BARS = 24;
 
 /**
  * Bar heights for a set of values: the lowest value gets a fifth of the height and the highest the
@@ -40,39 +45,37 @@ function shortDate(day: string): string {
 }
 
 /**
- * A simple bar chart of one lift's daily best estimated one-rep max over the last year. Drawn with
- * plain views, so it needs no chart library; screen readers get a one-sentence summary.
+ * A small bar chart of one lift's heaviest weight per day over the last year, sized to sit
+ * in a lift tile. The latest day is drawn solid. Plain views, so it needs no chart library; screen
+ * readers get a one-sentence summary instead.
  */
-export function ProgressChart({ points, unit }: ProgressChartProps) {
-  const { colors, spacing } = useTheme();
+export function ProgressChart({ points, unit, color, height = 40 }: ProgressChartProps) {
+  const { colors } = useTheme();
   if (points.length === 0) {
-    return <Text style={{ color: colors.textMuted }}>No lifts in the last year.</Text>;
+    return <Text style={[styles.empty, { color: colors.textMuted }]}>No lifts in the last year.</Text>;
   }
   const first = points[0]!;
   const last = points[points.length - 1]!;
-  const heights = barHeights(points.map((p) => p.bestE1rmKg));
+  const shown = points.slice(-MAX_BARS);
+  const heights = barHeights(shown.map((p) => p.bestWeightKg));
   const summary =
     points.length === 1
-      ? `Progress: ${formatWeight(last.bestE1rmKg, unit)} on ${shortDate(last.day)}`
-      : `Progress: from ${formatWeight(first.bestE1rmKg, unit)} on ${shortDate(first.day)} to ${formatWeight(last.bestE1rmKg, unit)} on ${shortDate(last.day)}`;
+      ? `Progress: ${formatWeight(last.bestWeightKg, unit)} on ${shortDate(last.day)}`
+      : `Progress: from ${formatWeight(first.bestWeightKg, unit)} on ${shortDate(first.day)} to ${formatWeight(last.bestWeightKg, unit)} on ${shortDate(last.day)}`;
   return (
-    <View accessible accessibilityLabel={summary} style={{ gap: spacing.xs }}>
-      <View style={[styles.bars, { height: HEIGHT, gap: 2 }]}>
-        {heights.map((h, i) => (
-          <View key={points[i]!.day} style={[styles.bar, { height: h * HEIGHT, backgroundColor: colors.primary }]} />
-        ))}
-      </View>
-      <View style={styles.axis}>
-        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{shortDate(first.day)}</Text>
-        <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>{formatWeight(last.bestE1rmKg, unit)}</Text>
-        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{shortDate(last.day)}</Text>
-      </View>
+    <View accessible accessibilityLabel={summary} style={[styles.bars, { height }]}>
+      {heights.map((h, i) => (
+        <View
+          key={shown[i]!.day}
+          style={[styles.bar, { height: Math.max(3, h * height), backgroundColor: color ?? colors.text, opacity: i === heights.length - 1 ? 1 : 0.45 }]}
+        />
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bars: { flexDirection: 'row', alignItems: 'flex-end' },
-  bar: { flex: 1, maxWidth: 24, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
-  axis: { flexDirection: 'row', justifyContent: 'space-between' },
+  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
+  bar: { flex: 1, maxWidth: 10, borderRadius: 2 },
+  empty: { fontSize: 12 },
 });

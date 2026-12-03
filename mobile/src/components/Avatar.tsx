@@ -11,10 +11,12 @@ export interface AvatarProps {
   readonly name: string;
   /** Diameter in points. */
   readonly size?: number;
+  /** Fill and letter colors for the placeholder, for example a plate color for "you". */
+  readonly tone?: { readonly background: string; readonly text: string };
 }
 
 /** A round profile picture, or the first letter of the name when there is none. */
-export function Avatar({ url, name, size = 96 }: AvatarProps) {
+export function Avatar({ url, name, size = 96, tone }: AvatarProps) {
   const { colors } = useTheme();
   const shape = { width: size, height: size, borderRadius: size / 2 };
   if (url) {
@@ -22,18 +24,16 @@ export function Avatar({ url, name, size = 96 }: AvatarProps) {
       <Image
         accessibilityLabel={`${name}'s profile picture`}
         source={{ uri: absoluteUrl(url) }}
-        style={[shape, { backgroundColor: colors.surface }]}
+        style={[shape, { backgroundColor: colors.fill }]}
       />
     );
   }
   return (
     <View
       accessibilityLabel={`${name} has no profile picture`}
-      style={[shape, styles.placeholder, { backgroundColor: colors.border }]}
+      style={[shape, styles.placeholder, { backgroundColor: tone?.background ?? colors.fill }]}
     >
-      <Text style={{ color: colors.text, fontSize: size * 0.4, fontWeight: '700' }}>
-        {name.charAt(0).toUpperCase()}
-      </Text>
+      <Text style={{ color: tone?.text ?? colors.text, fontSize: size * 0.4, fontWeight: '700' }}>{name.charAt(0).toUpperCase()}</Text>
     </View>
   );
 }

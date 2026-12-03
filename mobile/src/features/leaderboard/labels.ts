@@ -6,7 +6,7 @@ export type BoardType = Board['board'];
 export type Tier = Board['tier'];
 /** Leaderboard age groups. */
 export type AgeGroup = NonNullable<BoardRow['ageGroup']>;
-/** The four ranked lifts. */
+/** The three ranked lifts: squat, bench press and deadlift. */
 export type LiftType = LiftBest['liftType'];
 /** How far back a board looks. */
 export type TimeRange = NonNullable<operations['getLeaderboard']['parameters']['query']['range']>;
@@ -16,7 +16,6 @@ export const BOARD_LABELS: Readonly<Record<BoardType, string>> = {
   SQUAT: 'Squat',
   BENCH: 'Bench',
   DEADLIFT: 'Deadlift',
-  OHP: 'Overhead press',
   TOTAL: 'Total',
 };
 
@@ -25,12 +24,11 @@ export const BOARD_CHOICES: readonly { value: BoardType; label: string }[] = [
   { value: 'SQUAT', label: 'Squat' },
   { value: 'BENCH', label: 'Bench' },
   { value: 'DEADLIFT', label: 'Deadlift' },
-  { value: 'OHP', label: 'OHP' },
   { value: 'TOTAL', label: 'Total' },
 ];
 
 /** The ranked lifts in display order. */
-export const LIFT_TYPES: readonly LiftType[] = ['SQUAT', 'BENCH', 'DEADLIFT', 'OHP'];
+export const LIFT_TYPES: readonly LiftType[] = ['SQUAT', 'BENCH', 'DEADLIFT'];
 
 /** Time ranges with their names. */
 export const RANGE_CHOICES: readonly { value: TimeRange; label: string }[] = [
@@ -50,7 +48,7 @@ export function ageGroupLabel(group: AgeGroup): string {
 }
 
 /**
- * The bracket shown on a row, for example `30-34 · 83 kg`. Empty when the lifter hides it.
+ * The bracket shown on a row, for example `30-34, 83 kg`. Empty when the lifter hides it.
  *
  * @param row a board row
  */
@@ -62,7 +60,7 @@ export function bracketLabel(row: Pick<BoardRow, 'ageGroup' | 'weightClass'>): s
   if (row.weightClass) {
     parts.push(`${row.weightClass} kg`);
   }
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 /**

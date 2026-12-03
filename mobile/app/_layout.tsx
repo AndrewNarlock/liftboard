@@ -10,17 +10,18 @@ import { installAuthHooks } from '@/features/auth/sessionManager';
 import { useSessionStore } from '@/features/auth/sessionStore';
 import { notificationKeys } from '@/features/notifications/useNotifications';
 import { createQueryClient } from '@/lib/queryClient';
-import { useTheme } from '@/theme';
+import { useTheme, useThemePreference } from '@/theme';
 
 /** The root of the app: providers shared by every screen, then the navigation stack. */
 export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
 
-  // Connect the API client to the session and load the saved session from the keychain.
+  // Connect the API client to the session, then load the saved session and theme from the keychain.
   useEffect(() => {
     installAuthHooks();
     void useSessionStore.getState().hydrate();
+    void useThemePreference.getState().hydrate();
   }, []);
 
   // When the session ends (sign-out, expiry, deletion), drop cached data from the previous user.
@@ -69,7 +70,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <StatusBar style="auto" />
+        <StatusBar style={isDark ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
       </QueryClientProvider>
     </SafeAreaProvider>

@@ -16,18 +16,18 @@ export function FormMessage({ message, tone = 'error' }: FormMessageProps) {
   if (!message) {
     return null;
   }
-  const color = tone === 'error' ? colors.danger : colors.textMuted;
+  const error = tone === 'error';
   return (
     <View
-      accessibilityRole={tone === 'error' ? 'alert' : 'text'}
+      accessibilityRole={error ? 'alert' : 'text'}
       accessibilityLiveRegion="polite"
-      style={[styles.box, { borderColor: color, borderRadius: radius.sm, padding: spacing.md }]}
+      style={[styles.box, { backgroundColor: error ? colors.dangerTint : colors.fill, borderRadius: radius.md, padding: spacing.md }]}
     >
-      <Text style={{ color, fontSize: 15 }}>{message}</Text>
+      <Text style={{ color: error ? colors.danger : colors.text, fontSize: 15, lineHeight: 21 }}>{message}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { borderWidth: 1 },
+  box: { alignSelf: 'stretch' },
 });

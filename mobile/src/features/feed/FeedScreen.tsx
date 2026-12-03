@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { ChoiceGroup } from '@/components/ChoiceGroup';
 import { FormMessage } from '@/components/FormMessage';
+import { IconButton } from '@/components/IconButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { submitMessage } from '@/lib/forms';
@@ -30,11 +31,12 @@ const EMPTY: Record<FeedTab, string> = {
 
 /**
  * The feed (docs/PLAN.md section 5.5): Following, Friends and Nearby tabs, newest first, 20 posts a
- * page. Nearby uses the phone's location if the app already has permission (it is sent with the
- * request and never stored); otherwise the server uses the gym of the latest lift.
+ * page; pull down to refresh. Nearby uses the phone's location if the app already has permission
+ * (it is sent with the request and never stored); otherwise the server uses the gym of the latest
+ * lift.
  */
 export function FeedScreen() {
-  const { colors, spacing } = useTheme();
+  const { colors } = useTheme();
   const [tab, setTab] = useState<FeedTab>('FOLLOWING');
   const [location, setLocation] = useState<FeedLocation | null | undefined>(undefined);
   const me = useMyProfile();
@@ -60,38 +62,41 @@ export function FeedScreen() {
   const posts = feed.data?.pages.flatMap((page) => page.posts) ?? [];
 
   return (
-    <Screen title="Feed">
-      <View style={[styles.row, { gap: spacing.sm }]}>
-        <View style={styles.grow}>
-          <PrimaryButton label="New post" onPress={() => router.push('/posts/new')} />
-        </View>
-        <View style={styles.grow}>
-          <PrimaryButton label="Find lifters" variant="secondary" onPress={() => router.push('/people/search')} />
-        </View>
-      </View>
-      <ChoiceGroup label="Show" choices={TABS} value={tab} onChange={setTab} />
-      {feed.isPending ? <ActivityIndicator accessibilityLabel="Loading posts" color={colors.primary} /> : null}
+    <Screen
+      title="Feed"
+      edges={['top', 'left', 'right']}
+      onRefresh={feed.isSuccess ? () => void feed.refetch() : undefined}
+      refreshing={feed.isRefetching && !feed.isFetchingNextPage}
+      actions={
+        <>
+          <IconButton icon="user-plus" label="Find lifters" onPress={() => router.push('/people/search')} />
+          <IconButton icon="edit" label="New post" onPress={() => router.push('/posts/new')} />
+        </>
+      }
+    >
+      <ChoiceGroup label="Show" hideLabel choices={TABS} value={tab} onChange={setTab} />
+      {feed.isPending ? <ActivityIndicator accessibilityLabel="Loading posts" color={colors.text} /> : null}
       {feed.isError ? (
         <>
           <FormMessage message={submitMessage(feed.error)} />
           <PrimaryButton label="Try again" variant="secondary" onPress={() => void feed.refetch()} />
         </>
       ) : null}
-      {feed.isSuccess && posts.length === 0 ? <Text style={{ color: colors.textMuted }}>{EMPTY[tab]}</Text> : null}
-      {posts.map((post) => (
-        <PostCard key={post.id} post={post} unit={unit} />
-      ))}
-      {feed.hasNextPage ? (
-        <PrimaryButton label="Show more posts" variant="secondary" loading={feed.isFetchingNextPage} onPress={() => void feed.fetchNextPage()} />
+      {feed.isSuccess && posts.length === 0 ? <Text style={[styles.empty, { color: colors.textMuted }]}>{EMPTY[tab]}</Text> : null}
+      {posts.length > 0 ? (
+        <View>
+          {posts.map((post) => (
+            <PostCard key={post.id} post={post} unit={unit} />
+          ))}
+        </View>
       ) : null}
-      {feed.isSuccess && posts.length > 0 ? (
-        <PrimaryButton label="Refresh" variant="secondary" loading={feed.isRefetching && !feed.isFetchingNextPage} onPress={() => void feed.refetch()} />
+      {feed.hasNextPage ? (
+        <PrimaryButton label="Show more posts" variant="secondary" size="sm" loading={feed.isFetchingNextPage} onPress={() => void feed.fetchNextPage()} />
       ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row' },
-  grow: { flex: 1 },
+  empty: { fontSize: 15, lineHeight: 21 },
 });

@@ -3,34 +3,34 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { BoardRow } from '@/api/schema';
 import { Avatar } from '@/components/Avatar';
+import { WeightText } from '@/components/WeightText';
 import { DIVISION_LABELS } from '@/lib/divisions';
-import { formatWeight, type WeightUnit } from '@/lib/units';
+import { formatWeight, formatWeightNumber, type WeightUnit } from '@/lib/units';
 import { useTheme } from '@/theme';
 
-import { bracketLabel } from './labels';
+import { bracketLabel, type BoardType } from './labels';
 
 /** Props for {@link BoardRowView}. */
 export interface BoardRowViewProps {
   readonly row: BoardRow;
   readonly unit: WeightUnit;
+  /** The board the row is on, which colors the signed-in lifter's own row. Neutral when left out. */
+  readonly board?: BoardType;
 }
 
 /**
- * One row of a board: rank, lifter, bracket and score. Single-lift rows show the weight and reps
- * behind the estimate; total rows show the three parts. Tapping a row opens the lifter's profile,
- * unless the server says it would not open (a blocked lifter keeps their row but has no link).
+ * One row of a board: rank, lifter, bracket and the weight lifted, which is what boards rank by.
+ * Single-lift rows show the reps under it (and the estimated max for more than one rep); total
+ * rows show the three parts. The signed-in lifter's row is tinted with
+ * the lift's plate color. Tapping a row opens the lifter's profile, unless the server says it
+ * would not open (a blocked lifter keeps their row but has no link).
  */
-export function BoardRowView({ row, unit }: BoardRowViewProps) {
-  const { colors, spacing, radius } = useTheme();
+export function BoardRowView({ row, unit, board = 'TOTAL' }: BoardRowViewProps) {
+  const { colors, plates } = useTheme();
+  const plate = plates[board];
   const name = row.lifter.displayName ?? row.lifter.username;
-  const bracket = bracketLabel(row);
-  const detail =
-    row.weightKg != null && row.reps != null
-      ? `${formatWeight(row.weightKg, unit)} × ${row.reps}`
-      : row.squatKg != null && row.benchKg != null && row.deadliftKg != null
-        ? `${formatWeight(row.squatKg, unit)} + ${formatWeight(row.benchKg, unit)} + ${formatWeight(row.deadliftKg, unit)}`
-        : '';
-  const meta = [DIVISION_LABELS[row.division], bracket].filter(Boolean).join(' · ');
+  const meta = [DIVISION_LABELS[row.division], bracketLabel(row)].filter(Boolean).join(', ');
+  const detail = rowDetail(row, unit);
   // Someone else's lift can be reported from its row (a long press), even when the profile does not open.
   const reportable = row.liftId != null && !row.isViewer;
   const reportLift = () =>
@@ -52,41 +52,62 @@ export function BoardRowView({ row, unit }: BoardRowViewProps) {
           ? () => router.push({ pathname: '/users/[username]', params: { username: row.lifter.username } })
           : undefined
       }
-      style={[
+      style={({ pressed }) => [
         styles.row,
-        {
-          gap: spacing.sm,
-          padding: spacing.sm,
-          borderRadius: radius.sm,
-          borderColor: row.isViewer ? colors.primary : colors.border,
-          backgroundColor: colors.surface,
-        },
+        row.isViewer ? [styles.mine, { backgroundColor: plate.tint }] : { borderBottomColor: colors.divider, borderBottomWidth: StyleSheet.hairlineWidth },
+        { opacity: pressed ? 0.7 : 1 },
       ]}
     >
-      <Text style={[styles.rank, { color: row.rank <= 3 ? colors.primary : colors.textMuted }]}>{row.rank}</Text>
-      <Avatar url={row.lifter.avatarUrl} name={name} size={36} />
+      <Text style={[styles.rank, { color: row.rank <= 3 || row.isViewer ? colors.text : colors.textMuted }]}>{row.rank}</Text>
+      <Avatar
+        url={row.lifter.avatarUrl}
+        name={name}
+        size={38}
+        tone={row.isViewer ? { background: plate.color, text: plate.on } : undefined}
+      />
       <View style={styles.middle}>
-        <Text numberOfLines={1} style={[styles.name, { color: colors.text }]}>
-          {name}
-          {row.isViewer ? ' (you)' : ''}
+        <Text numberOfLines={1} style={[styles.name, { color: colors.text, fontWeight: row.isViewer ? '700' : '500' }]}>
+          {row.isViewer ? 'You' : name}
         </Text>
-        <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 13 }}>
-          {meta}
-        </Text>
+        {meta ? (
+          <Text numberOfLines={1} style={[styles.meta, { color: row.isViewer ? plate.onTint : colors.textMuted }]}>
+            {meta}
+          </Text>
+        ) : null}
       </View>
       <View style={styles.right}>
-        <Text style={[styles.score, { color: colors.text }]}>{formatWeight(row.scoreKg, unit)}</Text>
-        {detail ? <Text style={{ color: colors.textMuted, fontSize: 12 }}>{detail}</Text> : null}
+        <WeightText kg={row.scoreKg} unit={unit} size={17} unitColor={row.isViewer ? plate.onTint : undefined} />
+        {detail ? <Text style={[styles.meta, { color: row.isViewer ? plate.onTint : colors.textMuted }]}>{detail}</Text> : null}
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, minHeight: 56 },
-  rank: { width: 28, textAlign: 'center', fontSize: 16, fontWeight: '700' },
-  middle: { flex: 1 },
-  name: { fontSize: 16, fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 4 },
+  mine: { borderRadius: 16, paddingHorizontal: 12 },
+  rank: { width: 26, textAlign: 'center', fontSize: 17, fontWeight: '700' },
+  middle: { flex: 1, minWidth: 0 },
+  name: { fontSize: 16 },
+  meta: { fontSize: 13, marginTop: 2 },
   right: { alignItems: 'flex-end' },
-  score: { fontSize: 16, fontWeight: '700' },
 });
+
+/**
+ * The small text under a row's weight: on single-lift boards the reps and, for more than one rep,
+ * the estimated one-rep max for interest; on the total board the three lifts behind it.
+ *
+ * @param row a board row
+ * @param unit the viewer's unit
+ * @returns for example `× 1`, `× 2 · est. 336`, or `200 + 140 + 250`; empty when nothing applies
+ */
+export function rowDetail(row: BoardRow, unit: WeightUnit): string {
+  if (row.reps != null) {
+    const estimate = row.reps > 1 && row.e1rmKg != null ? ` · est. ${formatWeightNumber(row.e1rmKg, unit)}` : '';
+    return `× ${row.reps}${estimate}`;
+  }
+  if (row.squatKg != null && row.benchKg != null && row.deadliftKg != null) {
+    return [row.squatKg, row.benchKg, row.deadliftKg].map((kg) => formatWeightNumber(kg, unit)).join(' + ');
+  }
+  return '';
+}

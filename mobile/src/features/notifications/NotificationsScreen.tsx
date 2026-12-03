@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import type { Notification } from '@/api/schema';
 import { Avatar } from '@/components/Avatar';
 import { FormMessage } from '@/components/FormMessage';
+import { IconButton } from '@/components/IconButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { timeAgo } from '@/lib/dates';
@@ -15,9 +16,9 @@ import { notificationTarget, notificationText } from './notificationText';
 import { useMarkAllRead, useNotificationInbox } from './useNotifications';
 
 /**
- * The signed-in user's notifications, newest first (docs/PLAN.md sections 5.3 and 14.7). Opening the
- * screen marks them read; unread ones keep a dot until the next visit. Tapping one opens the post,
- * person or gym it is about.
+ * The Inbox: the signed-in user's notifications, newest first (docs/PLAN.md sections 5.3 and 14.7).
+ * Opening the screen marks them read; unread ones keep a dot until the next visit. Tapping one opens
+ * the post, person or gym it is about. Pull down to refresh.
  */
 export function NotificationsScreen() {
   const { colors } = useTheme();
@@ -35,11 +36,14 @@ export function NotificationsScreen() {
   }, [unread, mutate]);
 
   return (
-    <Screen title="Notifications">
-      <Pressable accessibilityRole="button" accessibilityLabel="Notification settings" onPress={() => router.push('/notification-settings')} hitSlop={8}>
-        <Text style={{ color: colors.primary, fontWeight: '600' }}>Push notification settings</Text>
-      </Pressable>
-      {inbox.isPending ? <ActivityIndicator accessibilityLabel="Loading notifications" color={colors.primary} /> : null}
+    <Screen
+      title="Inbox"
+      edges={['top', 'left', 'right']}
+      onRefresh={inbox.isSuccess ? () => void inbox.refetch() : undefined}
+      refreshing={inbox.isRefetching && !inbox.isFetchingNextPage}
+      actions={<IconButton icon="settings" label="Notification settings" onPress={() => router.push('/notification-settings')} />}
+    >
+      {inbox.isPending ? <ActivityIndicator accessibilityLabel="Loading notifications" color={colors.text} /> : null}
       {inbox.isError ? (
         <>
           <FormMessage message={submitMessage(inbox.error)} />
@@ -47,22 +51,26 @@ export function NotificationsScreen() {
         </>
       ) : null}
       {inbox.isSuccess && items.length === 0 ? (
-        <Text style={{ color: colors.textMuted }}>
+        <Text style={[styles.empty, { color: colors.textMuted }]}>
           Nothing yet. Likes, comments, new followers and people passing you on gym boards show up here.
         </Text>
       ) : null}
-      {items.map((item) => (
-        <NotificationRow key={item.id} notification={item} />
-      ))}
+      {items.length > 0 ? (
+        <View>
+          {items.map((item) => (
+            <NotificationRow key={item.id} notification={item} />
+          ))}
+        </View>
+      ) : null}
       {inbox.hasNextPage ? (
-        <PrimaryButton label="Show older" variant="secondary" loading={inbox.isFetchingNextPage} onPress={() => void inbox.fetchNextPage()} />
+        <PrimaryButton label="Show older" variant="secondary" size="sm" loading={inbox.isFetchingNextPage} onPress={() => void inbox.fetchNextPage()} />
       ) : null}
     </Screen>
   );
 }
 
 function NotificationRow({ notification }: { readonly notification: Notification }) {
-  const { colors, spacing } = useTheme();
+  const { colors } = useTheme();
   const text = notificationText(notification);
   const target = notificationTarget(notification);
   const name = notification.actor ? (notification.actor.displayName ?? notification.actor.username) : 'LiftBoard';
@@ -71,12 +79,12 @@ function NotificationRow({ notification }: { readonly notification: Notification
       accessibilityRole={target ? 'button' : 'text'}
       accessibilityLabel={`${notification.read ? '' : 'New. '}${text}, ${timeAgo(notification.createdAt)}`}
       onPress={target ? () => router.push(target) : undefined}
-      style={[styles.row, { gap: spacing.sm }]}
+      style={({ pressed }) => [styles.row, { borderBottomColor: colors.divider, opacity: pressed && target ? 0.7 : 1 }]}
     >
       <Avatar url={notification.actor?.avatarUrl} name={name} size={40} />
       <View style={styles.grow}>
-        <Text style={{ color: colors.text, fontWeight: notification.read ? '400' : '600' }}>{text}</Text>
-        <Text style={{ color: colors.textMuted, fontSize: 12 }}>{timeAgo(notification.createdAt)}</Text>
+        <Text style={[styles.text, { color: colors.text, fontWeight: notification.read ? '400' : '600' }]}>{text}</Text>
+        <Text style={[styles.time, { color: colors.textMuted }]}>{timeAgo(notification.createdAt)}</Text>
       </View>
       {notification.read ? null : <View accessibilityElementsHidden style={[styles.dot, { backgroundColor: colors.primary }]} />}
     </Pressable>
@@ -84,7 +92,10 @@ function NotificationRow({ notification }: { readonly notification: Notification
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   grow: { flex: 1 },
+  text: { fontSize: 15, lineHeight: 21 },
+  time: { fontSize: 13, marginTop: 2 },
   dot: { width: 10, height: 10, borderRadius: 5 },
+  empty: { fontSize: 15, lineHeight: 21 },
 });

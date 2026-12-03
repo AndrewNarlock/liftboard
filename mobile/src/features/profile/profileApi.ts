@@ -2,14 +2,12 @@ import { callApi, callApiNoContent } from '@/api/call';
 import { api, type ApiClient } from '@/api/client';
 import type {
   BodyWeight,
-  CreateUploadRequest,
   MyProfile,
   PublicProfile,
   UpdateProfileRequest,
-  UploadTicket,
 } from '@/api/schema';
 
-/** Calls to the profile and media endpoints. Every function throws `ApiFailure` on failure. */
+/** Calls to the profile endpoints. Every function throws `ApiFailure` on failure. */
 
 /** The signed-in user's own profile. */
 export function getMyProfile(client: ApiClient = api): Promise<MyProfile> {
@@ -29,16 +27,6 @@ export function recordBodyWeight(weightKg: number, client: ApiClient = api): Pro
 /** Another user's profile, as the signed-in user may see it. */
 export function getProfile(username: string, client: ApiClient = api): Promise<PublicProfile> {
   return callApi(client.GET('/api/v1/users/{username}', { params: { path: { username } } }));
-}
-
-/** Gets a pre-signed URL to upload one file. */
-export function createUpload(body: CreateUploadRequest, client: ApiClient = api): Promise<UploadTicket> {
-  return callApi(client.POST('/api/v1/media/uploads', { body }));
-}
-
-/** Sets the avatar from a finished upload. */
-export function setAvatar(uploadId: string, client: ApiClient = api): Promise<MyProfile> {
-  return callApi(client.PUT('/api/v1/users/me/avatar', { body: { uploadId } }));
 }
 
 /** Removes the avatar. */

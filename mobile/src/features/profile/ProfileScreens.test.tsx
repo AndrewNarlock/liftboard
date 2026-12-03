@@ -1,6 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import { Alert } from 'react-native';
 
@@ -8,26 +7,13 @@ import { mockApi } from '@/test/api';
 import { EMPTY_LIFTS, EMPTY_POSTS, emptyStats } from '@/test/fixtures';
 import { createTestQueryClient, jsonResponse, mockFetch, renderWithProviders } from '@/test/render';
 
+import { useThemePreference } from '@/theme';
+
 import { useSessionStore } from '../auth/sessionStore';
 import { shareMyData } from './dataExport';
 import { EditProfileScreen } from './EditProfileScreen';
 import { ProfileScreen } from './ProfileScreen';
 import { SettingsScreen } from './SettingsScreen';
-
-jest.mock('expo-image-picker', () => ({
-  requestMediaLibraryPermissionsAsync: jest.fn(async () => ({ granted: true })),
-  launchImageLibraryAsync: jest.fn(),
-}));
-
-jest.mock('expo-image-manipulator', () => ({
-  SaveFormat: { JPEG: 'jpeg' },
-  ImageManipulator: {
-    manipulate: jest.fn(() => ({
-      resize: jest.fn(),
-      renderAsync: jest.fn(async () => ({ saveAsync: jest.fn(async () => ({ uri: 'file:///cache/avatar.jpg' })) })),
-    })),
-  },
-}));
 
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
@@ -124,6 +110,23 @@ describe('ProfileScreen', () => {
     expect(router.push).toHaveBeenCalledWith('/edit-profile');
     await fireEvent.press(screen.getByRole('button', { name: 'Log a lift' }));
     expect(router.push).toHaveBeenCalledWith('/lifts/new');
+    await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
+    expect(router.push).toHaveBeenCalledWith('/settings');
+    await fireEvent.press(screen.getByRole('button', { name: 'Find lifters' }));
+    expect(router.push).toHaveBeenCalledWith('/people/search');
+  });
+
+  it('switches between lifts and posts, and shows follow requests', async () => {
+    profileBackend({ ...PROFILE, pendingFollowRequests: 2 });
+    await renderWithProviders(<ProfileScreen />);
+
+    expect(await screen.findByRole('header', { name: 'Recent lifts' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Posts' }));
+    expect(await screen.findByText('No posts yet.')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Recent lifts' })).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Follow requests (2)' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/people/[kind]', params: { kind: 'requests' } });
   });
 
   it('offers a retry when loading fails', async () => {
@@ -139,67 +142,12 @@ describe('ProfileScreen', () => {
     expect(await screen.findByText('Sam')).toBeOnTheScreen();
   });
 
-  it('uploads a picked photo straight to storage, then sets it as the avatar', async () => {
-    (ImagePicker.launchImageLibraryAsync as jest.Mock).mockResolvedValue({
-      canceled: false,
-      assets: [{ uri: 'file:///photo.heic', width: 3000, height: 4000 }],
-    });
-    const calls: string[] = [];
-    mockFetch(async (request) => {
-      if (request.url.startsWith('file:')) {
-        return new Response(new Blob(['x'.repeat(1234)], { type: 'image/jpeg' }));
-      }
-      if (route(request).endsWith('/lift-stats')) {
-        return jsonResponse(200, emptyStats());
-      }
-      if (route(request).endsWith('/lifts')) {
-        return jsonResponse(200, EMPTY_LIFTS);
-      }
-      if (route(request).endsWith('/posts')) {
-        return jsonResponse(200, EMPTY_POSTS);
-      }
-      calls.push(route(request));
-      switch (route(request)) {
-        case 'POST /api/v1/media/uploads':
-          expect(await bodyOf(request)).toEqual({ purpose: 'AVATAR', contentType: 'image/jpeg', sizeBytes: 1234 });
-          return jsonResponse(201, {
-            uploadId: 'up1',
-            url: '/api/v1/media/local/quarantine/uploads/up1?sig=abc',
-            method: 'PUT',
-            headers: { 'Content-Type': 'image/jpeg' },
-            expiresAt: '2099-01-01T00:00:00Z',
-          });
-        case 'PUT /api/v1/media/local/quarantine/uploads/up1':
-          expect(request.headers.get('Authorization')).toBeNull();
-          return new Response(null, { status: 200 });
-        case 'PUT /api/v1/users/me/avatar':
-          expect(await bodyOf(request)).toEqual({ uploadId: 'up1' });
-          return jsonResponse(200, { ...PROFILE, avatarUrl: '/api/v1/media/local/media/avatars/u1/a.jpg?sig=x' });
-        default:
-          return jsonResponse(200, PROFILE);
-      }
-    });
-    await renderWithProviders(<ProfileScreen />);
-
-    await fireEvent.press(await screen.findByRole('button', { name: 'Change profile picture' }));
-
-    expect(await screen.findByLabelText("Sam's profile picture")).toBeOnTheScreen();
-    expect(calls).toEqual([
-      'GET /api/v1/users/me',
-      'POST /api/v1/media/uploads',
-      'PUT /api/v1/media/local/quarantine/uploads/up1',
-      'PUT /api/v1/users/me/avatar',
-    ]);
-  });
-
-  it('explains when photo access is denied', async () => {
-    (ImagePicker.requestMediaLibraryPermissionsAsync as jest.Mock).mockResolvedValueOnce({ granted: false });
+  it('shows the default picture and offers no way to change it while profile pictures are off', async () => {
     profileBackend(PROFILE);
     await renderWithProviders(<ProfileScreen />);
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Change profile picture' }));
-
-    expect(await screen.findByText('Allow photo access in Settings to choose a profile picture.')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Sam has no profile picture')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Change profile picture' })).toBeNull();
   });
 });
 
@@ -256,9 +204,29 @@ describe('SettingsScreen', () => {
 
     await fireEvent.press(await screen.findByRole('radio', { name: 'Pounds' }));
     await fireEvent(screen.getByLabelText('Show me on gym leaderboards'), 'valueChange', false);
+    await fireEvent(screen.getByLabelText('Hide my age group and weight class'), 'valueChange', true);
 
-    await waitFor(() => expect(patches).toEqual([{ unitPreference: 'LB' }, { showOnLeaderboards: false }]));
+    await waitFor(() => expect(patches).toEqual([{ unitPreference: 'LB' }, { showOnLeaderboards: false }, { hideBodyStats: true }]));
     expect(screen.getByRole('radio', { name: 'Pounds' })).toBeChecked();
+  });
+
+  it('changes the theme on this phone only, and opens blocked lifters and push settings', async () => {
+    useThemePreference.setState({ preference: 'system' });
+    const fetchMock = mockFetch(async () => jsonResponse(200, PROFILE));
+    await renderWithProviders(<SettingsScreen />);
+
+    expect(await screen.findByRole('radio', { name: 'System' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
+
+    expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked();
+    expect(useThemePreference.getState().preference).toBe('dark');
+    expect(fetchMock.mock.calls.every(([request]) => (request as Request).method === 'GET')).toBe(true);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Blocked lifters' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/people/[kind]', params: { kind: 'blocked' } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Push notifications' }));
+    expect(router.push).toHaveBeenCalledWith('/notification-settings');
+    useThemePreference.setState({ preference: 'system' });
   });
 
   it('deletes the account only after confirmation, then signs out', async () => {

@@ -41,7 +41,7 @@ export function getUserPosts(username: string, cursor?: string, client: ApiClien
   );
 }
 
-/** Posts a lift (with `liftId`) or a text and photo post. */
+/** Posts a lift (with `liftId`) or a text post. */
 export function createPost(body: CreatePostRequest, client: ApiClient = api): Promise<Post> {
   return callApiAs<Post>(client.POST('/api/v1/posts', { body }));
 }

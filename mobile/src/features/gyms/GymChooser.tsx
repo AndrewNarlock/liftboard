@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import type { ApiFailure } from '@/api/errors';
 import type { GymList, GymSummary } from '@/api/schema';
+import { Icon } from '@/components/Icon';
 import { TextField } from '@/components/TextField';
 import { formatDistance, type WeightUnit } from '@/lib/units';
 import { useTheme } from '@/theme';
@@ -99,24 +100,33 @@ export interface GymChooserProps {
 
 /** Shows the chosen gym with a "Change" link, or a search and the nearby gyms to pick from. */
 export function GymChooser({ choice, unit, label = 'Gym', error, onChosen }: GymChooserProps) {
-  const { colors, spacing } = useTheme();
+  const { colors } = useTheme();
   const [picking, setPicking] = useState(false);
   const { gym } = choice;
   return (
-    <View style={{ gap: spacing.xs }}>
-      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+    <View style={styles.group}>
+      <Text style={[styles.label, { color: colors.textMuted }]}>{label}</Text>
       {gym && !picking ? (
-        <View accessibilityLabel={`Gym ${gym.name}`} style={[styles.row, { gap: spacing.sm }]}>
-          <View style={styles.shrink}>
-            <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>{gym.name}</Text>
-            {choice.isNearestPick ? <Text style={{ color: colors.textMuted, fontSize: 13 }}>Nearest gym to you</Text> : null}
+        <View accessibilityLabel={`Gym ${gym.name}`} style={[styles.chosen, { backgroundColor: colors.fill }]}>
+          <Icon name="pin" color={colors.text} size={20} />
+          <View style={styles.grow}>
+            <Text numberOfLines={1} style={[styles.name, { color: colors.text }]}>
+              {gym.name}
+            </Text>
+            {choice.isNearestPick ? (
+              <Text style={[styles.detail, { color: colors.textMuted }]}>Nearest gym to you</Text>
+            ) : gym.address ? (
+              <Text numberOfLines={1} style={[styles.detail, { color: colors.textMuted }]}>
+                {gym.address}
+              </Text>
+            ) : null}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Change gym" onPress={() => setPicking(true)} hitSlop={8}>
-            <Text style={{ color: colors.primary, fontWeight: '600' }}>Change</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change gym" onPress={() => setPicking(true)} hitSlop={8} style={styles.change}>
+            <Text style={[styles.changeText, { color: colors.text }]}>Change</Text>
           </Pressable>
         </View>
       ) : null}
-      {choice.loadingRouteGym ? <ActivityIndicator accessibilityLabel="Loading gym" color={colors.primary} /> : null}
+      {choice.loadingRouteGym ? <ActivityIndicator accessibilityLabel="Loading gym" color={colors.text} /> : null}
       {!gym || picking ? (
         <GymPicker
           near={choice.position}
@@ -129,7 +139,7 @@ export function GymChooser({ choice, unit, label = 'Gym', error, onChosen }: Gym
           }}
         />
       ) : null}
-      {error ? <Text style={{ color: colors.danger, fontSize: 13 }}>{error}</Text> : null}
+      {error ? <Text style={[styles.detail, { color: colors.danger }]}>{error}</Text> : null}
     </View>
   );
 }
@@ -146,39 +156,49 @@ function GymPicker({
   readonly unit: WeightUnit;
   readonly onPick: (gym: ChosenGym) => void;
 }) {
-  const { colors, spacing, radius } = useTheme();
+  const { colors } = useTheme();
   const [text, setText] = useState('');
   const debounced = useDebouncedValue(text, 300);
   const search = useGymSearch(debounced, near);
   const gyms = text.trim().length >= 2 ? (search.data?.gyms ?? []) : nearby;
   return (
-    <View style={{ gap: spacing.sm }}>
+    <View style={styles.group}>
       <TextField label="Find your gym" value={text} onChangeText={setText} autoCorrect={false} placeholder="Name or address" />
-      {search.isFetching ? <ActivityIndicator accessibilityLabel="Searching gyms" color={colors.primary} /> : null}
-      {gyms.map((g) => (
-        <Pressable
-          key={g.id}
-          accessibilityRole="button"
-          accessibilityLabel={`Choose ${g.name}`}
-          onPress={() => onPick({ id: g.id, name: g.name, address: g.address })}
-          style={[styles.option, { borderColor: colors.border, borderRadius: radius.sm, padding: spacing.sm, backgroundColor: colors.surface }]}
-        >
-          <Text style={{ color: colors.text, fontWeight: '600' }}>{g.name}</Text>
-          <Text style={{ color: colors.textMuted, fontSize: 13 }}>
-            {[g.address, g.distanceMeters != null ? formatDistance(g.distanceMeters, unit) : null].filter(Boolean).join(' · ')}
-          </Text>
-        </Pressable>
-      ))}
+      {search.isFetching ? <ActivityIndicator accessibilityLabel="Searching gyms" color={colors.text} /> : null}
+      <View>
+        {gyms.map((g) => (
+          <Pressable
+            key={g.id}
+            accessibilityRole="button"
+            accessibilityLabel={`Choose ${g.name}`}
+            onPress={() => onPick({ id: g.id, name: g.name, address: g.address })}
+            style={({ pressed }) => [styles.option, { borderBottomColor: colors.divider, opacity: pressed ? 0.7 : 1 }]}
+          >
+            <View style={styles.grow}>
+              <Text style={[styles.name, { color: colors.text }]}>{g.name}</Text>
+              {g.address ? <Text style={[styles.detail, { color: colors.textMuted }]}>{g.address}</Text> : null}
+            </View>
+            {g.distanceMeters != null ? (
+              <Text style={[styles.detail, { color: colors.textMuted }]}>{formatDistance(g.distanceMeters, unit)}</Text>
+            ) : null}
+          </Pressable>
+        ))}
+      </View>
       {text.trim().length < 2 && nearby.length === 0 ? (
-        <Text style={{ color: colors.textMuted, fontSize: 13 }}>Type at least 2 letters to search.</Text>
+        <Text style={[styles.detail, { color: colors.textMuted }]}>Type at least 2 letters to search.</Text>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 15, fontWeight: '600' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  shrink: { flexShrink: 1 },
-  option: { borderWidth: 1 },
+  group: { gap: 8 },
+  label: { fontSize: 13, fontWeight: '600' },
+  chosen: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, paddingVertical: 12, paddingLeft: 14, paddingRight: 6 },
+  grow: { flex: 1, minWidth: 0 },
+  name: { fontSize: 16, fontWeight: '600' },
+  detail: { fontSize: 13, lineHeight: 18 },
+  change: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 },
+  changeText: { fontSize: 15, fontWeight: '700' },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
 });

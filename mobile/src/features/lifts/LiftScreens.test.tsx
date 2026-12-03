@@ -70,7 +70,8 @@ describe('LogLiftScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Log lift' }));
 
     expect(await screen.findByText("You're 3rd at Iron Temple")).toBeOnTheScreen();
-    expect(screen.getByText('Estimated one-rep max: 163.3 kg')).toBeOnTheScreen();
+    expect(screen.getByText('Squat: 140 kg × 5')).toBeOnTheScreen();
+    expect(screen.getByText('Estimated max: 163.3 kg')).toBeOnTheScreen();
     const body = await requestTo(fetchMock, 'POST', '/api/v1/lifts')!.json();
     expect(body).toEqual({ liftType: 'SQUAT', weightKg: 140, reps: 5, gymId: 'g1' });
 
@@ -204,6 +205,69 @@ describe('LogLiftScreen', () => {
     expect(await screen.findByText('Too many attempts. Please wait a moment and try again.')).toBeOnTheScreen();
   });
 
+  it('steps the weight and reps, shows the plates, the set with its estimate, and where it would land by weight', async () => {
+    logBackend({ 'GET /api/v1/gyms/g1/leaderboard': board([boardRow(1, 'jo', { scoreKg: 190 }), boardRow(2, 'ann', { scoreKg: 180 })]) });
+    await renderWithProviders(<LogLiftScreen gymId="g1" />);
+    await screen.findByLabelText('Gym Iron Temple');
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Squat' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add 2.5 kg' }));
+    expect(screen.getByLabelText('Weight (kg)')).toHaveDisplayValue('20');
+    expect(screen.getByLabelText('Just the bar')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Weight (kg)'), '140');
+    expect(screen.getByLabelText('Each side: 2 × 25 kg, 1 × 10 kg')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'One rep more' }));
+    expect(screen.getByLabelText('Reps')).toHaveDisplayValue('1');
+
+    expect(await screen.findByLabelText('Your set: 140 kg × 1. That would put you 3rd at Iron Temple.')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Reps'), '10');
+    // More reps raise the estimate, not the weight on the bar: the place stays the same.
+    expect(
+      await screen.findByLabelText('Your set: 140 kg × 10. Estimated max 186.7 kg. That would put you 3rd at Iron Temple.'),
+    ).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Weight (kg)'), '200');
+    expect(await screen.findByLabelText(/That would take the squat record at Iron Temple\.$/)).toBeOnTheScreen();
+  });
+
+  it('starts with the lift from the route, says when my best already holds my place, and leaves rank out when I am off the boards', async () => {
+    logBackend();
+    const view = await renderWithProviders(<LogLiftScreen gymId="g1" liftType="SQUAT" />);
+    await screen.findByLabelText('Gym Iron Temple');
+    expect(screen.getByRole('radio', { name: 'Squat' })).toBeChecked();
+    await fireEvent.changeText(screen.getByLabelText('Weight (kg)'), '140');
+    await fireEvent.changeText(screen.getByLabelText('Reps'), '5');
+    expect(
+      await screen.findByLabelText('Your set: 140 kg × 5. Estimated max 163.3 kg. Your best here is 170 kg, so you stay 3rd.'),
+    ).toBeOnTheScreen();
+    await view.unmount();
+
+    logBackend({ 'GET /api/v1/users/me': { ...PROFILE, showOnLeaderboards: false } });
+    await renderWithProviders(<LogLiftScreen gymId="g1" liftType="CURL" />);
+    await screen.findByLabelText('Gym Iron Temple');
+    expect(screen.getByRole('radio', { name: 'Squat' })).not.toBeChecked();
+    await fill('Squat', '140', '5');
+    expect(await screen.findByLabelText('Your set: 140 kg × 5. Estimated max 163.3 kg.')).toBeOnTheScreen();
+  });
+
+  it('closes with Cancel, or goes to the map when there is nothing to go back to, and with Done after logging', async () => {
+    logBackend();
+    await renderWithProviders(<LogLiftScreen gymId="g1" />);
+    await screen.findByLabelText('Gym Iron Temple');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(router.back).toHaveBeenCalledTimes(1);
+    jest.mocked(router.canGoBack).mockReturnValueOnce(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(router.replace).toHaveBeenCalledWith('/map');
+
+    await waitFor(() => expect(screen.getByLabelText('Your body weight (kg)').props.value).toBe('82.5'));
+    await fill('Squat', '140', '5');
+    await fireEvent.press(screen.getByRole('button', { name: 'Log lift' }));
+    await screen.findByText("You're 3rd at Iron Temple");
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(router.back).toHaveBeenCalledTimes(2);
+  });
+
   it('can change the gym it picked', async () => {
     logBackend();
     await renderWithProviders(<LogLiftScreen gymId="g1" />);
@@ -225,7 +289,7 @@ describe('LiftHistory', () => {
         jsonResponse(
           200,
           new URL(request.url).searchParams.get('cursor')
-            ? { lifts: [lift('l3', { liftType: 'OHP', note: 'easy' })] }
+            ? { lifts: [lift('l3', { liftType: 'BENCH', note: 'easy' })] }
             : { lifts: [lift('l1'), lift('l2', { verificationStatus: 'VERIFIED', gymName: undefined })], nextCursor: 'next' },
         ),
       'DELETE /api/v1/lifts/l1': () => new Response(null, { status: 204 }),
@@ -281,7 +345,7 @@ describe('PublicProfileScreen', () => {
     await renderWithProviders(<PublicProfileScreen username="kim" />);
 
     expect(await screen.findByRole('header', { name: 'Kim' })).toBeOnTheScreen();
-    expect(screen.getByText('Women division')).toBeOnTheScreen();
+    expect(screen.getByText('Women')).toBeOnTheScreen();
     expect(screen.getByText('Pulls heavy.')).toBeOnTheScreen();
     expect(await screen.findByText('No gym records yet.')).toBeOnTheScreen();
   });
