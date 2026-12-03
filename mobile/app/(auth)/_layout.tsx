@@ -14,9 +14,11 @@ export default function AuthLayout() {
     <Stack
       screenOptions={{
         headerTitle: '',
+        headerBackButtonDisplayMode: 'minimal',
         headerShadowVisible: false,
+        headerTransparent: false,
         headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.primary,
+        headerTintColor: colors.text,
         contentStyle: { backgroundColor: colors.background },
       }}
     >

@@ -35,14 +35,6 @@
       ],
       "expo-sharing",
       "expo-apple-authentication",
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "LiftBoard uses your photos only when you choose a profile picture.",
-          "cameraPermission": false,
-          "microphonePermission": false
-        }
-      ],
       "@maplibre/maplibre-react-native",
       [
         "expo-notifications",

@@ -36,7 +36,9 @@ changes still load instantly from `npm start`.
 
 iPhone builds need the Apple Developer Program; that comes at the end of the project.
 
-The map loads OpenFreeMap's free style unless `EXPO_PUBLIC_MAP_STYLE_URL` is set (docs/adr/0008).
+The map loads OpenFreeMap's free styles, "positron" in the light theme and "dark" in the dark
+theme, unless `EXPO_PUBLIC_MAP_STYLE_URL` or `EXPO_PUBLIC_MAP_STYLE_URL_DARK` is set
+(docs/adr/0008, docs/adr/0019).
 Gyms come from your local database; import them first (tools/gym-import/README.md).
 
 ## Push notifications (Phase 5)
@@ -89,12 +91,14 @@ alone can take longer than 5 seconds. Once warm, each test runs in well under a 
 ## Layout
 
 ```
-app/                  screens; the file name is the route (Expo Router)
+app/                  screens; the file name is the route (Expo Router). app/(app)/(tabs) holds
+                      the four tabs (Map, Feed, Inbox, You); other screens open above them
 src/api/              generated API types, the typed client, the ApiFailure error type
 src/features/<name>/  one folder per feature: screens, hooks, and tests next to them
 src/components/       shared UI
 src/lib/              configuration and the query client
-src/theme/            colors and spacing for light and dark
+src/theme/            light and dark colors, lift plate colors, spacing, and the saved Theme choice
+assets/icons/         the line icons, tinted with theme colors at run time
 src/test/             helpers for tests
 .maestro/             end-to-end flows (not wired into CI yet)
 ```
@@ -105,5 +109,6 @@ src/test/             helpers for tests
 - Server data goes through TanStack Query and the typed client in `src/api/`. Do not call `fetch`
   directly from a screen.
 - Every screen handles loading, empty, error and data states, and has a test for each.
-- Colors come from `src/theme`, so dark mode keeps working.
+- Colors come from `useTheme()` in `src/theme`, so both themes keep working. A new color goes in
+  both palettes (docs/adr/0019).
 - A release build refuses a backend URL that is not HTTPS (`src/lib/config.ts`).

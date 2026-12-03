@@ -15,6 +15,29 @@ export function lbToKg(lb: number): number {
 }
 
 /**
+ * The short name of a unit.
+ *
+ * @returns `kg` or `lb`
+ */
+export function unitLabel(unit: WeightUnit): string {
+  return unit === 'KG' ? 'kg' : 'lb';
+}
+
+/**
+ * Shows the number of a weight in the user's unit, with one decimal place when needed, for places
+ * that style the number and the unit differently.
+ *
+ * @param kg the weight in kilograms
+ * @param unit the unit to show
+ * @returns for example `82.5` or `405`
+ */
+export function formatWeightNumber(kg: number, unit: WeightUnit): string {
+  const value = unit === 'KG' ? kg : kgToLb(kg);
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1);
+}
+
+/**
  * Shows a weight in the user's unit, with one decimal place when needed.
  *
  * @param kg the weight in kilograms
@@ -22,9 +45,7 @@ export function lbToKg(lb: number): number {
  * @returns for example `82.5 kg` or `181.9 lb`
  */
 export function formatWeight(kg: number, unit: WeightUnit): string {
-  const value = unit === 'KG' ? kg : kgToLb(kg);
-  const rounded = Math.round(value * 10) / 10;
-  return `${Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1)} ${unit === 'KG' ? 'kg' : 'lb'}`;
+  return `${formatWeightNumber(kg, unit)} ${unitLabel(unit)}`;
 }
 
 /**

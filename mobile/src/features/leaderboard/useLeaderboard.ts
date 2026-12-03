@@ -10,8 +10,16 @@ import {
 import type { ApiFailure } from '@/api/errors';
 import type { BeatThis, Board, BoardOptions, GymRecords, LifterStats } from '@/api/schema';
 
-import type { BoardType, Tier } from './labels';
-import { getBeatThis, getBoardOptions, getGymRecords, getLeaderboard, getLifterStats, type BoardFilters } from './leaderboardApi';
+import type { LiftType } from './labels';
+import {
+  defaultFilters,
+  getBeatThis,
+  getBoardOptions,
+  getGymRecords,
+  getLeaderboard,
+  getLifterStats,
+  type BoardFilters,
+} from './leaderboardApi';
 
 /**
  * Cache keys. Everything starts with `leaderboard`, so logging or deleting a lift can refresh
@@ -20,7 +28,7 @@ import { getBeatThis, getBoardOptions, getGymRecords, getLeaderboard, getLifterS
 export const leaderboardKeys = {
   all: ['leaderboard'] as const,
   board: (gymId: string, filters: BoardFilters) => ['leaderboard', 'board', gymId, filters] as const,
-  beatThis: (gymId: string, board: BoardType, tier: Tier) => ['leaderboard', 'beat-this', gymId, board, tier] as const,
+  beatThis: (gymId: string, filters: BoardFilters) => ['leaderboard', 'beat-this', gymId, filters] as const,
   records: (gymId: string) => ['leaderboard', 'records', gymId] as const,
   options: ['leaderboard', 'options'] as const,
   stats: (username: string) => ['leaderboard', 'stats', username] as const,
@@ -42,11 +50,25 @@ export function useBoard(gymId: string, filters: BoardFilters): UseInfiniteQuery
   });
 }
 
-/** Loads the "Beat this" card for a board. */
-export function useBeatThis(gymId: string, board: BoardType, tier: Tier): UseQueryResult<BeatThis, ApiFailure> {
+/**
+ * Loads the first page of a gym's all-time Unverified board for one lift, the board a new lift
+ * joins, so the lift form can preview the rank. Waits until both the gym and the lift are known.
+ */
+export function useBoardTop(gymId: string | null, liftType: LiftType | null): UseQueryResult<Board, ApiFailure> {
+  return useQuery<Board, ApiFailure>({
+    queryKey: ['leaderboard', 'top', gymId, liftType],
+    queryFn: () => getLeaderboard(gymId as string, defaultFilters(liftType as LiftType)),
+    enabled: gymId !== null && liftType !== null,
+    staleTime: 60_000,
+  });
+}
+
+/** Loads the "Beat this" card for a board, with the same filters as the board. */
+export function useBeatThis(gymId: string, filters: BoardFilters): UseQueryResult<BeatThis, ApiFailure> {
   return useQuery<BeatThis, ApiFailure>({
-    queryKey: leaderboardKeys.beatThis(gymId, board, tier),
-    queryFn: () => getBeatThis(gymId, board, tier),
+    queryKey: leaderboardKeys.beatThis(gymId, filters),
+    queryFn: () => getBeatThis(gymId, filters),
+    placeholderData: keepPreviousData,
   });
 }
 

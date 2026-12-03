@@ -4,10 +4,10 @@ The gym map, search, gym pages, and suggestions and reports.
 
 | File | Role |
 | --- | --- |
-| `GymMap.tsx` | The map. The only file that uses MapLibre (docs/adr/0008), so the library can be swapped |
-| `MapScreen.tsx` | The home screen: map, search bar, selected-gym panel with record holders, "Log a lift", location fallback |
+| `GymMap.tsx` | The map. The only file that uses MapLibre (docs/adr/0008), so the library can be swapped. Its style follows the light or dark theme, and the selected gym gets a large medallion |
+| `MapScreen.tsx` | The Map tab: map, floating search bar, locate button, "Missing a gym?", and the panel for a tapped gym (record holders, "Open board", "Log a lift") that closes with a drag down |
 | `GymSearchScreen.tsx` | Search by name or address, nearest first when location is already allowed |
-| `GymDetailScreen.tsx` | One gym: record holders, its leaderboard (from `features/leaderboard`), "Log a lift here" |
+| `GymDetailScreen.tsx` | One gym: its leaderboard (from `features/leaderboard`) with "Log a lift here"; posting about the gym and reporting a problem are in the More menu |
 | `ReportGymScreen.tsx`, `SuggestGymScreen.tsx` | Send a report or a missing gym to the moderators |
 | `gymsApi.ts` | Calls to `/api/v1/gyms/...`, including nearby gyms for the lift form |
 | `useGyms.ts` | Queries and mutations for the screens |

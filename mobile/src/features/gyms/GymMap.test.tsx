@@ -1,6 +1,8 @@
 import { act, render } from '@testing-library/react-native';
 import { createRef, type ReactNode } from 'react';
 
+import { useThemePreference } from '@/theme';
+
 import { GymMap, type GymMapHandle } from './GymMap';
 
 // The native map cannot run under Jest. These stand-ins record the props GymMap passes, and give the
@@ -18,6 +20,7 @@ jest.mock('@maplibre/maplibre-react-native', () => {
   };
   return {
     Map: record('Map'),
+    Marker: record('Marker'),
     UserLocation: record('UserLocation'),
     Layer: (props: Record<string, unknown>) => {
       mockProps[`Layer:${String(props.id)}`] = props;
@@ -67,6 +70,7 @@ function press(feature: unknown) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  useThemePreference.setState({ preference: 'light' });
   for (const key of Object.keys(mockProps)) {
     delete mockProps[key];
   }
@@ -76,7 +80,7 @@ describe('GymMap', () => {
   it('opens at the initial centre and loads the free OpenFreeMap style', async () => {
     await renderMap();
 
-    expect(mockProps.Map?.mapStyle).toBe('https://tiles.openfreemap.org/styles/liberty');
+    expect(mockProps.Map?.mapStyle).toBe('https://tiles.openfreemap.org/styles/positron');
     expect(mockProps.Map?.attribution).toBe(true);
     expect(mockProps.Camera?.initialViewState).toEqual({ center: [-122.5504, 47.2357], zoom: 11 });
   });
@@ -92,6 +96,21 @@ describe('GymMap', () => {
     ]);
     expect(mockProps['Layer:gym-clusters']?.filter).toEqual(['has', 'point_count']);
     expect(mockProps['Layer:gym-points']?.filter).toEqual(['!', ['has', 'point_count']]);
+  });
+
+  it('loads the dark style with the dark theme', async () => {
+    useThemePreference.setState({ preference: 'dark' });
+    await renderMap();
+
+    expect(mockProps.Map?.mapStyle).toBe('https://tiles.openfreemap.org/styles/dark');
+  });
+
+  it('draws a medallion on the selected gym only', async () => {
+    await renderMap();
+    expect(mockProps.Marker).toBeUndefined();
+
+    await renderMap({ selectedGymId: 'g2' });
+    expect(mockProps.Marker?.lngLat).toEqual([-122.4, 47.3]);
   });
 
   it('shows the user dot only when asked', async () => {

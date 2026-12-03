@@ -62,7 +62,7 @@ export function board(rows: BoardRow[], overrides: Partial<Board> = {}): Board {
 export function emptyBeatThis(overrides: Partial<BeatThis> = {}): BeatThis {
   return {
     board: 'SQUAT',
-    bracket: { division: 'OPEN', ageGroup: 'AGE_30_34', weightClass: '83' },
+    bracket: { division: 'OPEN', mine: false },
     youLead: false,
     targets: [],
     ...overrides,

@@ -21,7 +21,7 @@ describe('labels', () => {
   });
 
   it('shows a row’s bracket, or nothing when the lifter hides it', () => {
-    expect(bracketLabel({ ageGroup: 'AGE_30_34', weightClass: '83' })).toBe('30-34 · 83 kg');
+    expect(bracketLabel({ ageGroup: 'AGE_30_34', weightClass: '83' })).toBe('30-34, 83 kg');
     expect(bracketLabel({ ageGroup: undefined, weightClass: '120+' })).toBe('120+ kg');
     expect(bracketLabel({ ageGroup: undefined, weightClass: undefined })).toBe('');
   });
@@ -51,7 +51,7 @@ describe('targets and charts', () => {
 });
 
 describe('leaderboardApi', () => {
-  it('sends only the filters that are set, and the weight class only with a division', async () => {
+  it('sends only the filters that are set; a weight class without a division is an open class', async () => {
     const fetchMock = mockFetch(async () => jsonResponse(200, { board: 'SQUAT', tier: 'UNVERIFIED', rows: [] }));
 
     await getLeaderboard('g1', defaultFilters(), undefined, undefined, client);
@@ -60,15 +60,36 @@ describe('leaderboardApi', () => {
 
     expect(Object.fromEntries(queryOf(fetchMock, 0))).toEqual({ board: 'SQUAT', tier: 'UNVERIFIED', range: 'ALL_TIME', singlesOnly: 'false' });
     const second = Object.fromEntries(queryOf(fetchMock, 1));
-    expect(second).toEqual({ board: 'TOTAL', tier: 'UNVERIFIED', range: 'ALL_TIME', singlesOnly: 'false', ageGroup: 'AGE_25_29', cursor: 'c1', limit: '10' });
+    expect(second).toEqual({
+      board: 'TOTAL',
+      tier: 'UNVERIFIED',
+      range: 'ALL_TIME',
+      singlesOnly: 'false',
+      ageGroup: 'AGE_25_29',
+      weightClass: '83',
+      cursor: 'c1',
+      limit: '10',
+    });
     expect(queryOf(fetchMock, 2).get('weightClass')).toBe('120+');
     expect((fetchMock.mock.calls[2]?.[0] as Request).url).toContain('weightClass=120%2B');
+  });
+
+  it('sends only "my bracket" in place of the bracket filters, to the board and the card alike', async () => {
+    const fetchMock = mockFetch(async () => jsonResponse(200, {}));
+    const mine = { ...defaultFilters('BENCH'), myBracket: true, division: 'MEN' as const, ageGroup: 'AGE_30_34' as const, weightClass: '83' };
+
+    await getLeaderboard('g1', mine, undefined, undefined, client);
+    await getBeatThis('g1', mine, client);
+
+    const expected = { board: 'BENCH', tier: 'UNVERIFIED', range: 'ALL_TIME', singlesOnly: 'false', myBracket: 'true' };
+    expect(Object.fromEntries(queryOf(fetchMock, 0))).toEqual(expected);
+    expect(Object.fromEntries(queryOf(fetchMock, 1))).toEqual(expected);
   });
 
   it('calls the card, records, options and stats endpoints', async () => {
     const fetchMock = mockFetch(async () => jsonResponse(200, {}));
 
-    await getBeatThis('g1', 'DEADLIFT', 'UNVERIFIED', client);
+    await getBeatThis('g1', { ...defaultFilters('DEADLIFT'), division: 'WOMEN', ageGroup: 'AGE_40_44' }, client);
     await getGymRecords('g1', client);
     await getBoardOptions(client);
     await getLifterStats('sam_lifts', client);
@@ -79,6 +100,13 @@ describe('leaderboardApi', () => {
       'GET /api/v1/leaderboard/options',
       'GET /api/v1/users/sam_lifts/lift-stats',
     ]);
-    expect(queryOf(fetchMock, 0).get('board')).toBe('DEADLIFT');
+    expect(Object.fromEntries(queryOf(fetchMock, 0))).toEqual({
+      board: 'DEADLIFT',
+      tier: 'UNVERIFIED',
+      range: 'ALL_TIME',
+      singlesOnly: 'false',
+      division: 'WOMEN',
+      ageGroup: 'AGE_40_44',
+    });
   });
 });

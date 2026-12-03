@@ -106,18 +106,15 @@ describe('MapScreen', () => {
     expect(url.searchParams.get('bbox')).toBe('-122.7,47.1,-122.4,47.4');
   });
 
-  it('shows how many notifications are new and opens them', async () => {
-    mockApi({
-      'GET /api/v1/gyms': { gyms: [], truncated: false },
-      'GET /api/v1/users/me': PROFILE,
-      'GET /api/v1/notifications/unread-count': { count: 3 },
-    });
+  it('recentres on the user from the location button', async () => {
+    mapBackend({ gyms: [IRON], truncated: false });
     await renderWithProviders(<MapScreen />);
+    await waitFor(() => expect(mockFlyTo).toHaveBeenCalledTimes(1));
 
-    const bell = await screen.findByRole('button', { name: 'Notifications, 3 new' });
-    expect(screen.getByText('🔔 3')).toBeOnTheScreen();
-    await fireEvent.press(bell);
-    expect(router.push).toHaveBeenCalledWith('/notifications');
+    await fireEvent.press(screen.getByRole('button', { name: 'Show my location' }));
+
+    await waitFor(() => expect(mockFlyTo).toHaveBeenCalledTimes(2));
+    expect(mockFlyTo).toHaveBeenLastCalledWith({ latitude: 47.24, longitude: -122.44 }, 13);
   });
 
   it('opens a panel for a tapped gym with its records, which leads to the gym or to logging a lift', async () => {
@@ -126,17 +123,30 @@ describe('MapScreen', () => {
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Pin Iron Temple' }));
 
-    expect(screen.getByLabelText('Selected gym Iron Temple')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Iron Temple' })).toBeOnTheScreen();
+    expect(mockMap.props?.selectedGymId).toBe('g1');
     expect(screen.getByText('1 Main St, Tacoma')).toBeOnTheScreen();
-    expect(await screen.findByText(/405 lb · Jo/)).toBeOnTheScreen();
-    expect(screen.getByText(/unverified/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Open gym' }));
+    expect(await screen.findByLabelText('Squat: 405 lb × 1 by Jo, unverified')).toBeOnTheScreen();
+    expect(screen.getByText('405 lb')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Bench: no record yet')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Missing a gym? Suggest one here' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Open board' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/gyms/[id]', params: { id: 'g1' } });
     await fireEvent.press(screen.getByRole('button', { name: 'Log a lift' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/lifts/new', params: { gymId: 'g1' } });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByLabelText('Selected gym Iron Temple')).toBeNull();
+    expect(screen.queryByRole('header', { name: 'Iron Temple' })).toBeNull();
+    expect(mockMap.props?.selectedGymId).toBeNull();
+  });
+
+  it('calls my own records "You"', async () => {
+    mapBackend({ gyms: [IRON], truncated: false }, { records: [{ ...SQUAT_RECORD, lifter: { username: 'sam' } }] });
+    await renderWithProviders(<MapScreen />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pin Iron Temple' }));
+
+    expect(await screen.findByLabelText('Squat: 405 lb × 1 by You, unverified')).toBeOnTheScreen();
   });
 
   it('works without location and points to search', async () => {
@@ -148,8 +158,13 @@ describe('MapScreen', () => {
     expect(await screen.findByText(/Location is off/)).toBeOnTheScreen();
     expect(mockFlyTo).not.toHaveBeenCalled();
     expect(mockMap.props?.showUserLocation).toBe(false);
-    await fireEvent.press(screen.getByRole('search', { name: 'Search gyms' }));
+    await fireEvent.press(screen.getByRole('search', { name: 'Find a gym' }));
     expect(router.push).toHaveBeenCalledWith('/gyms/search');
+
+    // The location button asks again, and stays put while location is off.
+    await fireEvent.press(screen.getByRole('button', { name: 'Show my location' }));
+    await waitFor(() => expect(location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(2));
+    expect(mockFlyTo).not.toHaveBeenCalled();
   });
 
   it('asks the user to zoom in when the area has too many gyms', async () => {
@@ -190,18 +205,14 @@ describe('MapScreen', () => {
     expect(await screen.findByRole('button', { name: 'Pin Iron Temple' })).toBeOnTheScreen();
   });
 
-  it('has shortcuts to the profile and to suggesting a gym', async () => {
+  it('suggests a gym at the middle of the map', async () => {
     mockFetch(async () => jsonResponse(200, { gyms: [IRON], truncated: false }));
     await renderWithProviders(<MapScreen />);
     await screen.findByRole('button', { name: 'Pin Iron Temple' });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Your profile' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Missing a gym? Suggest one here' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Log a lift at the nearest gym' }));
 
-    expect(router.push).toHaveBeenCalledWith('/lifts/new');
-    expect(router.push).toHaveBeenCalledWith('/profile');
-    expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/gyms/suggest' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/gyms/suggest', params: { latitude: '47.3', longitude: '-122.6' } });
   });
 });
 
@@ -260,21 +271,34 @@ describe('GymSearchScreen', () => {
 });
 
 describe('GymDetailScreen', () => {
-  it('shows the gym, its records, its board, its attribution and a way to report it', async () => {
+  it('shows the gym, its board, its attribution, and a menu to post about it or report it', async () => {
     gymPageBackend({ ...IRON, status: 'ACTIVE', source: 'OSM' });
     await renderWithProviders(<GymDetailScreen id="g1" />);
 
     expect(await screen.findByRole('header', { name: 'Iron Temple' })).toBeOnTheScreen();
-    expect(await screen.findByText(/405 lb · Jo/)).toBeOnTheScreen();
-    expect(await screen.findByRole('button', { name: '1. jo, 418.9 lb' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'First place: jo, 418.9 lb, × 1' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Log a lift here' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/lifts/new', params: { gymId: 'g1' } });
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/lifts/new', params: { gymId: 'g1', liftType: 'SQUAT' } });
     expect(screen.getByText('1 Main St, Tacoma')).toBeOnTheScreen();
     expect(screen.getByText('Gym data © OpenStreetMap contributors')).toBeOnTheScreen();
     expect(screen.queryByText(/marked as closed/)).toBeNull();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Report a problem' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Post about this gym' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/posts/new', params: { gymId: 'g1' } });
+    await fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Report a problem' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/gyms/[id]/report', params: { id: 'g1' } });
+  });
+
+  it('logs a total-board lift without picking a lift for the lifter', async () => {
+    gymPageBackend({ ...IRON, status: 'ACTIVE', source: 'OSM' });
+    await renderWithProviders(<GymDetailScreen id="g1" />);
+
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Total' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Log a lift here' }));
+
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/lifts/new', params: { gymId: 'g1' } });
   });
 
   it('says when a gym is closed', async () => {
@@ -284,6 +308,11 @@ describe('GymDetailScreen', () => {
     expect(await screen.findByText(/marked as closed/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Log a lift here' })).toBeNull();
     expect(screen.queryByText(/OpenStreetMap/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    expect(screen.queryByRole('menuitem', { name: 'Post about this gym' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Report a problem' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close menu' }));
+    expect(screen.queryByRole('menuitem', { name: 'Report a problem' })).toBeNull();
   });
 
   it('says when the gym does not exist', async () => {

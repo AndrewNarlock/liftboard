@@ -20,7 +20,7 @@ jest.mock('expo-secure-store', () => {
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
-    router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+    router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
     useLocalSearchParams: jest.fn(() => ({})),
     Redirect: ({ href }: { href: string }) => <Text>{`Redirect to ${href}`}</Text>,
   };
