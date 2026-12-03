@@ -19,7 +19,6 @@ import java.util.UUID;
  * @param authorDisplayName the author's display name, or {@code null}
  * @param authorAvatarKey the author's avatar key, or {@code null}
  * @param body the body or caption, or {@code null}
- * @param photoKey the photo's key, or {@code null}
  * @param gymId the gym, or {@code null}
  * @param gymName the gym's name, or {@code null}
  * @param audience who the post is for
@@ -30,7 +29,7 @@ import java.util.UUID;
  * @param createdAt when it was posted
  */
 public record FeedPost(UUID id, PostKind kind, UUID authorId, String authorUsername, String authorDisplayName,
-        String authorAvatarKey, String body, String photoKey, UUID gymId, String gymName, PostAudience audience,
+        String authorAvatarKey, String body, UUID gymId, String gymName, PostAudience audience,
         RecordDetails record, int likeCount, int commentCount, boolean likedByMe, Instant createdAt) {
 
     /** Checks the required values. */

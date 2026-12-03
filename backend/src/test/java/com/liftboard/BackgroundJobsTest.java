@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.liftboard.auth.repository.OneTimeCodeRepository;
@@ -19,6 +21,8 @@ import com.liftboard.common.id.Ids;
 import com.liftboard.media.domain.MediaUpload;
 import com.liftboard.media.domain.UploadPurpose;
 import com.liftboard.media.domain.UploadStatus;
+import com.liftboard.media.repository.MediaDeletionQueue;
+import com.liftboard.media.repository.MediaDeletionQueue.QueuedFile;
 import com.liftboard.media.repository.MediaUploadRepository;
 import com.liftboard.media.service.MediaCleanupJob;
 import com.liftboard.media.service.MediaProperties;
@@ -64,7 +68,8 @@ class BackgroundJobsTest {
                 .thenReturn(List.of(ok, failing));
         doThrow(new RuntimeException("storage down")).when(storage).delete(StorageArea.QUARANTINE, "uploads/failing");
 
-        int cleaned = new MediaCleanupJob(uploads, storage, CLOCK).removeAbandonedUploads();
+        int cleaned = new MediaCleanupJob(uploads, mock(MediaDeletionQueue.class), storage, CLOCK)
+                .removeAbandonedUploads();
 
         assertThat(cleaned).isEqualTo(2);
         assertThat(ok.status()).isEqualTo(UploadStatus.REJECTED);
@@ -72,11 +77,32 @@ class BackgroundJobsTest {
     }
 
     @Test
+    void queuedFilesAreDeletedFromStorageAndFailuresStayQueued() {
+        MediaDeletionQueue queue = mock(MediaDeletionQueue.class);
+        ObjectStorage storage = mock(ObjectStorage.class);
+        QueuedFile photo = new QueuedFile("MEDIA", "posts/u/1.jpg");
+        QueuedFile upload = new QueuedFile("QUARANTINE", "uploads/2");
+        QueuedFile failing = new QueuedFile("MEDIA", "avatars/u/3.jpg");
+        when(queue.oldest(200)).thenReturn(List.of(photo, upload, failing));
+        doThrow(new RuntimeException("storage down")).when(storage).delete(StorageArea.MEDIA, "avatars/u/3.jpg");
+
+        int deleted = new MediaCleanupJob(mock(MediaUploadRepository.class), queue, storage, CLOCK)
+                .deleteQueuedFiles();
+
+        assertThat(deleted).isEqualTo(2);
+        verify(storage).delete(StorageArea.MEDIA, "posts/u/1.jpg");
+        verify(storage).delete(StorageArea.QUARANTINE, "uploads/2");
+        verify(queue).remove(photo);
+        verify(queue).remove(upload);
+        verify(queue, never()).remove(failing);
+    }
+
+    @Test
     void mediaUrlsAreNullWithoutAKeyAndNeverBreakAResponse() {
         ObjectStorage storage = mock(ObjectStorage.class);
         MediaProperties properties = new MediaProperties(MediaProperties.Storage.LOCAL, Duration.ofMinutes(5),
                 Duration.ofHours(1), new MediaProperties.Local(java.nio.file.Path.of(".")),
-                new MediaProperties.R2(null, null, null, "q", "m"));
+                new MediaProperties.R2(null, null, null, "q", "m"), false);
         when(storage.presignDownload(StorageArea.MEDIA, "ok", Duration.ofHours(1))).thenReturn("/url");
         when(storage.presignDownload(StorageArea.MEDIA, "bad", Duration.ofHours(1))).thenThrow(new RuntimeException());
         MediaUrls urls = new MediaUrls(storage, properties);

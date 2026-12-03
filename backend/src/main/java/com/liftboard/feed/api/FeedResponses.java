@@ -95,7 +95,6 @@ public final class FeedResponses {
      * @param kind record or text
      * @param author who posted it
      * @param body the text or caption
-     * @param photoUrl a short-lived signed URL of the photo; may be relative to the API base URL
      * @param gym the gym it is about
      * @param audience everyone (it shows on Nearby) or only the author's followers
      * @param record the lift of a record post
@@ -111,7 +110,6 @@ public final class FeedResponses {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) PostKind kind,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) AuthorResponse author,
             String body,
-            String photoUrl,
             PostGymResponse gym,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) PostAudience audience,
             RecordResponse record,
@@ -122,7 +120,7 @@ public final class FeedResponses {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant createdAt) {
 
         static PostResponse from(PostView p) {
-            return new PostResponse(p.id(), p.kind(), AuthorResponse.from(p.author()), p.body(), p.photoUrl(),
+            return new PostResponse(p.id(), p.kind(), AuthorResponse.from(p.author()), p.body(),
                     PostGymResponse.from(p.gym()), p.audience(), RecordResponse.from(p.record()), p.likeCount(),
                     p.commentCount(), p.likedByMe(), p.isMine(), p.createdAt());
         }

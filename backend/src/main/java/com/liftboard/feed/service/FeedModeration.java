@@ -6,7 +6,6 @@ import com.liftboard.feed.repository.FeedQueries;
 import com.liftboard.feed.repository.FeedQueries.ContentTable;
 import com.liftboard.feed.repository.FeedQueries.ModeratedCommentRow;
 import com.liftboard.feed.repository.FeedQueries.ModeratedPostRow;
-import com.liftboard.media.service.MediaUrls;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -31,7 +30,6 @@ public class FeedModeration {
 
     private final FeedQueries queries;
     private final OutboxWriter outbox;
-    private final MediaUrls mediaUrls;
     private final Clock clock;
 
     /**
@@ -39,13 +37,11 @@ public class FeedModeration {
      *
      * @param queries post and comment records
      * @param outbox recounts a post's comments when one is hidden or restored
-     * @param mediaUrls signs photo URLs for the admin page
      * @param clock the application clock
      */
-    public FeedModeration(FeedQueries queries, OutboxWriter outbox, MediaUrls mediaUrls, Clock clock) {
+    public FeedModeration(FeedQueries queries, OutboxWriter outbox, Clock clock) {
         this.queries = queries;
         this.outbox = outbox;
-        this.mediaUrls = mediaUrls;
         this.clock = clock;
     }
 
@@ -81,7 +77,7 @@ public class FeedModeration {
      */
     @Transactional(readOnly = true)
     public Optional<ModeratedPost> post(UUID postId) {
-        return queries.postForModeration(postId).map(this::view);
+        return queries.postForModeration(postId).map(FeedModeration::view);
     }
 
     /**
@@ -154,10 +150,9 @@ public class FeedModeration {
                 outbox.append(PostEngagementChanged.EVENT_TYPE, new PostEngagementChanged(c.postId())));
     }
 
-    private ModeratedPost view(ModeratedPostRow p) {
-        return new ModeratedPost(p.id(), p.authorId(), p.authorUsername(), p.kind(), p.body(),
-                mediaUrls.signedUrl(p.photoKey()), p.audience(), p.gymName(), p.liftType(), p.weightKg(), p.reps(),
-                p.createdAt(), p.hiddenAt(), p.hiddenReason());
+    private static ModeratedPost view(ModeratedPostRow p) {
+        return new ModeratedPost(p.id(), p.authorId(), p.authorUsername(), p.kind(), p.body(), p.audience(),
+                p.gymName(), p.liftType(), p.weightKg(), p.reps(), p.createdAt(), p.hiddenAt(), p.hiddenReason());
     }
 
     private static ModeratedComment view(ModeratedCommentRow c) {
@@ -173,7 +168,6 @@ public class FeedModeration {
      * @param authorUsername the author's username
      * @param kind {@code RECORD} or {@code TEXT}
      * @param body the text, or {@code null}
-     * @param photoUrl a short-lived photo URL, or {@code null}
      * @param audience {@code PUBLIC} or {@code FOLLOWERS}
      * @param gymName the gym's name, or {@code null}
      * @param liftType a record post's lift, or {@code null}
@@ -184,7 +178,7 @@ public class FeedModeration {
      * @param hiddenReason {@code REPORTS} or {@code MODERATOR}, or {@code null}
      */
     public record ModeratedPost(UUID id, UUID authorId, String authorUsername, String kind, String body,
-            String photoUrl, String audience, String gymName, String liftType, BigDecimal weightKg, Integer reps,
+            String audience, String gymName, String liftType, BigDecimal weightKg, Integer reps,
             Instant createdAt, Instant hiddenAt, String hiddenReason) {
     }
 

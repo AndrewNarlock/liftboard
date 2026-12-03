@@ -4,10 +4,11 @@ import java.util.Set;
 
 /** What an upload is for. Each purpose has its own size limit and accepted file types. */
 public enum UploadPurpose {
-    /** A profile photo. Re-encoded to a 512 px square JPEG. */
-    AVATAR(5L * 1024 * 1024, Set.of("image/jpeg", "image/png")),
-    /** A photo in a post. Re-encoded to a JPEG at most 1600 px on its long side. */
-    POST_PHOTO(10L * 1024 * 1024, Set.of("image/jpeg", "image/png"));
+    /**
+     * A profile picture. Re-encoded to a 512 px square JPEG. Refused while profile pictures are
+     * switched off ({@code liftboard.media.avatars-enabled}; docs/PLAN.md section 16).
+     */
+    AVATAR(5L * 1024 * 1024, Set.of("image/jpeg", "image/png"));
 
     private final long maxBytes;
     private final Set<String> contentTypes;

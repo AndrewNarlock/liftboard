@@ -60,7 +60,6 @@ public final class FeedViews {
      * @param kind record or text
      * @param author who posted it
      * @param body the body or caption, or {@code null}
-     * @param photoUrl a signed photo URL, or {@code null}
      * @param gym the gym, or {@code null}
      * @param audience who the post is for
      * @param record the lift of a record post, or {@code null}
@@ -70,7 +69,7 @@ public final class FeedViews {
      * @param isMine whether the viewer wrote it
      * @param createdAt when it was posted
      */
-    public record PostView(UUID id, PostKind kind, Author author, String body, String photoUrl, PostGym gym,
+    public record PostView(UUID id, PostKind kind, Author author, String body, PostGym gym,
             PostAudience audience, RecordView record, int likeCount, int commentCount, boolean likedByMe,
             boolean isMine, Instant createdAt) {
     }
@@ -120,11 +119,10 @@ public final class FeedViews {
      *
      * @param body the body or caption, or {@code null}
      * @param liftId one of the caller's lifts, for a record post; {@code null} for a text post
-     * @param photoUploadId a finished photo upload, or {@code null}; text posts only
      * @param gymId a gym the post is about, or {@code null}; text posts only (a record post's gym is its lift's)
      * @param audience who the post is for, or {@code null} for the default (see {@link PostService})
      */
-    public record NewPost(String body, UUID liftId, UUID photoUploadId, UUID gymId, PostAudience audience) {
+    public record NewPost(String body, UUID liftId, UUID gymId, PostAudience audience) {
     }
 
     /**

@@ -19,7 +19,6 @@ import com.liftboard.leaderboard.service.LeaderboardService;
 import com.liftboard.leaderboard.service.LeaderboardViews.RankChange;
 import com.liftboard.lifts.domain.LiftSummary;
 import com.liftboard.lifts.service.LiftService;
-import com.liftboard.media.service.UploadService;
 import com.liftboard.users.service.ProfileService;
 import com.liftboard.users.service.ProfileViews.ActivityAccess;
 import java.time.Clock;
@@ -55,7 +54,6 @@ public class PostService {
     private final LiftService lifts;
     private final LeaderboardService leaderboards;
     private final GymMapService gyms;
-    private final UploadService uploads;
     private final ProfileService profiles;
     private final PostViewMapper mapper;
     private final RateLimiter rateLimiter;
@@ -71,7 +69,6 @@ public class PostService {
      * @param lifts checks that a lift is the caller's
      * @param leaderboards the rank change for a record post
      * @param gyms checks a text post's gym
-     * @param uploads finishes photo uploads and deletes photos
      * @param profiles who may see whose posts, and who may post for everyone
      * @param mapper turns rows into views
      * @param rateLimiter the daily post limit
@@ -80,14 +77,13 @@ public class PostService {
      * @param clock the application clock
      */
     public PostService(PostRepository posts, FeedQueries queries, LiftService lifts, LeaderboardService leaderboards,
-            GymMapService gyms, UploadService uploads, ProfileService profiles, PostViewMapper mapper,
+            GymMapService gyms, ProfileService profiles, PostViewMapper mapper,
             RateLimiter rateLimiter, FeedProperties properties, PlatformTransactionManager transactions, Clock clock) {
         this.posts = posts;
         this.queries = queries;
         this.lifts = lifts;
         this.leaderboards = leaderboards;
         this.gyms = gyms;
-        this.uploads = uploads;
         this.profiles = profiles;
         this.mapper = mapper;
         this.rateLimiter = rateLimiter;
@@ -103,13 +99,11 @@ public class PostService {
      * @param request the post
      * @return the new post
      * @throws ApiException {@code VALIDATION_FAILED} for a bad body, a text post with nothing in it,
-     *     a record post with a photo or gym, a post for everyone without a gym, or a post for everyone
-     *     from a followers-only profile; {@code NOT_FOUND} for a lift that is not the caller's,
-     *     an unknown gym, or an upload that is not the caller's; {@code CONFLICT} if the lift was
-     *     already posted; {@code RATE_LIMITED} past the daily limit
+     *     a record post with a gym, a post for everyone without a gym, or a post for everyone
+     *     from a followers-only profile; {@code NOT_FOUND} for a lift that is not the caller's
+     *     or an unknown gym; {@code CONFLICT} if the lift was already posted; {@code RATE_LIMITED}
+     *     past the daily limit
      */
-    // Not one transaction: a photo is checked and stored in its own transaction first, so a rejected
-    // upload stays rejected (it cannot be retried) even though the request fails.
     public PostView create(UUID userId, NewPost request) {
         String body = request.body() == null ? null : Text.multiLine(request.body());
         try {
@@ -127,16 +121,9 @@ public class PostService {
             return inTransaction.execute(status -> save(userId, recordPost(userId, request, body, clock.instant())));
         }
         PostAudience audience = audience(userId, request.audience(), request.gymId() != null);
-        String photoKey = textPostPhoto(userId, request, body);
-        try {
-            return inTransaction.execute(status -> save(userId,
-                    Post.text(Ids.newId(clock), userId, body, photoKey, request.gymId(), audience, clock.instant())));
-        } catch (RuntimeException e) {
-            if (photoKey != null) {
-                uploads.deleteMediaAfterCommit(photoKey); // no transaction here, so it is deleted at once
-            }
-            throw e;
-        }
+        checkTextPost(userId, request, body);
+        return inTransaction.execute(status -> save(userId,
+                Post.text(Ids.newId(clock), userId, body, request.gymId(), audience, clock.instant())));
     }
 
     private PostView save(UUID userId, Post post) {
@@ -146,9 +133,6 @@ public class PostService {
     }
 
     private Post recordPost(UUID userId, NewPost request, String caption, Instant now) {
-        if (request.photoUploadId() != null) {
-            throw PostViewMapper.invalid("photoUploadId", "a record post cannot have a photo");
-        }
         if (request.gymId() != null) {
             throw PostViewMapper.invalid("gymId", "a record post is at its lift's gym");
         }
@@ -180,17 +164,15 @@ public class PostService {
         return asked;
     }
 
-    /** Checks a text post and, if it has a photo, finishes the upload. Returns the photo's key or null. */
-    private String textPostPhoto(UUID userId, NewPost request, String body) {
-        if (body == null && request.photoUploadId() == null) {
-            throw PostViewMapper.invalid("body", "write something or add a photo");
+    /** Checks a text post's body and gym, and counts it against the daily limit. */
+    private void checkTextPost(UUID userId, NewPost request, String body) {
+        if (body == null) {
+            throw PostViewMapper.invalid("body", "write something");
         }
         if (request.gymId() != null) {
             gyms.get(request.gymId());
         }
         rateLimiter.consume(postsPerDay, userId.toString());
-        // Last, so a failed check above never uses up the upload.
-        return request.photoUploadId() == null ? null : uploads.finishPostPhoto(userId, request.photoUploadId());
     }
 
     /**
@@ -229,8 +211,7 @@ public class PostService {
     }
 
     /**
-     * Deletes one of the caller's posts, with its likes and comments. Its photo is deleted after the
-     * change commits.
+     * Deletes one of the caller's posts, with its likes and comments.
      *
      * @param userId the caller
      * @param postId the post
@@ -242,7 +223,6 @@ public class PostService {
         Post post = posts.findByIdAndUserId(postId, userId).orElseThrow(PostService::noSuchPost);
         posts.delete(post);
         posts.flush();
-        post.photoKey().ifPresent(uploads::deleteMediaAfterCommit);
     }
 
     static ApiException noSuchPost() {

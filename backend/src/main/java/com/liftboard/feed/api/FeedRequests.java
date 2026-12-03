@@ -15,7 +15,7 @@ public final class FeedRequests {
 
     /**
      * A new post. With {@code liftId} it is a record post of that lift (it may have a caption, but no
-     * photo or gym). Without, it is a text post and needs a body, a photo, or both.
+     * gym). Without, it is a text post and needs a body.
      *
      * <p>{@code audience} is who sees it: {@code PUBLIC} shows it to everyone, on the Nearby tab around
      * its gym, so a public text post needs {@code gymId}; {@code FOLLOWERS} shows it only to the
@@ -25,7 +25,6 @@ public final class FeedRequests {
      *
      * @param body the text or caption, up to 1,000 characters
      * @param liftId one of your lifts, to post it as a record post
-     * @param photoUploadId a finished upload with purpose {@code POST_PHOTO}; text posts only
      * @param gymId the gym the post is about; text posts only, and required for a public one
      * @param audience everyone (Nearby) or followers only
      */
@@ -33,12 +32,11 @@ public final class FeedRequests {
     public record CreatePostRequest(
             @Size(max = 4000) String body,
             UUID liftId,
-            UUID photoUploadId,
             UUID gymId,
             PostAudience audience) {
 
         NewPost toNewPost() {
-            return new NewPost(body, liftId, photoUploadId, gymId, audience);
+            return new NewPost(body, liftId, gymId, audience);
         }
     }
 

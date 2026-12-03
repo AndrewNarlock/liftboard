@@ -9,7 +9,6 @@ import com.liftboard.common.ratelimit.RateLimiter;
 import com.liftboard.media.domain.AvatarImage;
 import com.liftboard.media.domain.InvalidImageException;
 import com.liftboard.media.domain.MediaUpload;
-import com.liftboard.media.domain.PostPhoto;
 import com.liftboard.media.domain.UploadPurpose;
 import com.liftboard.media.repository.MediaUploadRepository;
 import java.time.Clock;
@@ -37,7 +36,7 @@ public class UploadService {
 
     private static final Logger log = LoggerFactory.getLogger(UploadService.class);
 
-    /** Twenty upload URLs per user per hour is plenty for avatars and photo posts. */
+    /** Twenty upload URLs per user per hour is plenty. */
     static final RateLimit UPLOADS_PER_USER = new RateLimit("media-upload-user", 20, Duration.ofHours(1));
 
     private final MediaUploadRepository uploads;
@@ -72,11 +71,13 @@ public class UploadService {
      * @param contentType the type the caller will upload
      * @param sizeBytes the exact size the caller will upload
      * @return the upload id and how to send the file
-     * @throws ApiException with {@code VALIDATION_FAILED} for a type or size the purpose does not accept
+     * @throws ApiException with {@code VALIDATION_FAILED} for a type or size the purpose does not accept;
+     *     {@code FORBIDDEN} for profile pictures while they are switched off
      */
     @Transactional
     public UploadTicket createUpload(UUID userId, UploadPurpose purpose, String contentType, long sizeBytes) {
         Objects.requireNonNull(purpose, "purpose");
+        requireEnabled(purpose);
         rateLimiter.consume(UPLOADS_PER_USER, userId.toString());
         if (!purpose.accepts(contentType)) {
             throw invalid("contentType", "must be image/jpeg or image/png");
@@ -102,24 +103,23 @@ public class UploadService {
      * @return the storage key of the new avatar in the media bucket
      * @throws ApiException {@code NOT_FOUND} if there is no such pending upload for this caller
      *     (another user's upload looks exactly like a missing one); {@code VALIDATION_FAILED} if the
-     *     file never arrived or is not an acceptable image
+     *     file never arrived or is not an acceptable image; {@code FORBIDDEN} while profile pictures
+     *     are switched off
      */
     @Transactional(noRollbackFor = ApiException.class)
     public String finishAvatar(UUID userId, UUID uploadId) {
+        requireEnabled(UploadPurpose.AVATAR);
         return finish(userId, uploadId, UploadPurpose.AVATAR, AvatarImage::reencode, "avatars/");
     }
 
     /**
-     * Checks an uploaded post photo, re-encodes it and stores the result in the media bucket.
-     *
-     * @param userId the caller; must be the user who requested the upload
-     * @param uploadId the upload to finish
-     * @return the storage key of the photo in the media bucket
-     * @throws ApiException as for {@link #finishAvatar}
+     * Refuses profile picture uploads while they are switched off: they come back only once each
+     * picture is scanned before it shows (docs/PLAN.md section 16).
      */
-    @Transactional(noRollbackFor = ApiException.class)
-    public String finishPostPhoto(UUID userId, UUID uploadId) {
-        return finish(userId, uploadId, UploadPurpose.POST_PHOTO, PostPhoto::reencode, "posts/");
+    private void requireEnabled(UploadPurpose purpose) {
+        if (purpose == UploadPurpose.AVATAR && !properties.avatarsEnabled()) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Profile pictures are not available yet.");
+        }
     }
 
     private String finish(UUID userId, UUID uploadId, UploadPurpose purpose, Reencoder reencoder, String keyPrefix) {

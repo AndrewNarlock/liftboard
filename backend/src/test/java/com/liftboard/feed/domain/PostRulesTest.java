@@ -28,7 +28,6 @@ class PostRulesTest {
         assertThat(post.liftId()).contains(lift);
         assertThat(post.gymId()).contains(gym);
         assertThat(post.body()).contains("Finally!");
-        assertThat(post.photoKey()).isEmpty();
         assertThat(post.userId()).isEqualTo(author);
         assertThat(post.createdAt()).isEqualTo(NOW);
     }
@@ -51,24 +50,23 @@ class PostRulesTest {
     }
 
     @Test
-    void aTextPostNeedsABodyOrAPhoto() {
-        assertThat(Post.text(Ids.newId(), author, "Leg day", null, null, FOLLOWERS, NOW).kind()).isEqualTo(PostKind.TEXT);
-        assertThat(Post.text(Ids.newId(), author, null, "posts/x.jpg", null, FOLLOWERS, NOW).photoKey()).contains("posts/x.jpg");
-        assertThatThrownBy(() -> Post.text(Ids.newId(), author, null, null, null, FOLLOWERS, NOW))
+    void aTextPostNeedsABody() {
+        assertThat(Post.text(Ids.newId(), author, "Leg day", null, FOLLOWERS, NOW).kind()).isEqualTo(PostKind.TEXT);
+        assertThatThrownBy(() -> Post.text(Ids.newId(), author, null, null, FOLLOWERS, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void aPostForEveryoneNeedsAGymBecauseNearbyWorksByGym() {
         UUID gym = Ids.newId();
-        Post nearby = Post.text(Ids.newId(), author, "Open gym tonight", null, gym, EVERYONE, NOW);
+        Post nearby = Post.text(Ids.newId(), author, "Open gym tonight", gym, EVERYONE, NOW);
         assertThat(nearby.audience()).isEqualTo(PostAudience.PUBLIC);
         assertThat(nearby.gymId()).contains(gym);
-        assertThat(Post.text(Ids.newId(), author, "Just mine", null, null, FOLLOWERS, NOW).audience())
+        assertThat(Post.text(Ids.newId(), author, "Just mine", null, FOLLOWERS, NOW).audience())
                 .isEqualTo(FOLLOWERS);
-        assertThatThrownBy(() -> Post.text(Ids.newId(), author, "Lost", null, null, EVERYONE, NOW))
+        assertThatThrownBy(() -> Post.text(Ids.newId(), author, "Lost", null, EVERYONE, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Post.text(Ids.newId(), author, "Who?", null, gym, null, NOW))
+        assertThatThrownBy(() -> Post.text(Ids.newId(), author, "Who?", gym, null, NOW))
                 .isInstanceOf(NullPointerException.class);
         assertThat(Post.record(Ids.newId(), author, Ids.newId(), gym, null, null, 1, FOLLOWERS, NOW)
                 .audience()).isEqualTo(FOLLOWERS);
@@ -110,7 +108,7 @@ class PostRulesTest {
         assertThatThrownBy(() -> new Suggestion(null, "a", null, null, 1)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new CommentRow(Ids.newId(), Ids.newId(), Ids.newId(), Ids.newId(), "a", null, null,
                 null, NOW)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new FeedPost(Ids.newId(), PostKind.TEXT, Ids.newId(), null, null, null, "b", null,
+        assertThatThrownBy(() -> new FeedPost(Ids.newId(), PostKind.TEXT, Ids.newId(), null, null, null, "b",
                 null, null, PostAudience.PUBLIC, null, 0, 0, false, NOW)).isInstanceOf(NullPointerException.class);
     }
 }

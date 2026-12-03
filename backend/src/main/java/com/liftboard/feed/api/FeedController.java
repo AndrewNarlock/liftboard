@@ -111,13 +111,13 @@ public class FeedController {
      */
     @PostMapping(value = "/posts", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(operationId = "createPost", summary = "Post a lift or a text and photo",
+    @Operation(operationId = "createPost", summary = "Post a lift or some text",
             description = "With `liftId`, posts one of my lifts with the rank it reached at its gym. Without, a text "
-                    + "post with a body, a photo (upload with purpose POST_PHOTO first) or both. At most 30 a day.")
+                    + "post with a body. At most 30 a day.")
     @ApiResponse(responseCode = "201", description = "The new post.")
-    @ApiResponse(responseCode = "400", description = "A value was not accepted, or the photo is not an acceptable image.",
+    @ApiResponse(responseCode = "400", description = "A value was not accepted.",
             content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))
-    @ApiResponse(responseCode = "404", description = "No such lift among mine, gym, or upload.",
+    @ApiResponse(responseCode = "404", description = "No such lift among mine, or no such gym.",
             content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "409", description = "This lift was already posted.",
             content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))

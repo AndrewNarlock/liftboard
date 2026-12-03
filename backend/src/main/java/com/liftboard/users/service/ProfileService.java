@@ -262,7 +262,8 @@ public class ProfileService {
      * @param uploadId an upload the caller requested with purpose {@code AVATAR}
      * @return the updated profile
      * @throws ApiException {@code NOT_FOUND} if the upload is not the caller's pending avatar
-     *     upload; {@code VALIDATION_FAILED} if the file is missing or not an acceptable image
+     *     upload; {@code VALIDATION_FAILED} if the file is missing or not an acceptable image;
+     *     {@code FORBIDDEN} while profile pictures are switched off
      */
     // A rejected upload is marked rejected even though the request fails, so it cannot be retried.
     @Transactional(noRollbackFor = ApiException.class)

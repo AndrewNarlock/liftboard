@@ -15,11 +15,9 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -65,8 +63,7 @@ public class FeedQueries {
 
     /** Joins a CTE named {@code page} (columns id, created_at) to everything a feed row shows. */
     private static final String DECORATE = """
-            SELECT p.id, p.kind, p.user_id, u.username, u.display_name, u.avatar_key, p.body, p.photo_key,
-                   p.gym_id, g.name AS gym_name, p.audience, p.lift_id, l.lift_type, l.weight_kg, l.reps, l.e1rm_kg,
+            SELECT p.id, p.kind, p.user_id, u.username, u.display_name, u.avatar_key, p.body, p.gym_id, g.name AS gym_name, p.audience, p.lift_id, l.lift_type, l.weight_kg, l.reps, l.e1rm_kg,
                    l.verification_status, p.old_rank, p.new_rank, p.like_count, p.comment_count, p.created_at,
                    (mine.user_id IS NOT NULL) AS liked_by_me
             FROM page
@@ -318,7 +315,7 @@ public class FeedQueries {
      */
     public Optional<ModeratedPostRow> postForModeration(UUID postId) {
         return jdbc.sql("""
-                SELECT p.id, p.user_id, u.username, p.kind, p.body, p.photo_key, p.audience, g.name AS gym_name,
+                SELECT p.id, p.user_id, u.username, p.kind, p.body, p.audience, g.name AS gym_name,
                        l.lift_type, l.weight_kg, l.reps, p.created_at, p.hidden_at, p.hidden_reason
                 FROM posts p
                 JOIN users u ON u.id = p.user_id
@@ -329,7 +326,7 @@ public class FeedQueries {
                 .param("id", postId)
                 .query((rs, row) -> new ModeratedPostRow(rs.getObject("id", UUID.class),
                         rs.getObject("user_id", UUID.class), rs.getString("username"), rs.getString("kind"),
-                        rs.getString("body"), rs.getString("photo_key"), rs.getString("audience"),
+                        rs.getString("body"), rs.getString("audience"),
                         rs.getString("gym_name"), rs.getString("lift_type"), rs.getBigDecimal("weight_kg"),
                         rs.getObject("reps", Integer.class), instant(rs, "created_at"), nullableInstant(rs, "hidden_at"),
                         rs.getString("hidden_reason")))
@@ -416,7 +413,6 @@ public class FeedQueries {
      * @param authorUsername the author's username
      * @param kind {@code RECORD} or {@code TEXT}
      * @param body the text, or {@code null}
-     * @param photoKey the photo's storage key, or {@code null}
      * @param audience {@code PUBLIC} or {@code FOLLOWERS}
      * @param gymName the gym's name, or {@code null}
      * @param liftType a record post's lift, or {@code null}
@@ -427,7 +423,7 @@ public class FeedQueries {
      * @param hiddenReason {@code REPORTS} or {@code MODERATOR}, or {@code null}
      */
     public record ModeratedPostRow(UUID id, UUID authorId, String authorUsername, String kind, String body,
-            String photoKey, String audience, String gymName, String liftType, BigDecimal weightKg,
+            String audience, String gymName, String liftType, BigDecimal weightKg,
             Integer reps, Instant createdAt, Instant hiddenAt, String hiddenReason) {
     }
 
@@ -592,19 +588,10 @@ public class FeedQueries {
      * Deletes every post of a deleted account; their likes and comments go with them.
      *
      * @param userId the account
-     * @return the photo keys of the deleted posts, to delete from storage
+     * @return how many posts were deleted
      */
-    public List<String> deletePostsBy(UUID userId) {
-        List<String> photos = new ArrayList<>();
-        jdbc.sql("DELETE FROM posts WHERE user_id = :user RETURNING photo_key")
-                .param("user", userId)
-                .query((RowCallbackHandler) rs -> {
-                    String key = rs.getString("photo_key");
-                    if (key != null) {
-                        photos.add(key);
-                    }
-                });
-        return photos;
+    public int deletePostsBy(UUID userId) {
+        return jdbc.sql("DELETE FROM posts WHERE user_id = :user").param("user", userId).update();
     }
 
     /**
@@ -615,13 +602,13 @@ public class FeedQueries {
      */
     public ExportRows exportFor(UUID userId) {
         List<ExportRows.ExportedPost> posts = jdbc.sql("""
-                SELECT id, kind, audience, body, gym_id, lift_id, photo_key IS NOT NULL AS has_photo, created_at
+                SELECT id, kind, audience, body, gym_id, lift_id, created_at
                 FROM posts WHERE user_id = :user ORDER BY created_at DESC
                 """)
                 .param("user", userId)
                 .query((rs, row) -> new ExportRows.ExportedPost(rs.getObject("id", UUID.class), rs.getString("kind"),
                         rs.getString("audience"), rs.getString("body"), rs.getObject("gym_id", UUID.class),
-                        rs.getObject("lift_id", UUID.class), rs.getBoolean("has_photo"), instant(rs, "created_at")))
+                        rs.getObject("lift_id", UUID.class), instant(rs, "created_at")))
                 .list();
         List<ExportRows.ExportedComment> comments = jdbc.sql(
                         "SELECT id, post_id, body, created_at FROM comments WHERE user_id = :user ORDER BY created_at DESC")
@@ -656,11 +643,10 @@ public class FeedQueries {
          * @param body the body or caption
          * @param gymId the gym, if any
          * @param liftId the lift of a record post
-         * @param hasPhoto whether it has a photo
          * @param createdAt when it was posted
          */
         public record ExportedPost(UUID id, String kind, String audience, String body, UUID gymId, UUID liftId,
-                boolean hasPhoto, Instant createdAt) {
+                Instant createdAt) {
         }
 
         /**
@@ -703,7 +689,7 @@ public class FeedQueries {
         }
         return new FeedPost(rs.getObject("id", UUID.class), kind, rs.getObject("user_id", UUID.class),
                 rs.getString("username"), rs.getString("display_name"), rs.getString("avatar_key"),
-                rs.getString("body"), rs.getString("photo_key"), rs.getObject("gym_id", UUID.class),
+                rs.getString("body"), rs.getObject("gym_id", UUID.class),
                 rs.getString("gym_name"), PostAudience.valueOf(rs.getString("audience")), record,
                 rs.getInt("like_count"), rs.getInt("comment_count"), rs.getBoolean("liked_by_me"), instant(rs, "created_at"));
     }
