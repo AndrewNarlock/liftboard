@@ -13,8 +13,9 @@ import java.util.Optional;
  * Leaderboard brackets as pure functions (docs/PLAN.md section 6.3): age groups, and weight
  * classes held in one table here, so changing a class is a one-line edit with a test.
  *
- * <p>Men use the IPF classes (59 to 120+ kg) and women theirs (47 to 84+ kg). The open division has
- * no federation list of its own; it uses the men's classes (docs/adr/0010).
+ * <p>Men use the IPF classes (59 to 120+ kg) and women theirs (47 to 84+ kg). The open division,
+ * which includes everyone, has no federation list of its own; it uses the men's classes, applied to
+ * every lifter's body weight (docs/adr/0010 and 0020).
  */
 public final class Brackets {
 

@@ -209,7 +209,7 @@ public class NotificationController {
             String commentPreview,
             UUID gymId,
             String gymName,
-            @Schema(allowableValues = {"SQUAT", "BENCH", "DEADLIFT", "OHP"}) String liftType,
+            @Schema(allowableValues = {"SQUAT", "BENCH", "DEADLIFT"}) String liftType,
             ContentKind contentKind,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant createdAt,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean read) {

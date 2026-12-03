@@ -58,7 +58,11 @@ class LiftRulesTest {
         assertThat(LiftType.SQUAT.maxWeightKg()).isEqualByComparingTo("600");
         assertThat(LiftType.BENCH.maxWeightKg()).isEqualByComparingTo("450");
         assertThat(LiftType.DEADLIFT.maxWeightKg()).isEqualByComparingTo("600");
-        assertThat(LiftType.OHP.maxWeightKg()).isEqualByComparingTo("300");
+    }
+
+    @Test
+    void onlyTheBigThreeAreRanked() {
+        assertThat(LiftType.values()).containsExactly(LiftType.SQUAT, LiftType.BENCH, LiftType.DEADLIFT);
     }
 
     @Test
@@ -91,7 +95,7 @@ class LiftRulesTest {
 
     @Test
     void theFarFromGymSignalIsKeptWhenKnown() {
-        Lift far = Lift.log(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), LiftType.OHP, BigDecimal.TEN, 1,
+        Lift far = Lift.log(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), LiftType.BENCH, BigDecimal.TEN, 1,
                 LIFTER, true, null, NOW);
         assertThat(far.farFromGym()).contains(true);
     }

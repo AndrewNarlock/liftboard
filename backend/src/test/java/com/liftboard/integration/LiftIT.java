@@ -93,7 +93,9 @@ class LiftIT extends IntegrationTest {
     void valuesAreChecked() throws Exception {
         recordBodyWeight(alice, "70");
 
-        assertField(log(alice, lift(gym, "OHP", "300.5", 1)), "weightKg");
+        assertField(log(alice, lift(gym, "BENCH", "450.5", 1)), "weightKg");
+        assertThat(log(alice, lift(gym, "OHP", "60", 1)).statusCode()).as("overhead press is no longer a lift")
+                .isEqualTo(400);
         assertField(log(alice, lift(gym, "SQUAT", "0.5", 1)), "weightKg");
         assertField(log(alice, lift(gym, "SQUAT", "100.123", 1)), "weightKg");
         assertField(log(alice, lift(gym, "SQUAT", "100", 0)), "reps");
@@ -208,7 +210,7 @@ class LiftIT extends IntegrationTest {
         recordBodyWeight(alice, "75");
         List<String> ids = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
-            ids.add(body(log(alice, lift(gym, "OHP", Integer.toString(40 + i), 1))).get("id").asString());
+            ids.add(body(log(alice, lift(gym, "BENCH", Integer.toString(40 + i), 1))).get("id").asString());
         }
 
         List<String> seen = new ArrayList<>();

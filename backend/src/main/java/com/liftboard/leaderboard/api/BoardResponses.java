@@ -52,11 +52,12 @@ public final class BoardResponses {
     /**
      * One row of a board.
      *
-     * @param rank 1 for first place; equal scores go to whoever lifted first
+     * @param rank 1 for first place; equal weights go to more reps, then to whoever lifted first
      * @param lifter who
-     * @param scoreKg the ranking score: estimated one-rep max, or the sum of three on the total board
+     * @param scoreKg the ranking score: the weight lifted, or the sum of three on the total board
      * @param weightKg the weight lifted; absent on the total board
      * @param reps the reps; absent on the total board
+     * @param e1rmKg the estimated one-rep max, for interest only; absent on the total board
      * @param squatKg on the total board, the squat part
      * @param benchKg on the total board, the bench part
      * @param deadliftKg on the total board, the deadlift part
@@ -74,6 +75,7 @@ public final class BoardResponses {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal scoreKg,
             BigDecimal weightKg,
             Integer reps,
+            BigDecimal e1rmKg,
             BigDecimal squatKg,
             BigDecimal benchKg,
             BigDecimal deadliftKg,
@@ -86,7 +88,7 @@ public final class BoardResponses {
 
         static BoardRowResponse from(BoardRow r) {
             return r == null ? null : new BoardRowResponse(r.rank(), LifterResponse.from(r.lifter()), r.scoreKg(),
-                    r.weightKg(), r.reps(), r.parts() == null ? null : r.parts().squatKg(),
+                    r.weightKg(), r.reps(), r.e1rmKg(), r.parts() == null ? null : r.parts().squatKg(),
                     r.parts() == null ? null : r.parts().benchKg(), r.parts() == null ? null : r.parts().deadliftKg(),
                     r.ageGroup(), r.weightClass() == null ? null : r.weightClass().code(), r.division(),
                     r.achievedAt(), r.liftId(), r.isViewer());
@@ -117,29 +119,32 @@ public final class BoardResponses {
     }
 
     /**
-     * The caller's bracket.
+     * The bracket filters a card used.
      *
-     * @param division the division
-     * @param ageGroup the age group today
-     * @param weightClass the weight class code at the latest body weight; absent without one
+     * @param division {@code MEN} or {@code WOMEN}, or {@code OPEN} for everyone
+     * @param ageGroup the age group; absent for every age
+     * @param weightClass the weight class code; absent for every weight (also for "my bracket" when
+     *     the caller has no body weight recorded)
+     * @param mine whether these are the caller's own bracket ({@code myBracket})
      */
     @Schema(name = "Bracket")
     public record BracketResponse(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Division division,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) AgeGroup ageGroup,
-            String weightClass) {
+            AgeGroup ageGroup,
+            String weightClass,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean mine) {
 
         static BracketResponse from(Bracket b) {
             WeightClass c = b.weightClass();
-            return new BracketResponse(b.division(), b.ageGroup(), c == null ? null : c.code());
+            return new BracketResponse(b.division(), b.ageGroup(), c == null ? null : c.code(), b.mine());
         }
     }
 
     /**
-     * A weight that would take first place.
+     * A set that would take first place.
      *
      * @param reps for this many reps
-     * @param weightKg lift at least this much (rounded up to 0.5 kg)
+     * @param weightKg lift at least this much
      */
     @Schema(name = "BeatThisTarget")
     public record TargetResponse(
@@ -152,16 +157,16 @@ public final class BoardResponses {
     }
 
     /**
-     * What the caller needs to take first place in their own bracket.
+     * Where the caller stands on a board, with its filters, and what they need to take first place.
      *
      * @param board which board
-     * @param bracket the caller's bracket
-     * @param leader the best lifter in it other than the caller; absent if nobody else is there
-     * @param you the caller's own row in it; absent if they have no lift in it
+     * @param bracket the bracket filters used
+     * @param leader the best lifter on the board other than the caller; absent if nobody else is there
+     * @param you the caller's own row; absent if they have no lift on the board
      * @param youLead whether the caller is in first place
-     * @param gapKg behind: how far the caller's score is below the leader's; leading: the margin
-     *     over second place; absent if nobody else is in the bracket
-     * @param targets when behind on a single-lift board, the weights that would take first place
+     * @param gapKg behind: how far the caller's weight is below the leader's; leading: the margin
+     *     over second place; absent if nobody else is on the board
+     * @param targets when behind on a single-lift board, sets that would take first place
      */
     @Schema(name = "BeatThis")
     public record BeatThisResponse(
@@ -186,8 +191,8 @@ public final class BoardResponses {
      * @param liftType the lift
      * @param tier the board the record is from; Unverified records are labeled as such in the app
      * @param lifter who holds it
-     * @param e1rmKg the record
-     * @param weightKg the weight lifted
+     * @param e1rmKg the record lift's estimated one-rep max, for interest only
+     * @param weightKg the record: the weight lifted
      * @param reps the reps
      * @param achievedAt when
      */

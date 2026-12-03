@@ -29,8 +29,8 @@ public final class StatsResponses {
      *
      * @param liftType the lift
      * @param tier the board
-     * @param e1rmKg the best estimated one-rep max
-     * @param weightKg the weight of that lift
+     * @param e1rmKg that lift's estimated one-rep max, for interest only
+     * @param weightKg the best: the heaviest weight lifted (equal weights: the most reps)
      * @param reps its reps
      * @param gymId where
      * @param gymName the gym's name
@@ -61,16 +61,16 @@ public final class StatsResponses {
      *
      * @param liftType the lift
      * @param day the day (UTC)
-     * @param bestE1rmKg that day's best estimated one-rep max
+     * @param bestWeightKg that day's heaviest weight
      */
     @Schema(name = "ProgressPoint")
     public record ProgressPointResponse(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LiftType liftType,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LocalDate day,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal bestE1rmKg) {
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal bestWeightKg) {
 
         static ProgressPointResponse from(ProgressPoint p) {
-            return new ProgressPointResponse(p.liftType(), p.day(), p.bestE1rmKg());
+            return new ProgressPointResponse(p.liftType(), p.day(), p.bestWeightKg());
         }
     }
 
@@ -81,7 +81,8 @@ public final class StatsResponses {
      * @param gymName its name
      * @param liftType the lift
      * @param tier the board
-     * @param e1rmKg the record
+     * @param weightKg the record: the weight lifted
+     * @param reps the reps
      * @param achievedAt when
      */
     @Schema(name = "HeldRecord")
@@ -90,11 +91,13 @@ public final class StatsResponses {
             String gymName,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LiftType liftType,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) VerificationStatus tier,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal e1rmKg,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) BigDecimal weightKg,
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int reps,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant achievedAt) {
 
         static HeldRecordResponse from(HeldRecordView r) {
-            return new HeldRecordResponse(r.gymId(), r.gymName(), r.liftType(), r.tier(), r.e1rmKg(), r.achievedAt());
+            return new HeldRecordResponse(r.gymId(), r.gymName(), r.liftType(), r.tier(), r.weightKg(), r.reps(),
+                    r.achievedAt());
         }
     }
 

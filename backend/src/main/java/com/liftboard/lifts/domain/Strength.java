@@ -43,40 +43,4 @@ public final class Strength {
         BigDecimal factor = BigDecimal.ONE.add(BigDecimal.valueOf(reps).divide(THIRTY, 4, RoundingMode.HALF_UP));
         return weightKg.multiply(factor).setScale(2, RoundingMode.HALF_UP);
     }
-
-    /**
-     * Finds the lightest weight, in whole steps, whose estimate beats a target. Used for the
-     * "Beat this" card: the number a lifter needs for a given number of reps to take first place.
-     *
-     * @param targetE1rmKg the estimate to beat (strictly)
-     * @param reps the reps the lifter plans, 1 to 10
-     * @param stepKg the smallest jump the gym's plates allow, for example 0.5 or 2.5
-     * @return a multiple of {@code stepKg} whose estimate is greater than the target
-     * @throws IllegalArgumentException if a value is out of range
-     */
-    public static BigDecimal weightToBeat(BigDecimal targetE1rmKg, int reps, BigDecimal stepKg) {
-        Objects.requireNonNull(targetE1rmKg, "targetE1rmKg");
-        Objects.requireNonNull(stepKg, "stepKg");
-        if (stepKg.signum() <= 0) {
-            throw new IllegalArgumentException("stepKg must be positive");
-        }
-        if (targetE1rmKg.signum() < 0) {
-            throw new IllegalArgumentException("targetE1rmKg must not be negative");
-        }
-        if (reps < MIN_REPS || reps > MAX_REPS) {
-            throw new IllegalArgumentException("reps must be " + MIN_REPS + "-" + MAX_REPS);
-        }
-        // Start from the exact inverse, then correct for rounding in either direction.
-        BigDecimal factor = BigDecimal.ONE.add(BigDecimal.valueOf(reps).divide(THIRTY, 4, RoundingMode.HALF_UP));
-        BigDecimal steps = targetE1rmKg.divide(factor, 6, RoundingMode.HALF_UP)
-                .divide(stepKg, 0, RoundingMode.CEILING).max(BigDecimal.ONE);
-        while (estimateOneRepMax(stepKg.multiply(steps), reps).compareTo(targetE1rmKg) <= 0) {
-            steps = steps.add(BigDecimal.ONE);
-        }
-        while (steps.compareTo(BigDecimal.ONE) > 0
-                && estimateOneRepMax(stepKg.multiply(steps.subtract(BigDecimal.ONE)), reps).compareTo(targetE1rmKg) > 0) {
-            steps = steps.subtract(BigDecimal.ONE);
-        }
-        return stepKg.multiply(steps).stripTrailingZeros().setScale(Math.max(2, stepKg.scale()), RoundingMode.UNNECESSARY);
-    }
 }

@@ -14,7 +14,7 @@ const API = __ENV.API_URL || 'http://localhost:8080';
 
 // The seed gyms sit in this square (tools/seed/seed.sql).
 const SEED_AREA = '-0.6,-0.6,0.6,0.6';
-const BOARDS = ['SQUAT', 'BENCH', 'DEADLIFT', 'OHP', 'TOTAL'];
+const BOARDS = ['SQUAT', 'BENCH', 'DEADLIFT', 'TOTAL'];
 const DIVISIONS = ['MEN', 'WOMEN', 'OPEN'];
 const AGE_GROUPS = ['AGE_18_24', 'AGE_25_29', 'AGE_30_34', 'AGE_35_39', 'AGE_40_44', 'AGE_60_PLUS'];
 const RANGES = ['ALL_TIME', 'THIS_YEAR', 'THIS_MONTH'];
@@ -91,7 +91,7 @@ export function browse(data) {
 
 /** Logs one lift at a seed gym. */
 export function logLift(data) {
-  const body = { gymId: pick(data.gyms), liftType: pick(['SQUAT', 'BENCH', 'DEADLIFT', 'OHP']), weightKg: 60 + Math.floor(Math.random() * 40) * 2.5, reps: 1 + Math.floor(Math.random() * 5) };
+  const body = { gymId: pick(data.gyms), liftType: pick(['SQUAT', 'BENCH', 'DEADLIFT']), weightKg: 60 + Math.floor(Math.random() * 40) * 2.5, reps: 1 + Math.floor(Math.random() * 5) };
   const response = http.post(`${API}/api/v1/lifts`, JSON.stringify(body), {
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.token}` },
     tags: { name: 'logLift' },

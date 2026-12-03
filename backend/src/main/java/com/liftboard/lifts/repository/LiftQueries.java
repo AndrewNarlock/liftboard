@@ -174,7 +174,8 @@ public class LiftQueries {
     }
 
     /**
-     * Returns a user's best of each lift on each board, with how many of that lift they logged.
+     * Returns a user's best of each lift on each board (the heaviest, then the most reps), with how
+     * many of that lift they logged.
      *
      * @param userId the user
      * @return at most one row per lift and board
@@ -186,7 +187,7 @@ public class LiftQueries {
                        count(*) OVER (PARTITION BY lift_type) AS lift_count
                 FROM lifts
                 WHERE user_id = :userId
-                ORDER BY lift_type, verification_status, e1rm_kg DESC, performed_at, id
+                ORDER BY lift_type, verification_status, weight_kg DESC, reps DESC, performed_at, id
                 """)
                 .param("userId", userId)
                 .query((rs, row) -> new LiftBest(LiftType.valueOf(rs.getString("lift_type")),
@@ -197,7 +198,7 @@ public class LiftQueries {
     }
 
     /**
-     * Returns the best estimate of each lift per day since a time, oldest first: the points of a
+     * Returns the heaviest weight of each lift per day since a time, oldest first: the points of a
      * progress chart.
      *
      * @param userId the user
@@ -206,7 +207,7 @@ public class LiftQueries {
      */
     public List<ProgressPoint> progress(UUID userId, Instant since) {
         return jdbc.sql("""
-                SELECT lift_type, (performed_at AT TIME ZONE 'UTC')::date AS day, max(e1rm_kg) AS best
+                SELECT lift_type, (performed_at AT TIME ZONE 'UTC')::date AS day, max(weight_kg) AS best
                 FROM lifts
                 WHERE user_id = :userId AND performed_at >= :since
                 GROUP BY lift_type, day

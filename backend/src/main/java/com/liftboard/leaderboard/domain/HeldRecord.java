@@ -12,9 +12,10 @@ import java.util.UUID;
  * @param gymId the gym
  * @param liftType the lift
  * @param tier the board
- * @param e1rmKg the record
+ * @param weightKg the record: the weight lifted
+ * @param reps the reps
  * @param achievedAt when it was lifted
  */
-public record HeldRecord(UUID gymId, LiftType liftType, VerificationStatus tier, BigDecimal e1rmKg,
+public record HeldRecord(UUID gymId, LiftType liftType, VerificationStatus tier, BigDecimal weightKg, int reps,
         Instant achievedAt) {
 }

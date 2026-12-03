@@ -73,8 +73,10 @@ public class SqlLeaderboardStore implements LeaderboardStore {
         Map<String, Object> params = new LinkedHashMap<>();
         String selection = "TRUE";
         if (after != null) {
-            selection = "(score < :cs OR (score = :cs AND (achieved_at > :ct OR (achieved_at = :ct AND user_id > :cu))))";
+            selection = "(score < :cs OR (score = :cs AND (tie_reps < :cr OR (tie_reps = :cr"
+                    + " AND (achieved_at > :ct OR (achieved_at = :ct AND user_id > :cu))))))";
             params.put("cs", after.scoreKg());
+            params.put("cr", after.reps());
             params.put("ct", utc(after.achievedAt()));
             params.put("cu", after.userId());
         }
@@ -116,20 +118,20 @@ public class SqlLeaderboardStore implements LeaderboardStore {
     public List<RecordHolder> recordHolders(UUID gymId, VerificationStatus tier) {
         return jdbc.sql("""
                 SELECT DISTINCT ON (r.lift_type)
-                       r.lift_type, r.user_id, r.best_e1rm_kg, r.achieved_at, l.weight_kg, l.reps,
+                       r.lift_type, r.user_id, r.achieved_at, l.weight_kg, l.reps, l.e1rm_kg,
                        u.username, u.display_name, u.avatar_key
                 FROM gym_records r
                 JOIN users u ON u.id = r.user_id
                 JOIN lifts l ON l.id = r.best_lift_id
                 WHERE r.gym_id = :gym AND r.verification_status = :tier
                   AND u.deleted_at IS NULL AND u.banned_at IS NULL AND u.show_on_leaderboards
-                ORDER BY r.lift_type, r.best_e1rm_kg DESC, r.achieved_at, r.user_id
+                ORDER BY r.lift_type, r.best_weight_kg DESC, r.best_reps DESC, r.achieved_at, r.user_id
                 """)
                 .param("gym", gymId)
                 .param("tier", tier.name())
                 .query((rs, row) -> new RecordHolder(LiftType.valueOf(rs.getString("lift_type")), tier,
                         rs.getObject("user_id", UUID.class), rs.getString("username"), rs.getString("display_name"),
-                        rs.getString("avatar_key"), rs.getBigDecimal("best_e1rm_kg"), rs.getBigDecimal("weight_kg"),
+                        rs.getString("avatar_key"), rs.getBigDecimal("e1rm_kg"), rs.getBigDecimal("weight_kg"),
                         rs.getInt("reps"), instant(rs, "achieved_at")))
                 .list();
     }
@@ -137,9 +139,9 @@ public class SqlLeaderboardStore implements LeaderboardStore {
     @Override
     public List<HeldRecord> recordsHeldBy(UUID userId) {
         // A record is held when no visible lifter ranks above on the same all-time board, using the
-        // same tie-break as the boards: higher score, then earlier lift, then lower user id.
+        // same order as the boards: heavier weight, then more reps, then earlier lift, then lower user id.
         return jdbc.sql("""
-                SELECT r.gym_id, r.lift_type, r.verification_status, r.best_e1rm_kg, r.achieved_at
+                SELECT r.gym_id, r.lift_type, r.verification_status, r.best_weight_kg, r.best_reps, r.achieved_at
                 FROM gym_records r
                 JOIN users me ON me.id = r.user_id
                 WHERE r.user_id = :user AND me.deleted_at IS NULL AND me.banned_at IS NULL AND me.show_on_leaderboards
@@ -149,17 +151,19 @@ public class SqlLeaderboardStore implements LeaderboardStore {
                       WHERE o.gym_id = r.gym_id AND o.lift_type = r.lift_type
                         AND o.verification_status = r.verification_status AND o.user_id <> r.user_id
                         AND ou.deleted_at IS NULL AND ou.banned_at IS NULL AND ou.show_on_leaderboards
-                        AND (o.best_e1rm_kg > r.best_e1rm_kg
-                             OR (o.best_e1rm_kg = r.best_e1rm_kg
-                                 AND (o.achieved_at < r.achieved_at
-                                      OR (o.achieved_at = r.achieved_at AND o.user_id < r.user_id)))))
+                        AND (o.best_weight_kg > r.best_weight_kg
+                             OR (o.best_weight_kg = r.best_weight_kg
+                                 AND (o.best_reps > r.best_reps
+                                      OR (o.best_reps = r.best_reps
+                                          AND (o.achieved_at < r.achieved_at
+                                               OR (o.achieved_at = r.achieved_at AND o.user_id < r.user_id)))))))
                 ORDER BY r.achieved_at DESC, r.gym_id, r.lift_type
                 """)
                 .param("user", userId)
                 .query((rs, row) -> new HeldRecord(rs.getObject("gym_id", UUID.class),
                         LiftType.valueOf(rs.getString("lift_type")),
                         VerificationStatus.valueOf(rs.getString("verification_status")),
-                        rs.getBigDecimal("best_e1rm_kg"), instant(rs, "achieved_at")))
+                        rs.getBigDecimal("best_weight_kg"), rs.getInt("best_reps"), instant(rs, "achieved_at")))
                 .list();
     }
 
@@ -178,12 +182,13 @@ public class SqlLeaderboardStore implements LeaderboardStore {
                 .params(sliceParams(change))
                 .update();
         jdbc.sql("INSERT INTO gym_records (gym_id, lift_type, user_id, verification_status, best_lift_id,"
-                        + " best_e1rm_kg, achieved_at, updated_at)"
-                        + " SELECT gym_id, lift_type, user_id, verification_status, id, e1rm_kg, performed_at, :now"
+                        + " best_weight_kg, best_reps, achieved_at, updated_at)"
+                        + " SELECT gym_id, lift_type, user_id, verification_status, id, weight_kg, reps, performed_at, :now"
                         + " FROM lifts WHERE " + slice
-                        + " ORDER BY e1rm_kg DESC, performed_at, id LIMIT 1"
+                        + " ORDER BY weight_kg DESC, reps DESC, performed_at, id LIMIT 1"
                         + " ON CONFLICT (gym_id, lift_type, user_id, verification_status) DO UPDATE"
-                        + " SET best_lift_id = EXCLUDED.best_lift_id, best_e1rm_kg = EXCLUDED.best_e1rm_kg,"
+                        + " SET best_lift_id = EXCLUDED.best_lift_id, best_weight_kg = EXCLUDED.best_weight_kg,"
+                        + " best_reps = EXCLUDED.best_reps,"
                         + " achieved_at = EXCLUDED.achieved_at, updated_at = EXCLUDED.updated_at"
                         + " WHERE gym_records.best_lift_id IS DISTINCT FROM EXCLUDED.best_lift_id")
                 .params(sliceParams(change))
@@ -194,28 +199,33 @@ public class SqlLeaderboardStore implements LeaderboardStore {
     @Override
     public Optional<SliceBest> bestOf(LiftChanged slice) {
         return jdbc.sql("""
-                SELECT best_lift_id, best_e1rm_kg, achieved_at FROM gym_records
+                SELECT best_lift_id, best_weight_kg, best_reps, achieved_at FROM gym_records
                 WHERE gym_id = :gym AND lift_type = :lift AND user_id = :user AND verification_status = :tier
                 """)
                 .params(sliceParams(slice))
                 .query((rs, row) -> new SliceBest(rs.getObject("best_lift_id", UUID.class),
-                        rs.getBigDecimal("best_e1rm_kg"), instant(rs, "achieved_at")))
+                        rs.getBigDecimal("best_weight_kg"), rs.getInt("best_reps"), instant(rs, "achieved_at")))
                 .optional();
     }
 
     @Override
     public List<UUID> passedBy(LiftChanged slice, SliceBest before, SliceBest after, int limit) {
-        // "Ranks below" and "ranks above" use the boards' order: score, then earlier lift, then user id.
-        String belowNew = "(o.best_e1rm_kg < :newScore OR (o.best_e1rm_kg = :newScore"
-                + " AND (o.achieved_at > :newAt OR (o.achieved_at = :newAt AND o.user_id > :user))))";
+        // "Ranks below" and "ranks above" use the boards' order: weight, then reps, then earlier
+        // lift, then user id.
+        String belowNew = "(o.best_weight_kg < :newScore OR (o.best_weight_kg = :newScore"
+                + " AND (o.best_reps < :newReps OR (o.best_reps = :newReps"
+                + " AND (o.achieved_at > :newAt OR (o.achieved_at = :newAt AND o.user_id > :user))))))";
         String aboveOld = before == null ? "TRUE"
-                : "(o.best_e1rm_kg > :oldScore OR (o.best_e1rm_kg = :oldScore"
-                        + " AND (o.achieved_at < :oldAt OR (o.achieved_at = :oldAt AND o.user_id < :user))))";
+                : "(o.best_weight_kg > :oldScore OR (o.best_weight_kg = :oldScore"
+                        + " AND (o.best_reps > :oldReps OR (o.best_reps = :oldReps"
+                        + " AND (o.achieved_at < :oldAt OR (o.achieved_at = :oldAt AND o.user_id < :user))))))";
         Map<String, Object> params = new LinkedHashMap<>(sliceParams(slice));
         params.put("newScore", after.scoreKg());
+        params.put("newReps", after.reps());
         params.put("newAt", utc(after.achievedAt()));
         if (before != null) {
             params.put("oldScore", before.scoreKg());
+            params.put("oldReps", before.reps());
             params.put("oldAt", utc(before.achievedAt()));
         }
         params.put("limit", limit);
@@ -227,7 +237,7 @@ public class SqlLeaderboardStore implements LeaderboardStore {
                         + " AND me.banned_at IS NULL AND me.show_on_leaderboards)"
                         + " AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = :user AND b.blocked_id = o.user_id)"
                         + " OR (b.blocker_id = o.user_id AND b.blocked_id = :user))"
-                        + " ORDER BY o.best_e1rm_kg DESC, o.achieved_at, o.user_id LIMIT :limit")
+                        + " ORDER BY o.best_weight_kg DESC, o.best_reps DESC, o.achieved_at, o.user_id LIMIT :limit")
                 .params(params)
                 .query(UUID.class)
                 .list();
@@ -237,7 +247,7 @@ public class SqlLeaderboardStore implements LeaderboardStore {
      * Builds and runs the board query.
      *
      * @param query the board
-     * @param selection a fixed SQL condition on the ranked rows (columns: score, achieved_at, user_id)
+     * @param selection a fixed SQL condition on the ranked rows (columns: score, tie_reps, achieved_at, user_id)
      * @param limit the most rows
      * @param params values for the selection
      * @return the selected rows in rank order
@@ -269,7 +279,7 @@ public class SqlLeaderboardStore implements LeaderboardStore {
         String sql = "WITH " + best
                 + ", ranked AS ("
                 + " SELECT b.*, u.username, u.display_name, u.avatar_key, u.hide_body_stats,"
-                + " row_number() OVER (ORDER BY b.score DESC, b.achieved_at, b.user_id) AS rank"
+                + " row_number() OVER (ORDER BY b.score DESC, b.tie_reps DESC, b.achieved_at, b.user_id) AS rank"
                 + " FROM best b JOIN users u ON u.id = b.user_id) "
                 + (withViewer
                         ? "(" + page + ") UNION ALL"
@@ -286,40 +296,40 @@ public class SqlLeaderboardStore implements LeaderboardStore {
     private record Ranked(BoardEntry entry, boolean viewerRow) {
     }
 
-    /** Each lifter's single best matching lift. */
+    /** Each lifter's single best matching lift: the heaviest, then the most reps. */
     private static String singleBest(String where) {
         return "best AS ("
                 + " SELECT DISTINCT ON (l.user_id)"
-                + " l.user_id, l.id AS lift_id, l.e1rm_kg AS score, l.weight_kg, l.reps,"
+                + " l.user_id, l.id AS lift_id, l.weight_kg AS score, l.reps AS tie_reps, l.weight_kg, l.reps, l.e1rm_kg,"
                 + " l.age_at_lift, l.bodyweight_kg_at_lift, l.division_at_lift, l.performed_at AS achieved_at,"
                 + " NULL::numeric AS squat, NULL::numeric AS bench, NULL::numeric AS deadlift"
                 + " FROM lifts l JOIN users u ON u.id = l.user_id"
                 + " WHERE " + where
-                + " ORDER BY l.user_id, l.e1rm_kg DESC, l.performed_at, l.id)";
+                + " ORDER BY l.user_id, l.weight_kg DESC, l.reps DESC, l.performed_at, l.id)";
     }
 
     /**
-     * Each lifter's best squat, bench and deadlift that match the filters, summed; only lifters with
+     * Each lifter's heaviest squat, bench and deadlift that match the filters, summed; only lifters with
      * all three. The bracket shown is the one of the most recent of the three.
      */
     private static String totalBest(String where) {
         return "per_lift AS ("
                 + " SELECT DISTINCT ON (l.user_id, l.lift_type)"
-                + " l.user_id, l.lift_type, l.e1rm_kg, l.performed_at,"
+                + " l.user_id, l.lift_type, l.weight_kg, l.performed_at,"
                 + " l.age_at_lift, l.bodyweight_kg_at_lift, l.division_at_lift"
                 + " FROM lifts l JOIN users u ON u.id = l.user_id"
                 + " WHERE " + where
-                + " ORDER BY l.user_id, l.lift_type, l.e1rm_kg DESC, l.performed_at, l.id"
+                + " ORDER BY l.user_id, l.lift_type, l.weight_kg DESC, l.reps DESC, l.performed_at, l.id"
                 + "), best AS ("
-                + " SELECT user_id, NULL::uuid AS lift_id, sum(e1rm_kg) AS score,"
-                + " NULL::numeric AS weight_kg, NULL::smallint AS reps,"
+                + " SELECT user_id, NULL::uuid AS lift_id, sum(weight_kg) AS score, 0 AS tie_reps,"
+                + " NULL::numeric AS weight_kg, NULL::smallint AS reps, NULL::numeric AS e1rm_kg,"
                 + " (array_agg(age_at_lift ORDER BY performed_at DESC))[1] AS age_at_lift,"
                 + " (array_agg(bodyweight_kg_at_lift ORDER BY performed_at DESC))[1] AS bodyweight_kg_at_lift,"
                 + " (array_agg(division_at_lift ORDER BY performed_at DESC))[1] AS division_at_lift,"
                 + " max(performed_at) AS achieved_at,"
-                + " max(e1rm_kg) FILTER (WHERE lift_type = 'SQUAT') AS squat,"
-                + " max(e1rm_kg) FILTER (WHERE lift_type = 'BENCH') AS bench,"
-                + " max(e1rm_kg) FILTER (WHERE lift_type = 'DEADLIFT') AS deadlift"
+                + " max(weight_kg) FILTER (WHERE lift_type = 'SQUAT') AS squat,"
+                + " max(weight_kg) FILTER (WHERE lift_type = 'BENCH') AS bench,"
+                + " max(weight_kg) FILTER (WHERE lift_type = 'DEADLIFT') AS deadlift"
                 + " FROM per_lift GROUP BY user_id HAVING count(*) = 3)";
     }
 
@@ -334,9 +344,9 @@ public class SqlLeaderboardStore implements LeaderboardStore {
             sql.append(" AND l.lift_type = :lift");
             params.put("lift", query.board().lifts().getFirst().name());
         }
-        if (query.division() != null) {
+        if (query.onlyDivision() != null) {
             sql.append(" AND l.division_at_lift = :division");
-            params.put("division", query.division().name());
+            params.put("division", query.onlyDivision().name());
         }
         if (query.ageGroup() != null) {
             sql.append(" AND l.age_at_lift BETWEEN :ageMin AND :ageMax");
@@ -378,6 +388,7 @@ public class SqlLeaderboardStore implements LeaderboardStore {
             Integer repsOrNull = rs.wasNull() ? null : reps;
             return new BoardEntry(rs.getLong("rank"), userId, rs.getString("username"), rs.getString("display_name"),
                     rs.getString("avatar_key"), rs.getBigDecimal("score"), rs.getBigDecimal("weight_kg"), repsOrNull,
+                    rs.getBigDecimal("e1rm_kg"),
                     parts, ageGroup, weightClass, division, instant(rs, "achieved_at"),
                     rs.getObject("lift_id", UUID.class));
         };

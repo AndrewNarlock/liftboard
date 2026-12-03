@@ -3,8 +3,9 @@ package com.liftboard.lifts.domain;
 import java.math.BigDecimal;
 
 /**
- * The lifts LiftBoard ranks (docs/PLAN.md section 5.3). Each has a ceiling a little above the
- * raw world record, so typos such as 1000 kg are refused while every real lift fits.
+ * The lifts LiftBoard ranks: the big three (docs/PLAN.md section 5.3, docs/adr/0020). Each has a
+ * ceiling a little above the raw world record, so typos such as 1000 kg are refused while every
+ * real lift fits.
  */
 public enum LiftType {
     /** Back squat. */
@@ -12,9 +13,7 @@ public enum LiftType {
     /** Bench press. */
     BENCH(new BigDecimal("450")),
     /** Deadlift. */
-    DEADLIFT(new BigDecimal("600")),
-    /** Standing overhead press. */
-    OHP(new BigDecimal("300"));
+    DEADLIFT(new BigDecimal("600"));
 
     private final BigDecimal maxWeightKg;
 

@@ -120,7 +120,7 @@ describe('formatting', () => {
 
   it('describes lifts, reasons and audit details', () => {
     assert.equal(describeLift({ liftType: 'SQUAT', weightKg: '200.00', reps: 3, gymName: 'Iron Gym' }), 'Squat 200 kg × 3 at Iron Gym');
-    assert.equal(describeLift({ liftType: 'OHP', weightKg: 60, reps: 1 }), 'Overhead press 60 kg × 1');
+    assert.equal(describeLift({ liftType: 'BENCH', weightKg: 60, reps: 1 }), 'Bench press 60 kg × 1');
     assert.equal(describeReasons(['SPAM', 'HATE', 'NEW']), 'Spam, Hate, NEW');
     assert.equal(describeReasons(null), '');
     assert.equal(describeDetails('{"note":"spam","reportsResolved":3}'), 'note: spam · reportsResolved: 3');

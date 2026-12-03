@@ -6,14 +6,15 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A lifter's best for one gym, lift and tier, as the all-time board ranks it: higher score first,
- * then the earlier lift, then the lower user id.
+ * A lifter's best for one gym, lift and tier, as the all-time board ranks it: heavier weight first,
+ * then more reps, then the earlier lift, then the lower user id (docs/adr/0020).
  *
  * @param liftId the best lift
- * @param scoreKg its estimated one-rep max
+ * @param scoreKg the weight lifted
+ * @param reps the reps
  * @param achievedAt when it was lifted
  */
-public record SliceBest(UUID liftId, BigDecimal scoreKg, Instant achievedAt) {
+public record SliceBest(UUID liftId, BigDecimal scoreKg, int reps, Instant achievedAt) {
 
     /** Checks that every value is present. */
     public SliceBest {
@@ -23,8 +24,8 @@ public record SliceBest(UUID liftId, BigDecimal scoreKg, Instant achievedAt) {
     }
 
     /**
-     * Returns whether this best, the lifter's best now, is better than their best before: a higher
-     * score, or the same score lifted earlier.
+     * Returns whether this best, the lifter's best now, is better than their best before: a heavier
+     * weight, the same weight for more reps, or the same set lifted earlier.
      *
      * @param other the lifter's earlier best, or {@code null}
      * @return {@code true} if this one is better, or there was none before
@@ -34,6 +35,12 @@ public record SliceBest(UUID liftId, BigDecimal scoreKg, Instant achievedAt) {
             return true;
         }
         int byScore = scoreKg.compareTo(other.scoreKg);
-        return byScore > 0 || (byScore == 0 && achievedAt.isBefore(other.achievedAt));
+        if (byScore != 0) {
+            return byScore > 0;
+        }
+        if (reps != other.reps) {
+            return reps > other.reps;
+        }
+        return achievedAt.isBefore(other.achievedAt);
     }
 }

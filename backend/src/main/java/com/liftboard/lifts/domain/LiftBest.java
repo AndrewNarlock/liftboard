@@ -9,8 +9,8 @@ import java.util.UUID;
  *
  * @param liftType the lift
  * @param tier the board
- * @param e1rmKg the best estimated one-rep max
- * @param weightKg the weight of that lift
+ * @param e1rmKg that lift's estimated one-rep max, for interest only
+ * @param weightKg the best: the heaviest weight lifted (equal weights: the most reps)
  * @param reps its reps
  * @param gymId where it was lifted
  * @param performedAt when

@@ -82,19 +82,20 @@ CROSS JOIN LATERAL (
            (1 + floor(p.r_reps * p.r_reps * 10))::int AS reps,
            round((50 + p.r_bw * 80)::numeric, 1)::numeric(5, 2) AS bodyweight,
            now() - make_interval(secs => floor(p.r_time * 730 * 86400)::int) AS performed_at
-    FROM (VALUES (0, 'SQUAT', 140, 600), (1, 'BENCH', 100, 450), (2, 'DEADLIFT', 170, 600), (3, 'OHP', 60, 300))
+    FROM (VALUES (0, 'SQUAT', 140, 600), (1, 'BENCH', 100, 450), (2, 'DEADLIFT', 170, 600))
          AS t(i, lift_type, base, ceiling)
-    WHERE t.i = floor(p.r_lift * 4)::int
+    WHERE t.i = floor(p.r_lift * 3)::int
 ) AS x;
 
--- What the outbox handler would have built lift by lift: each lifter's best per gym, lift and tier.
-INSERT INTO gym_records (gym_id, lift_type, user_id, verification_status, best_lift_id, best_e1rm_kg, achieved_at,
-                         updated_at)
+-- What the outbox handler would have built lift by lift: each lifter's best per gym, lift and tier
+-- (the heaviest set, then the most reps).
+INSERT INTO gym_records (gym_id, lift_type, user_id, verification_status, best_lift_id, best_weight_kg, best_reps,
+                         achieved_at, updated_at)
 SELECT DISTINCT ON (l.gym_id, l.lift_type, l.user_id, l.verification_status)
-       l.gym_id, l.lift_type, l.user_id, l.verification_status, l.id, l.e1rm_kg, l.performed_at, now()
+       l.gym_id, l.lift_type, l.user_id, l.verification_status, l.id, l.weight_kg, l.reps, l.performed_at, now()
 FROM lifts l
 JOIN seed_user u ON u.id = l.user_id
-ORDER BY l.gym_id, l.lift_type, l.user_id, l.verification_status, l.e1rm_kg DESC, l.performed_at, l.id;
+ORDER BY l.gym_id, l.lift_type, l.user_id, l.verification_status, l.weight_kg DESC, l.reps DESC, l.performed_at, l.id;
 
 COMMIT;
 

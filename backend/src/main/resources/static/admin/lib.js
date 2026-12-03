@@ -22,7 +22,6 @@ export const LIFT_LABELS = {
   SQUAT: 'Squat',
   BENCH: 'Bench press',
   DEADLIFT: 'Deadlift',
-  OHP: 'Overhead press',
 };
 
 /**
