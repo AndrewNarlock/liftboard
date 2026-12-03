@@ -26,6 +26,10 @@ control. The owner wants the only paid feature to be video uploads.
 - Premium (lift video uploads) is the only thing people pay for. There are no creator
   subscriptions.
 
+Stored files are deleted through a small queue table, `media_deletions`: the migration that drops
+the photo column and clears the avatars queues their files, and the worker's media clean-up job
+deletes them from storage (SQL cannot reach R2 or the disk). Later removals can use the same queue.
+
 Full rules and tests: docs/PLAN.md section 16.
 
 ## Alternatives considered

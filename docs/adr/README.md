@@ -23,5 +23,7 @@ To add one, copy `0000-template.md`, take the next number, and add it to this li
 | [0016](0016-staff-access-and-immediate-revocation.md) | Staff sign in to a separate admin page with a TOTP code; every token is checked so a ban is immediate |
 | [0017](0017-notifications-and-push-batching.md) | Notifications as rows; pushes through Expo, batched and capped at five a day |
 | [0018](0018-upload-rules.md) | Lift videos for Premium only; no photo posts; profile pictures off until after launch |
+| [0019](0019-tabs-theme-and-image-icons.md) | Bottom tabs from expo-router, a saved light or dark theme, icons as tinted images, a map style per theme |
+| [0020](0020-rank-by-weight-big-three-open-is-everyone.md) | Boards rank by the weight lifted, then reps; only squat, bench and deadlift; the open board is everyone; "my bracket"; the card follows the board's filters |
 
 Decisions the plan asks for later: billing integration (before Phase 8).

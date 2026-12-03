@@ -15,7 +15,9 @@ that wait for a moderator. Phase 3 added lifts and leaderboards: logging a lift 
 the lifter, per-gym boards with filters, the "Beat this" card, gym records, lifter stats, and the
 transactional outbox that the worker sweeps. Phase 4 added the social side: follows with requests
 for followers-only profiles, friends, blocks, people search and suggestions, and the feed (record
-posts from lifts, text and photo posts, likes, comments, and Following, Friends and Nearby tabs).
+posts from lifts, text posts, likes, comments, and Following, Friends and Nearby tabs). Photo posts
+were built then and removed at the start of Phase 6, and profile picture uploads were switched off
+(docs/adr/0018).
 Phase 5 added safety and notifications: reports on every post, comment, profile and lift, a slur and
 spam filter, a moderators' admin page with a TOTP second factor, reversible bans that end sessions at
 once, the audit trail for every moderator action, and in-app notifications with batched pushes.
@@ -101,12 +103,13 @@ sequenceDiagram
    body weight and division at that moment and always starts Unverified. A position sent with it only
    sets `far_from_gym` (more than 300 m away); it is never stored.
 2. **Boards** (`GET /gyms/{id}/leaderboard`) are computed from `lifts` on every read: each lifter's
-   best lift matching the filters, ranked by estimated one-rep max (Epley), earlier lift first on a
-   tie, keyset-paged, with the caller's own row. The total board sums each lifter's best squat, bench
-   and deadlift. The Verified tier is behind a server flag until Phase 7.
-3. **"Beat this"** works out the caller's bracket today (division, age group, weight class at their
-   latest body weight), finds the leader in it, and gives the lightest weights in 0.5 kg steps that
-   would win for 1, 3 and 5 reps.
+   best lift matching the filters, ranked by the weight lifted, then reps, then the earlier lift
+   (ADR 0020), keyset-paged, with the caller's own row. The open division includes everyone, and
+   `myBracket` applies the caller's own bracket. The total board sums each lifter's heaviest squat,
+   bench and deadlift. The estimated one-rep max (Epley) is shown for interest only. The Verified
+   tier is behind a server flag until Phase 7.
+3. **"Beat this"** takes the same filters as the board on screen, finds the leader there, and
+   gives the sets that would win: 0.5 kg more for a single, or the leader's weight for one more rep.
 4. **Records**: `gym_records` holds each lifter's best per gym, lift and tier, kept by the
    `lift.changed` outbox handler; it answers the gym's record holders and the gyms where a lifter
    holds records. **Stats** (`/users/{username}/lift-stats`) add bests and a progress chart per lift.
@@ -126,8 +129,8 @@ Design in [ADR 0012](adr/0012-follows-and-blocks-in-users.md) and [ADR 0013](adr
    200 follows and 50 requests a day.
 3. **Blocks** remove follows both ways. Unblocking does not bring them back.
 4. **Posts**: a record post is made only when the lifter taps "Post it" after logging, and keeps the
-   rank change at that moment; a text post has a body, a photo (re-encoded like avatars) or both, and
-   may name a gym. Each post is for everyone or for followers only (ADR 0014); a post for everyone
+   rank change at that moment; a text post has a body and may name a gym (photo posts were removed in
+   Phase 6, ADR 0018). Each post is for everyone or for followers only (ADR 0014); a post for everyone
    names a gym, which is where it shows on Nearby, and only public profiles can make one. Likes and comments write `post.engagement.changed`, whose handler recounts the post.
 5. **The feed** is built when read, one SQL statement per page: the newest posts of each followed
    author (or each gym within 25 km, for Nearby, posts for everyone only) are read through an index
