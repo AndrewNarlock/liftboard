@@ -6,11 +6,6 @@ import com.liftboard.users.domain.Audience;
 import com.liftboard.users.domain.FollowState;
 import com.liftboard.users.domain.ProfileVisibility;
 import com.liftboard.users.domain.Relationship;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -19,7 +14,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -117,33 +111,19 @@ class FeedIT extends SocialTestSupport {
     }
 
     @Test
-    void aPhotoPostIsReencodedAndItsPhotoIsDeletedWithThePost() throws Exception {
-        String uploadId = uploadPhoto(alice, jpeg(2400, 1200));
+    void photoPostsAreGone() throws Exception {
+        // docs/PLAN.md section 16: posts are text or lift records only.
+        HttpResponse<String> withPhoto = call("POST", "/api/v1/posts",
+                Map.of("body", "hi", "photoUploadId", UUID.randomUUID().toString()), alice.accessToken());
+        assertThat(withPhoto.statusCode()).as("the field no longer exists").isEqualTo(400);
+        HttpResponse<String> upload = call("POST", "/api/v1/media/uploads",
+                Map.of("purpose", "POST_PHOTO", "contentType", "image/jpeg", "sizeBytes", 1000), alice.accessToken());
+        assertThat(upload.statusCode()).as("no such upload purpose").isEqualTo(400);
 
-        HttpResponse<String> created = call("POST", "/api/v1/posts", Map.of("photoUploadId", uploadId),
-                alice.accessToken());
-
-        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-        JsonNode post = body(created);
-        String photoUrl = post.get("photoUrl").asString();
-        HttpResponse<byte[]> photo = java.net.http.HttpClient.newHttpClient()
-                .send(HttpRequest.newBuilder(uri(photoUrl)).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
-        assertThat(photo.statusCode()).isEqualTo(200);
-        BufferedImage served = ImageIO.read(new java.io.ByteArrayInputStream(photo.body()));
-        assertThat(served.getWidth()).isEqualTo(1600);
-        assertThat(served.getHeight()).isEqualTo(800);
-        assertThat(call("POST", "/api/v1/posts", Map.of("photoUploadId", uploadId), alice.accessToken()).statusCode())
-                .as("an upload is used once").isEqualTo(404);
-
-        TestAccount bob = signUp();
-        assertThat(call("POST", "/api/v1/posts", Map.of("photoUploadId", uploadPhoto(alice, jpeg(300, 300))),
-                bob.accessToken()).statusCode()).as("someone else's upload").isEqualTo(404);
-
-        assertThat(call("DELETE", "/api/v1/posts/" + post.get("id").asString(), null, alice.accessToken()).statusCode())
-                .isEqualTo(204);
-        HttpResponse<byte[]> gone = java.net.http.HttpClient.newHttpClient()
-                .send(HttpRequest.newBuilder(uri(photoUrl)).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
-        assertThat(gone.statusCode()).isEqualTo(404);
+        JsonNode post = textPost(alice, "No pictures here", gym);
+        assertThat(post.has("photoUrl")).isFalse();
+        assertThat(jdbc.sql("SELECT count(*) FROM information_schema.columns "
+                + "WHERE table_name = 'posts' AND column_name = 'photo_key'").query(Integer.class).single()).isZero();
     }
 
     @Test
@@ -236,7 +216,7 @@ class FeedIT extends SocialTestSupport {
 
         assertThat(read(alice, "/api/v1/feed?tab=NEARBY").get("posts").size()).as("no lifts, no location").isZero();
 
-        logLift(alice, gym, "OHP", "50", 5);
+        logLift(alice, gym, "BENCH", "50", 5);
         assertThat(postIds(read(alice, "/api/v1/feed?tab=NEARBY"))).contains(atGym.toString());
     }
 
@@ -494,27 +474,4 @@ class FeedIT extends SocialTestSupport {
         return body(response);
     }
 
-    private String uploadPhoto(TestAccount account, byte[] bytes) throws Exception {
-        HttpResponse<String> created = call("POST", "/api/v1/media/uploads",
-                Map.of("purpose", "POST_PHOTO", "contentType", "image/jpeg", "sizeBytes", bytes.length),
-                account.accessToken());
-        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-        JsonNode ticket = body(created);
-        HttpResponse<String> put = send(HttpRequest.newBuilder(uri(ticket.get("url").asString()))
-                .header("Content-Type", "image/jpeg")
-                .PUT(HttpRequest.BodyPublishers.ofByteArray(bytes)));
-        assertThat(put.statusCode()).isEqualTo(200);
-        return ticket.get("uploadId").asString();
-    }
-
-    private static byte[] jpeg(int width, int height) throws Exception {
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = image.createGraphics();
-        g.setColor(Color.ORANGE);
-        g.fillRect(0, 0, width, height);
-        g.dispose();
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        ImageIO.write(image, "jpeg", out);
-        return out.toByteArray();
-    }
 }

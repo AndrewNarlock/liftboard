@@ -202,7 +202,7 @@ public class ModerationQueue {
     private String preview(OpenCase c) {
         return switch (c.type()) {
             case POST -> feed.post(c.targetId())
-                    .map(p -> (p.body() == null ? "" : p.body()) + (p.photoUrl() == null ? "" : " [photo]")
+                    .map(p -> (p.body() == null ? "" : p.body())
                             + (p.liftType() == null ? "" : " [" + p.liftType() + " " + p.weightKg() + " kg x " + p.reps() + "]"))
                     .map(ModerationQueue::shorten).orElse("(deleted)");
             case COMMENT -> feed.comment(c.targetId()).map(ModeratedComment::body).map(ModerationQueue::shorten)

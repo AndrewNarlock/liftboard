@@ -51,6 +51,8 @@ public class MediaController {
     @ApiResponse(responseCode = "201", description = "Upload the file to the returned URL.")
     @ApiResponse(responseCode = "400", description = "Type or size not accepted.",
             content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "403", description = "Profile picture uploads are switched off for now.",
+            content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "429", description = "Too many uploads.",
             content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))
     public UploadTicketResponse createUpload(AuthenticatedUser caller, @Valid @RequestBody CreateUploadRequest request) {

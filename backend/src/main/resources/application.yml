@@ -97,6 +97,9 @@ liftboard:
     google:
       audiences: ${LIFTBOARD_GOOGLE_AUDIENCES:}
   media:
+    # Profile pictures stay off until each one is scanned before it shows (docs/PLAN.md section 16).
+    # Deliberately not an environment variable: turning them on needs the scanner, which is new code.
+    avatars-enabled: false
     # local: files on this machine (development). r2: Cloudflare R2 (production).
     storage: ${LIFTBOARD_MEDIA_STORAGE:local}
     local:

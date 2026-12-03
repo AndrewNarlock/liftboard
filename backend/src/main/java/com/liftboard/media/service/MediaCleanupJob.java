@@ -2,6 +2,8 @@ package com.liftboard.media.service;
 
 import com.liftboard.media.domain.MediaUpload;
 import com.liftboard.media.domain.UploadStatus;
+import com.liftboard.media.repository.MediaDeletionQueue;
+import com.liftboard.media.repository.MediaDeletionQueue.QueuedFile;
 import com.liftboard.media.repository.MediaUploadRepository;
 import java.time.Clock;
 import java.time.Duration;
@@ -16,8 +18,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Removes uploads that were never finished: deletes the quarantined file and marks the record
- * rejected. Runs in the worker only.
+ * Removes uploads that were never finished (deletes the quarantined file and marks the record
+ * rejected), and deletes the files queued in {@code media_deletions}. Runs in the worker only.
  */
 @Component
 @ConditionalOnProperty(name = "liftboard.worker.enabled", havingValue = "true")
@@ -29,6 +31,7 @@ public class MediaCleanupJob {
     private static final int BATCH = 200;
 
     private final MediaUploadRepository uploads;
+    private final MediaDeletionQueue deletions;
     private final ObjectStorage storage;
     private final Clock clock;
 
@@ -36,11 +39,14 @@ public class MediaCleanupJob {
      * Creates the job.
      *
      * @param uploads upload records
+     * @param deletions files queued for deletion
      * @param storage where files live
      * @param clock the application clock
      */
-    public MediaCleanupJob(MediaUploadRepository uploads, ObjectStorage storage, Clock clock) {
+    public MediaCleanupJob(MediaUploadRepository uploads, MediaDeletionQueue deletions, ObjectStorage storage,
+            Clock clock) {
         this.uploads = uploads;
+        this.deletions = deletions;
         this.storage = storage;
         this.clock = clock;
     }
@@ -68,5 +74,31 @@ public class MediaCleanupJob {
             log.info("Removed {} abandoned uploads", stale.size());
         }
         return stale.size();
+    }
+
+    /**
+     * Deletes one batch of queued files from storage, then their rows. A file that cannot be
+     * deleted stays queued for the next run. Runs every 15 minutes.
+     *
+     * @return how many files were deleted
+     */
+    @Scheduled(fixedDelayString = "PT15M", initialDelayString = "PT2M")
+    @Transactional
+    public int deleteQueuedFiles() {
+        int deleted = 0;
+        for (QueuedFile file : deletions.oldest(BATCH)) {
+            try {
+                storage.delete(StorageArea.valueOf(file.area()), file.objectKey());
+            } catch (RuntimeException e) {
+                log.warn("Could not delete a queued {} file; will retry next run", file.area(), e);
+                continue;
+            }
+            deletions.remove(file);
+            deleted++;
+        }
+        if (deleted > 0) {
+            log.info("Deleted {} queued files", deleted);
+        }
+        return deleted;
     }
 }

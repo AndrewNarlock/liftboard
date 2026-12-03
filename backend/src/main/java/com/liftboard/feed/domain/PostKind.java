@@ -4,6 +4,6 @@ package com.liftboard.feed.domain;
 public enum PostKind {
     /** Made from one of the author's lifts, showing the rank it reached at the gym. */
     RECORD,
-    /** Text, a photo, or both. */
+    /** Text written by the author. */
     TEXT
 }

@@ -15,7 +15,8 @@ with `./gradlew test`. See `docs/adr/0005-test-tiers.md`.
 | `AuthFlowIT` | Signup, login, refresh, logout and password reset, including enumeration, brute-force and token-theft cases |
 | `SocialSignInIT` | Sign in with Apple and Google: profile step, nonce, audience and issuer checks, no account linking |
 | `AccessTokenIT` | Only unexpired tokens we signed, for our audience, open protected endpoints |
-| `UserAccountIT` | Profiles, privacy, avatars (end to end), export, deletion, purge; user B cannot touch user A's data |
+| `AvatarIT` | Profile pictures with the switch on (they are off everywhere for now) |
+| `UserAccountIT` | Profiles, privacy, profile pictures refused while switched off, export, deletion, purge; user B cannot touch user A's data |
 | `GymIT` | The import, the map, search, nearby, suggestions and reports |
 | `LiftIT` | Logging (every check, daily limit, location flag), deletion (user B gets 404), history privacy, export and account deletion |
 | `LeaderboardIT` | Boards, filters, hidden lifters, totals, pages, both tiers, "Beat this", records and stats over HTTP |
@@ -24,7 +25,7 @@ with `./gradlew test`. See `docs/adr/0005-test-tiers.md`.
 | `OutboxIT` | Events run after commit, need a transaction, retry with back-off and are given up after 10 tries |
 | `SocialIT` | Follows, requests, declines (30-day rule), friends, daily limits, counts after a burst, people lists and search |
 | `BlockIT` | Phase 4's "done when": a blocked user is a 404 on every endpoint, both ways; boards keep the row without a profile link |
-| `FeedIT` | Record and text posts, photo posts (end to end), the three tabs, paging, likes, comments, privacy, suggestions, deletion and export; the feed's SQL agrees with `Audience` |
+| `FeedIT` | Record and text posts (photo posts are gone), the three tabs, paging, likes, comments, privacy, suggestions, deletion and export; the feed's SQL agrees with `Audience` |
 | `QueryCountIT` | The N+1 guard: every list runs the same few SQL statements for one row as for a full page |
 | `FeedSeedCheckIT` | Feed pages match a reference query on the social seed and stay fast; tagged `seed`, run only by `./gradlew seedCheck` |
 | `SocialTestSupport` | API helpers shared by the Phase 4 tests |

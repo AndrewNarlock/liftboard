@@ -126,6 +126,8 @@ public class UserController {
     @ApiResponse(responseCode = "200", description = "The updated profile.")
     @ApiResponse(responseCode = "400", description = "The file is missing or is not an acceptable image.",
             content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "403", description = "Profile pictures are switched off for now.",
+            content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "404", description = "No such pending upload for this user.",
             content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))
     public MyProfileResponse setAvatar(AuthenticatedUser caller, @Valid @RequestBody SetAvatarRequest request) {

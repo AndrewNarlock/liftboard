@@ -17,6 +17,8 @@ import org.springframework.validation.annotation.Validated;
  * @param downloadUrlTtl how long a signed download URL works
  * @param local settings for local storage
  * @param r2 settings for Cloudflare R2
+ * @param avatarsEnabled whether profile pictures can be uploaded. Off until they are scanned before
+ *     they show (docs/PLAN.md section 16, docs/adr/0018)
  */
 @ConfigurationProperties("liftboard.media")
 @Validated
@@ -25,7 +27,8 @@ public record MediaProperties(
         @NotNull @DefaultValue("5m") Duration uploadUrlTtl,
         @NotNull @DefaultValue("1h") Duration downloadUrlTtl,
         @Valid @NotNull @DefaultValue Local local,
-        @Valid @NotNull @DefaultValue R2 r2) {
+        @Valid @NotNull @DefaultValue R2 r2,
+        @DefaultValue("false") boolean avatarsEnabled) {
 
     /** Where files are kept. */
     public enum Storage {

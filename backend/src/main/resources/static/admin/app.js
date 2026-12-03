@@ -147,8 +147,7 @@ function contentBlock(c) {
         el('span', { class: 'muted' }, p.audience === 'PUBLIC' ? 'for everyone' : 'followers only'),
         p.gymName ? el('span', { class: 'muted' }, `at ${p.gymName}`) : null, when(p.createdAt)),
       p.liftType ? el('p', {}, describeLift(p)) : null,
-      p.body ? el('p', { class: 'content' }, p.body) : null,
-      image(p.photoUrl, 'media', 'Post photo'));
+      p.body ? el('p', { class: 'content' }, p.body) : null);
   }
   if (c.comment) {
     const m = c.comment;

@@ -5,7 +5,7 @@ Feed use cases (docs/PLAN.md sections 5.5 and 6.4, docs/adr/0013).
 | Class | Role |
 | --- | --- |
 | `FeedService` | The Following, Friends and Nearby tabs |
-| `PostService` | Make (record or text and photo, for everyone or followers only), read, list by author, and delete posts |
+| `PostService` | Make (record or text, for everyone or followers only), read, list by author, and delete posts |
 | `EngagementService` | Likes and comments: add, remove, list |
 | `SuggestionService` | "Lifters at your gyms" |
 | `EngagementHandler` | Runs `post.engagement.changed` outbox events: recounts the post |

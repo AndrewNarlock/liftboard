@@ -35,7 +35,7 @@ class PostViewMapper {
     PostView view(FeedPost p, UUID viewerId) {
         RecordDetails r = p.record();
         return new PostView(p.id(), p.kind(), author(p.authorUsername(), p.authorDisplayName(), p.authorAvatarKey()),
-                p.body(), mediaUrls.signedUrl(p.photoKey()),
+                p.body(),
                 p.gymId() == null ? null : new PostGym(p.gymId(), p.gymName()), p.audience(),
                 r == null ? null : new RecordView(r.liftId(), r.liftType(), r.weightKg(), r.reps(), r.e1rmKg(),
                         r.tier(), r.oldRank(), r.newRank()),

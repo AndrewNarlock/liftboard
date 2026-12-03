@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /**
  * A post in the feed (docs/PLAN.md section 5.5): a record post made from one of the author's lifts,
- * or a text post with a body, a photo or both. Its audience is everyone or only the author's
+ * or a text post with a body. Its audience is everyone or only the author's
  * followers (docs/adr/0014); a post for everyone names a gym, which places it on the Nearby tab.
  *
  * <p>A post never changes after it is made; it can only be deleted, which deletes its likes and
@@ -47,9 +47,6 @@ public class Post extends BaseEntity {
     @Column(name = "body", updatable = false)
     private String body;
 
-    @Column(name = "photo_key", updatable = false)
-    private String photoKey;
-
     @Column(name = "old_rank", updatable = false)
     private Integer oldRank;
 
@@ -64,7 +61,7 @@ public class Post extends BaseEntity {
     }
 
     private Post(UUID id, UUID userId, PostKind kind, UUID liftId, UUID gymId, PostAudience audience, String body,
-            String photoKey, Integer oldRank, Integer newRank, Instant createdAt) {
+            Integer oldRank, Integer newRank, Instant createdAt) {
         super(id);
         this.userId = Objects.requireNonNull(userId, "userId");
         this.kind = kind;
@@ -75,7 +72,6 @@ public class Post extends BaseEntity {
             throw new IllegalArgumentException("a post for everyone needs a gym");
         }
         this.body = checkBody(body);
-        this.photoKey = photoKey;
         this.oldRank = checkRank(oldRank);
         this.newRank = checkRank(newRank);
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
@@ -100,29 +96,27 @@ public class Post extends BaseEntity {
     public static Post record(UUID id, UUID userId, UUID liftId, UUID gymId, String caption, Integer oldRank,
             Integer newRank, PostAudience audience, Instant now) {
         return new Post(id, userId, PostKind.RECORD, Objects.requireNonNull(liftId, "liftId"),
-                Objects.requireNonNull(gymId, "gymId"), audience, caption, null, oldRank, newRank, now);
+                Objects.requireNonNull(gymId, "gymId"), audience, caption, oldRank, newRank, now);
     }
 
     /**
-     * Makes a text post. It needs a body, a photo, or both.
+     * Makes a text post. It needs a body.
      *
      * @param id the new id
      * @param userId the author
-     * @param body the cleaned body, or {@code null}
-     * @param photoKey the re-encoded photo's storage key, or {@code null}
+     * @param body the cleaned body
      * @param gymId a gym the post is about, or {@code null}; required for a post for everyone
      * @param audience who the post is for
      * @param now the current time
      * @return the new, unsaved post
-     * @throws IllegalArgumentException if it has neither body nor photo, the body is too long, or it is
+     * @throws IllegalArgumentException if it has no body, the body is too long, or it is
      *     for everyone without a gym
      */
-    public static Post text(UUID id, UUID userId, String body, String photoKey, UUID gymId, PostAudience audience,
-            Instant now) {
-        if (body == null && photoKey == null) {
-            throw new IllegalArgumentException("body or photo is required");
+    public static Post text(UUID id, UUID userId, String body, UUID gymId, PostAudience audience, Instant now) {
+        if (body == null) {
+            throw new IllegalArgumentException("body is required");
         }
-        return new Post(id, userId, PostKind.TEXT, null, gymId, audience, body, photoKey, null, null, now);
+        return new Post(id, userId, PostKind.TEXT, null, gymId, audience, body, null, null, now);
     }
 
     /**
@@ -174,11 +168,6 @@ public class Post extends BaseEntity {
     /** @return the body or caption */
     public Optional<String> body() {
         return Optional.ofNullable(body);
-    }
-
-    /** @return the photo's storage key */
-    public Optional<String> photoKey() {
-        return Optional.ofNullable(photoKey);
     }
 
     /** @return when it was posted */

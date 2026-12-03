@@ -208,7 +208,7 @@ class StorageTest {
 
         private MediaProperties props(MediaProperties.Storage storage, MediaProperties.R2 r2) {
             return new MediaProperties(storage, Duration.ofMinutes(5), Duration.ofHours(1),
-                    new MediaProperties.Local(root), r2);
+                    new MediaProperties.Local(root), r2, false);
         }
     }
 

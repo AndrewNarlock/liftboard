@@ -107,7 +107,7 @@ src/test/java/com/liftboard/
 | `GET /api/v1/auth/username-availability` | public, rate limited | Signup form check |
 | `GET`, `PATCH`, `DELETE /api/v1/users/me` | signed in | Own profile and settings; delete the account |
 | `GET /api/v1/users/me/export` | signed in | Download my data |
-| `PUT`, `DELETE /api/v1/users/me/avatar` | signed in | Set (from an upload) or remove the avatar |
+| `PUT`, `DELETE /api/v1/users/me/avatar` | signed in | Set (from an upload) or remove the avatar. Setting one is refused (403) while profile pictures are switched off |
 | `POST /api/v1/users/me/body-weight` | signed in | Record body weight (private) |
 | `GET /api/v1/users/{username}` | signed in | Another user's public profile |
 | `POST /api/v1/media/uploads` | signed in | Pre-signed URL for one upload |

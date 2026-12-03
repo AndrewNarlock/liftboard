@@ -4,7 +4,7 @@ Posts and comments, and the values the feed queries return. Plain code, tested w
 
 | Class | Role |
 | --- | --- |
-| `Post` | A record post (from a lift, with its rank change) or a text post (body, photo or both). Never changes after it is made |
+| `Post` | A record post (from a lift, with its rank change) or a text post. Never changes after it is made |
 | `Comment` | A comment, one level deep |
 | `PostKind, PostAudience, FeedTab` | Enumerations: record or text; everyone or followers only (docs/adr/0014); each tab has its own cursor kind |
 | `FeedPost` | A post with everything a feed row shows, read in one query |
