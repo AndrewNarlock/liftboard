@@ -1,6 +1,6 @@
 # ADR 0010: Leaderboards ranked in SQL straight from the lifts table
 
-- Status: accepted
+- Status: accepted; the ranking metric and the open division were changed by ADR 0020
 - Date: 2026-11-27
 
 ## Context

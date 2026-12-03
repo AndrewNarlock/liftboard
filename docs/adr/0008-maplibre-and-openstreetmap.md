@@ -1,6 +1,6 @@
 # ADR 0008: MapLibre with OpenFreeMap tiles, gyms from OpenStreetMap
 
-- Status: accepted
+- Status: accepted; the default map style changed in ADR 0019
 - Date: 2026-11-25
 
 ## Context

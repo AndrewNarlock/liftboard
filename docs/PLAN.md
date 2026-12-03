@@ -4,7 +4,7 @@ Nov 11, 2026
 
 ## 1. Product overview and rules for Claude Code
 
-LiftBoard (working name) is a mobile app where lifters log their lifts at real gyms and compete on a per-gym leaderboard. The headline feature is a map of nearby gyms; tapping a gym opens its record board for squat, bench press, deadlift and overhead press, filterable by age group, weight class and gender.
+LiftBoard (working name) is a mobile app where lifters log their lifts at real gyms and compete on a per-gym leaderboard. The headline feature is a map of nearby gyms; tapping a gym opens its record board for squat, bench press and deadlift, filterable by age group, weight class and gender (section 17).
 
 **How to use this document.** Save it as `docs/PLAN.md` in a new repo, then tell Claude Code to read it and build one phase at a time (section 10 has a prompt per phase). Do not let it start a phase until the previous phase's definition of done passes in CI.
 
@@ -172,9 +172,9 @@ All endpoints live under `/api/v1`, return JSON, use cursor pagination, and requ
 
 **5.3 Leaderboards**
 
-- Each gym has one board per lift: squat, bench press, deadlift, overhead press. A fifth "total" board adds squat, bench and deadlift.
+- Each gym has one board per lift: squat, bench press, deadlift. A fourth "total" board adds the three (section 17 removed overhead press).
 - Filters: division (men, women, open), age group (18-24, 25-29, 30-34 and so on in 5-year steps, 60+), weight class (federation-style steps, in kg), and time range (all time, this year, this month).
-- Ranking metric is estimated one-rep max, so a heavy set of 5 can compete fairly. Each row shows the real weight and reps, and a toggle switches to "1-rep sets only".
+- Ranking metric is the weight lifted, then reps (section 17; this plan first ranked by estimated one-rep max). Each row shows the real weight and reps, and a toggle switches to "1-rep sets only".
 - A "Beat this" card shows the exact number the signed-in user needs to take first place in their own bracket.
 - When someone is passed, they get a push notification. Notifications are batched so nobody gets more than a few a day.
 - `GET /gyms/{id}/leaderboard?lift=&division=&ageGroup=&weightClass=&range=&cursor=`
@@ -488,8 +488,8 @@ Claude Code can write this app and its tests. These items need a person, and som
 **Decisions for you before starting Phase 0**
 
 - [ ] App name and domain (check the App Store and Play Store for conflicts)
-- [ ] Ranking metric: estimated one-rep max (default in this plan) or heaviest single
-- [ ] Lifts in the MVP: squat, bench, deadlift and overhead press (default) or add others
+- [x] Ranking metric: the weight lifted, then reps (decided 2026-12-03, section 17)
+- [x] Lifts in the MVP: squat, bench and deadlift (decided 2026-12-03, section 17)
 - [ ] Minimum age: 18+ (default, simplest legally)
 - [ ] Auth: in-house with Spring Security (default) or a managed provider
 - [ ] First launch city and gyms
@@ -799,7 +799,7 @@ The owner is the only moderator, so the app limits what can be uploaded at all. 
 
 The app therefore launches in Phase 6 with no uploaded images or videos at all.
 
-**16.1 Photo posts and profile pictures are taken out (start of Phase 6)**
+**16.1 Photo posts and profile pictures are taken out (start of Phase 6; done 2026-12-02)**
 
 - **Photo posts:** remove the post photo upload purpose, the photo fields on posts, the server's photo processing and the photo picker in the post composer. A new Flyway migration drops the photo columns, and stored post photos are deleted from both buckets.
 - **Profile pictures:** a server setting (`liftboard.media.avatars-enabled`, off) makes the avatar endpoints refuse uploads, and the app hides the option and always shows the default picture. The avatar code from Phase 1 stays, because it comes back in 16.3. Stored avatars are deleted, and `avatar_key` is cleared.
@@ -824,3 +824,15 @@ When profile pictures come back, each new one is held in quarantine and scanned 
 - With avatars off, the avatar upload is refused, every profile and board row returns no picture, and the setting cannot be changed by a client.
 - `TESTERS_ONLY` lets in only marked testers; `PAID_ONLY` only active subscribers; a client cannot mark itself a tester or a subscriber.
 - Without a hash check configured, the video decision never returns auto-approve.
+
+## 17. Leaderboards rank by the weight lifted; the big three only (decided 2026-12-03; wins over sections 1, 5.3, 6 and 11 where they conflict)
+
+The user reviewed the redesigned app on a phone and changed how boards work (docs/adr/0020).
+
+- **Ranking:** boards rank by the weight actually lifted. Equal weights go to more reps, then to whoever lifted it first. The estimated one-rep max is still worked out and shown in small type ("est. 336") for sets of more than one rep, but it never decides a rank, a record, a "you were passed" notification or a personal best. The total is the sum of the heaviest squat, bench and deadlift. Progress charts show the heaviest weight per day.
+- **Lifts:** squat, bench press and deadlift. Overhead press is removed, and its logs, record posts and notifications are deleted (only test accounts exist).
+- **Open division:** the open board includes everyone (men, women and open). Lifters who pick "Open" on their profile compete only there. A weight-class filter on the open board uses the open classes (the men's limits) on every lifter's body weight.
+- **"My bracket" filter:** one choice that applies the lifter's own division, age group today and weight class at their latest body weight, and leaves everyone else out.
+- **"Beat this" card:** uses exactly the filters of the board on screen, so it can never say "1st" while the board below shows someone ahead. Its targets are a little more weight for a single, or the leader's weight for one more rep.
+- **First place:** each board shows its leader on a card in the lift's plate color with a gold medal, the lifter's picture (the default one until pictures return, section 16.3), name and username, and a shimmer that stops when the phone asks for reduced motion.
+- **Injury risk (section 11):** a heaviest-weight board pushes people toward heavy sets. Keep the "not training advice" disclaimer, and consider the safety tip for large jumps before launch.

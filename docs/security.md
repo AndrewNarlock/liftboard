@@ -17,7 +17,7 @@ live with for now, with the reason).
 | Email addresses | `users.email` | Personal data; enables phishing and account recovery attacks |
 | Birth date, height, body weight | `users`, `body_weight_log` | Sensitive personal data; never shown to other users |
 | Location | Lift check-ins (Phase 3), gym searches | Reveals where a person trains and when |
-| Photos and videos | R2 buckets `quarantine` and `media` | Personal images; abuse material risk |
+| Profile pictures (switched off for now) and lift videos (Phase 7) | R2 buckets `quarantine` and `media` | Personal images; abuse material risk |
 | Signing keys and secrets | Server `.env` (root only), GitHub Actions secrets | Forge tokens, read storage, send mail |
 | Leaderboard integrity | `lifts`, `gym_records` (Phase 3) | The product's value; cheating |
 | Staff access | `staff_members` (role, TOTP secret encrypted), staff tokens | Hide anyone's content, ban anyone, read the audit log |
@@ -72,7 +72,7 @@ live with for now, with the reason).
 | Deny by default: every path is closed unless `SecurityConfig` lists it as public | done |
 | The caller's identity comes only from the verified access token, never from an id in the request | done |
 | `/users/me/...` endpoints act only on the caller; there is no endpoint that edits another user | done |
-| Every owned-object endpoint has a test that signs in as user B and tries user A's object (expects 404, so existence is not revealed) | done for media uploads (Phase 1), lifts (Phase 3), and posts, comments, photo uploads and record posts of someone else's lift (Phase 4); repeated for every later feature |
+| Every owned-object endpoint has a test that signs in as user B and tries user A's object (expects 404, so existence is not revealed) | done for media uploads (Phase 1), lifts (Phase 3), and posts, comments and record posts of someone else's lift (Phase 4); repeated for every later feature |
 | A lift's verification status is set only by server code; the API has no field for it and rejects the unknown field (tested) | done |
 | Followers-only profiles hide lift history, stats, posts and follower lists from everyone but their owner and accepted followers (403); a pending request is not enough | done (Phase 4: one parameterized test covers every visibility, follow and block combination, and FeedIT checks the feed's SQL agrees) |
 | Followers-only profiles show only the username, display name, avatar and follow counts to others | done |
@@ -108,7 +108,8 @@ live with for now, with the reason).
 | --- | --- |
 | Uploads go straight to storage through a pre-signed URL that expires in 5 minutes, names one object key, and signs the content type and exact length | done |
 | An upload is tied to the user who requested it; finishing someone else's upload returns 404 | done |
-| Avatars and post photos are re-encoded on the server: size checked, real image type checked from the file's bytes, dimensions checked before decoding (no decompression bombs), avatars cropped square to 512 px, photos at most 1600 px with their shape kept, and written as a new JPEG with no metadata (removes GPS and camera data) | done |
+| Avatars are re-encoded on the server: size checked, real image type checked from the file's bytes, dimensions checked before decoding (no decompression bombs), cropped square to 512 px and written as a new JPEG with no metadata (removes GPS and camera data) | done |
+| No user images are shown at launch: photo posts are removed, and profile picture uploads are refused by a server setting (`liftboard.media.avatars-enabled=false`, not settable from the environment) until each picture is scanned before it shows; the app has no photo picker and asks for no photo permission (docs/adr/0018) | done (Phase 6) |
 | Uploads land in a private `quarantine` area and only the re-encoded file reaches `media` | done |
 | Files served only through short-lived signed URLs; buckets are private | done |
 | Local development stores files on disk behind HMAC-signed URLs; that controller exists only when `liftboard.media.storage=local`, which production refuses | done |
