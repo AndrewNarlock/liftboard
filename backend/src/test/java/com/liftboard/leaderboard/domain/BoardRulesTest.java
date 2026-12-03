@@ -62,18 +62,32 @@ class BoardRulesTest {
     }
 
     @Test
+    void theOpenDivisionIncludesEveryone() {
+        assertThat(new BoardQuery(GYM, BoardType.BENCH, VerificationStatus.UNVERIFIED, Division.OPEN, null, null,
+                null, false, null).onlyDivision()).isNull();
+        assertThat(BoardQuery.unfiltered(GYM, BoardType.BENCH, VerificationStatus.UNVERIFIED, null).onlyDivision()).isNull();
+        assertThat(new BoardQuery(GYM, BoardType.BENCH, VerificationStatus.UNVERIFIED, Division.MEN, null, null,
+                null, false, null).onlyDivision()).isEqualTo(Division.MEN);
+        assertThat(new BoardQuery(GYM, BoardType.BENCH, VerificationStatus.UNVERIFIED, Division.WOMEN, null, null,
+                null, false, null).onlyDivision()).isEqualTo(Division.WOMEN);
+    }
+
+    @Test
     void boardCursorsRoundTripAndRejectTampering() {
         UUID user = UUID.randomUUID();
-        BoardCursor cursor = new BoardCursor(new BigDecimal("163.33"), Instant.parse("2026-11-27T10:00:00.123456789Z"), user);
+        BoardCursor cursor = new BoardCursor(new BigDecimal("163.33"), 3, Instant.parse("2026-11-27T10:00:00.123456789Z"),
+                user);
         BoardCursor back = BoardCursor.decode(cursor.encode());
 
         assertThat(back.scoreKg()).isEqualByComparingTo("163.33");
+        assertThat(back.reps()).isEqualTo(3);
         assertThat(back.achievedAt()).isEqualTo(Instant.parse("2026-11-27T10:00:00.123456Z"));
         assertThat(back.userId()).isEqualTo(user);
         assertThat(cursor.encode()).doesNotContain("=").doesNotContain("+").doesNotContain("/");
-        for (String bad : new String[] {"", "abc", "x".repeat(201), encode("l1|1|2|" + user), encode("b1|-1|2|" + user),
-                encode("b1|1.234|2|" + user), encode("b1|1|x|" + user), encode("b1|1|2|not-a-uuid"),
-                encode("b1|999999999|2|" + user)}) {
+        for (String bad : new String[] {"", "abc", "x".repeat(201), encode("l2|1|1|2|" + user),
+                encode("b1|1|2|" + user), encode("b2|-1|1|2|" + user), encode("b2|1.234|1|2|" + user),
+                encode("b2|1|x|2|" + user), encode("b2|1|-1|2|" + user), encode("b2|1|101|2|" + user),
+                encode("b2|1|1|x|" + user), encode("b2|1|1|2|not-a-uuid"), encode("b2|999999999|1|2|" + user)}) {
             assertThatThrownBy(() -> BoardCursor.decode(bad)).as(bad).isInstanceOf(IllegalArgumentException.class);
         }
     }
@@ -81,35 +95,34 @@ class BoardRulesTest {
     @Test
     void beatThisWithNobodyElseOnTheBoard() {
         assertThat(BeatThis.of(BoardType.SQUAT, null, null).youLead()).isFalse();
-        BeatThis alone = BeatThis.of(BoardType.SQUAT, null, entry(1, "150"));
+        BeatThis alone = BeatThis.of(BoardType.SQUAT, null, entry(1, "150", 1));
         assertThat(alone.youLead()).isTrue();
         assertThat(alone.gapKg()).isNull();
         assertThat(alone.targets()).isEmpty();
     }
 
     @Test
-    void beatThisWhenBehindGivesTheGapAndWeightsThatWouldWin() {
-        BeatThis card = BeatThis.of(BoardType.SQUAT, entry(1, "180.00"), entry(2, "170.50"));
+    void beatThisWhenBehindOffersMoreWeightOrOneMoreRep() {
+        BeatThis card = BeatThis.of(BoardType.SQUAT, entry(1, "180.00", 2), entry(2, "170.50", 5));
 
         assertThat(card.youLead()).isFalse();
         assertThat(card.gapKg()).isEqualByComparingTo("9.50");
-        assertThat(card.targets()).extracting(BeatThis.Target::reps).containsExactly(1, 3, 5);
-        assertThat(card.targets().getFirst().weightKg()).isEqualByComparingTo("180.5");
-        for (BeatThis.Target target : card.targets()) {
-            assertThat(Strength.estimateOneRepMax(target.weightKg(), target.reps())).isGreaterThan(new BigDecimal("180.00"));
-        }
+        assertThat(card.targets()).extracting(BeatThis.Target::reps).containsExactly(1, 3);
+        assertThat(card.targets().get(0).weightKg()).isEqualByComparingTo("180.5");
+        assertThat(card.targets().get(1).weightKg()).isEqualByComparingTo("180.00");
     }
 
     @Test
-    void beatThisWithNoLiftYetMeasuresFromZero() {
-        BeatThis card = BeatThis.of(BoardType.BENCH, entry(1, "100"), null);
+    void beatThisOffersNoExtraRepPastTheRepLimit() {
+        BeatThis card = BeatThis.of(BoardType.BENCH, entry(1, "100", Strength.MAX_REPS), null);
         assertThat(card.gapKg()).isEqualByComparingTo("100");
-        assertThat(card.targets()).hasSize(3);
+        assertThat(card.targets()).extracting(BeatThis.Target::reps).containsExactly(1);
+        assertThat(card.targets().getFirst().weightKg()).isEqualByComparingTo("100.5");
     }
 
     @Test
     void beatThisWhenLeadingGivesTheMargin() {
-        BeatThis card = BeatThis.of(BoardType.DEADLIFT, entry(2, "200"), entry(1, "212.5"));
+        BeatThis card = BeatThis.of(BoardType.DEADLIFT, entry(2, "200", 1), entry(1, "212.5", 1));
         assertThat(card.youLead()).isTrue();
         assertThat(card.gapKg()).isEqualByComparingTo("12.5");
         assertThat(card.targets()).isEmpty();
@@ -117,23 +130,26 @@ class BoardRulesTest {
 
     @Test
     void theTotalBoardHasNoRepTargets() {
-        BeatThis card = BeatThis.of(BoardType.TOTAL, entry(1, "500"), entry(2, "450"));
+        BeatThis card = BeatThis.of(BoardType.TOTAL, entry(1, "500", null), entry(2, "450", null));
         assertThat(card.gapKg()).isEqualByComparingTo("50");
         assertThat(card.targets()).isEmpty();
     }
 
     @Test
     void entriesNeedTheirRequiredValues() {
-        assertThatThrownBy(() -> new BoardEntry(1, UUID.randomUUID(), "x", null, null, null, null, null, null, null, null,
-                Division.MEN, Instant.now(), null)).isInstanceOf(NullPointerException.class);
-        BoardEntry e = entry(3, "99");
+        assertThatThrownBy(() -> new BoardEntry(1, UUID.randomUUID(), "x", null, null, null, null, null, null, null,
+                null, null, Division.MEN, Instant.now(), null)).isInstanceOf(NullPointerException.class);
+        BoardEntry e = entry(3, "99", 4);
         assertThat(e.cursor().scoreKg()).isEqualByComparingTo("99");
+        assertThat(e.cursor().reps()).isEqualTo(4);
         assertThat(e.cursor().userId()).isEqualTo(e.userId());
+        assertThat(entry(1, "500", null).cursor().reps()).as("totals do not break ties by reps").isZero();
     }
 
-    private static BoardEntry entry(long rank, String score) {
-        return new BoardEntry(rank, UUID.randomUUID(), "lifter" + rank, null, null, new BigDecimal(score), null, null,
-                null, null, null, Division.OPEN, Instant.parse("2026-11-01T00:00:00Z"), null);
+    private static BoardEntry entry(long rank, String score, Integer reps) {
+        return new BoardEntry(rank, UUID.randomUUID(), "lifter" + rank, null, null, new BigDecimal(score),
+                reps == null ? null : new BigDecimal(score), reps, null, null, null, null, Division.OPEN,
+                Instant.parse("2026-11-01T00:00:00Z"), null);
     }
 
     private static String encode(String raw) {

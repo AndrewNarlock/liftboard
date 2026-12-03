@@ -13,14 +13,15 @@ import java.util.UUID;
  * into an age group and a weight class, and both are {@code null} when the lifter hides their body
  * stats (unless the row is the viewer's own).
  *
- * @param rank 1 for first place; ties go to whoever lifted it first
+ * @param rank 1 for first place; equal weights go to more reps, then to whoever lifted it first
  * @param userId the lifter
  * @param username the lifter's username
  * @param displayName the lifter's display name, or {@code null}
  * @param avatarKey the avatar's storage key, or {@code null}
- * @param scoreKg the ranking score: estimated one-rep max, or the sum of three for the total
+ * @param scoreKg the ranking score: the weight lifted, or the sum of three for the total (docs/adr/0020)
  * @param weightKg the weight lifted; {@code null} on the total board
  * @param reps the reps; {@code null} on the total board
+ * @param e1rmKg the lift's estimated one-rep max, shown for interest only; {@code null} on the total board
  * @param parts the three lifts behind a total; {@code null} on single-lift boards
  * @param ageGroup the lifter's age group at the time, or {@code null} when hidden
  * @param weightClass the lifter's weight class at the time, or {@code null} when hidden
@@ -29,8 +30,8 @@ import java.util.UUID;
  * @param liftId the lift; {@code null} on the total board
  */
 public record BoardEntry(long rank, UUID userId, String username, String displayName, String avatarKey,
-        BigDecimal scoreKg, BigDecimal weightKg, Integer reps, TotalParts parts, AgeGroup ageGroup,
-        WeightClass weightClass, Division division, Instant achievedAt, UUID liftId) {
+        BigDecimal scoreKg, BigDecimal weightKg, Integer reps, BigDecimal e1rmKg, TotalParts parts,
+        AgeGroup ageGroup, WeightClass weightClass, Division division, Instant achievedAt, UUID liftId) {
 
     /** Checks the required values. */
     public BoardEntry {
@@ -43,15 +44,15 @@ public record BoardEntry(long rank, UUID userId, String username, String display
 
     /** @return the position this entry ends at, for continuing to the next page */
     public BoardCursor cursor() {
-        return new BoardCursor(scoreKg, achievedAt, userId);
+        return new BoardCursor(scoreKg, reps == null ? 0 : reps, achievedAt, userId);
     }
 
     /**
      * The best squat, bench and deadlift that make up a total.
      *
-     * @param squatKg the squat's estimated one-rep max
-     * @param benchKg the bench press's
-     * @param deadliftKg the deadlift's
+     * @param squatKg the heaviest squat
+     * @param benchKg the heaviest bench press
+     * @param deadliftKg the heaviest deadlift
      */
     public record TotalParts(BigDecimal squatKg, BigDecimal benchKg, BigDecimal deadliftKg) {
     }

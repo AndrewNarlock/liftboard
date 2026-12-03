@@ -9,6 +9,6 @@ public enum Division {
     MEN,
     /** Women's division. */
     WOMEN,
-    /** Open to everyone. */
+    /** Open: lifters who pick it compete only here, and the open boards include everyone (docs/adr/0020). */
     OPEN
 }

@@ -32,16 +32,20 @@ public final class LeaderboardViews {
      * @param gymId the gym
      * @param board the board
      * @param tier the tier
-     * @param division only this division, or {@code null} for all
+     * @param division only men or only women; {@code OPEN} or {@code null} for everyone
      * @param ageGroup only this age group, or {@code null} for all
-     * @param weightClass only this weight class code (needs {@code division}), or {@code null} for all
+     * @param weightClass only this weight class code of {@code division} (the open classes when it
+     *     is {@code null}), or {@code null} for all
+     * @param myBracket use the caller's own division, age group today and weight class at their latest
+     *     body weight in place of {@code division}, {@code ageGroup} and {@code weightClass}
      * @param range how far back
      * @param singlesOnly only one-rep sets
      * @param cursor where the previous page ended, or {@code null}
      * @param limit rows per page, or {@code null} for the default
      */
     public record BoardRequest(UUID gymId, BoardType board, VerificationStatus tier, Division division,
-            AgeGroup ageGroup, String weightClass, TimeRange range, boolean singlesOnly, String cursor, Integer limit) {
+            AgeGroup ageGroup, String weightClass, boolean myBracket, TimeRange range, boolean singlesOnly,
+            String cursor, Integer limit) {
     }
 
     /**
@@ -72,9 +76,10 @@ public final class LeaderboardViews {
      *
      * @param rank 1 for first place
      * @param lifter who
-     * @param scoreKg estimated one-rep max, or the sum of three for the total
+     * @param scoreKg the weight lifted, or the sum of three for the total
      * @param weightKg the weight lifted; {@code null} on the total board
      * @param reps the reps; {@code null} on the total board
+     * @param e1rmKg the estimated one-rep max, for interest only; {@code null} on the total board
      * @param parts the lifts behind a total; {@code null} otherwise
      * @param ageGroup the age group at the time, or {@code null} when the lifter hides it
      * @param weightClass the weight class at the time, or {@code null} when the lifter hides it
@@ -84,7 +89,7 @@ public final class LeaderboardViews {
      * @param isViewer {@code true} for the caller's own row
      */
     public record BoardRow(long rank, Lifter lifter, BigDecimal scoreKg, BigDecimal weightKg, Integer reps,
-            TotalParts parts, AgeGroup ageGroup, WeightClass weightClass, Division division, Instant achievedAt,
+            BigDecimal e1rmKg, TotalParts parts, AgeGroup ageGroup, WeightClass weightClass, Division division, Instant achievedAt,
             UUID liftId, boolean isViewer) {
     }
 
@@ -107,26 +112,28 @@ public final class LeaderboardViews {
     }
 
     /**
-     * The caller's own bracket, used by the "Beat this" card.
+     * The bracket filters a board was read with, after "my bracket" was worked out.
      *
-     * @param division the caller's division now
-     * @param ageGroup the caller's age group now
-     * @param weightClass the caller's weight class now, or {@code null} if no body weight is recorded
+     * @param division {@code MEN} or {@code WOMEN}, or {@code OPEN} for everyone
+     * @param ageGroup the age group, or {@code null} for every age
+     * @param weightClass the weight class, or {@code null} for every weight (also when "my bracket"
+     *     was asked for and the caller has no body weight recorded)
+     * @param mine {@code true} when these are the caller's own bracket
      */
-    public record Bracket(Division division, AgeGroup ageGroup, WeightClass weightClass) {
+    public record Bracket(Division division, AgeGroup ageGroup, WeightClass weightClass, boolean mine) {
     }
 
     /**
-     * The "Beat this" card.
+     * The "Beat this" card, for the board the caller is looking at, with the same filters.
      *
      * @param board the board
-     * @param bracket the caller's bracket the card is about
-     * @param leader the best lifter in it other than the caller, or {@code null}
+     * @param bracket the bracket filters the card used
+     * @param leader the best lifter on the board other than the caller, or {@code null}
      * @param you the caller's own row, or {@code null}
      * @param youLead whether the caller is first
      * @param gapKg how far behind (or, when leading, how far ahead) the caller is; {@code null} if
-     *     nobody else is in the bracket
-     * @param targets weights that would take first place, for a few rep counts
+     *     nobody else is on the board
+     * @param targets sets that would take first place
      */
     public record BeatThisView(BoardType board, Bracket bracket, BoardRow leader, BoardRow you, boolean youLead,
             BigDecimal gapKg, List<Target> targets) {
@@ -143,7 +150,7 @@ public final class LeaderboardViews {
      * @param liftType the lift
      * @param tier the board the record is from
      * @param lifter who holds it
-     * @param e1rmKg the record
+     * @param e1rmKg the record lift's estimated one-rep max, for interest only
      * @param weightKg the weight lifted
      * @param reps the reps
      * @param achievedAt when
@@ -159,11 +166,12 @@ public final class LeaderboardViews {
      * @param gymName its name
      * @param liftType the lift
      * @param tier the board
-     * @param e1rmKg the record
+     * @param weightKg the record: the weight lifted
+     * @param reps the reps
      * @param achievedAt when
      */
     public record HeldRecordView(UUID gymId, String gymName, LiftType liftType, VerificationStatus tier,
-            BigDecimal e1rmKg, Instant achievedAt) {
+            BigDecimal weightKg, int reps, Instant achievedAt) {
     }
 
     /**

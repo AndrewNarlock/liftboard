@@ -96,12 +96,9 @@ public class LeaderboardService {
     public BoardView board(UUID viewerId, BoardRequest request) {
         gyms.get(request.gymId());
         requireTier(request.tier());
-        WeightClass weightClass = weightClass(request.division(), request.weightClass());
         int limit = limit(request.limit());
         BoardCursor after = cursor(request.cursor());
-        Instant since = request.range().since(clock.instant()).orElse(null);
-        BoardQuery query = new BoardQuery(request.gymId(), request.board(), request.tier(), request.division(),
-                request.ageGroup(), weightClass, since, request.singlesOnly(), viewerId);
+        BoardQuery query = query(viewerId, request, bracket(viewerId, request));
         BoardPage page = store.page(query, after, limit);
         Set<UUID> blocked = relationships.blockedEitherWay(viewerId,
                 page.entries().stream().map(BoardEntry::userId).toList());
@@ -112,33 +109,51 @@ public class LeaderboardService {
     }
 
     /**
-     * Works out what the caller needs to take first place in their own bracket: their division,
-     * their age group now and their weight class at their latest body weight, all time.
+     * Works out where the caller stands on the board they are looking at, with the same filters,
+     * and what they need to take first place on it. The request's cursor and limit are ignored.
      *
      * @param viewerId the caller
-     * @param gymId the gym
-     * @param board the board
-     * @param tier the tier
+     * @param request the board and its filters, as for {@link #board}
      * @return the card
-     * @throws ApiException {@code NOT_FOUND} for an unknown gym or a tier that is switched off
+     * @throws ApiException {@code NOT_FOUND} for an unknown gym or a tier that is switched off;
+     *     {@code VALIDATION_FAILED} for a bad filter
      */
-    public BeatThisView beatThis(UUID viewerId, UUID gymId, BoardType board, VerificationStatus tier) {
-        gyms.get(gymId);
-        requireTier(tier);
-        LifterFacts facts = profiles.lifterFacts(viewerId);
-        Division division = facts.division();
-        AgeGroup ageGroup = Brackets.ageGroup(AgePolicy.ageOn(facts.birthDate(),
-                LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC)));
-        WeightClass weightClass = facts.bodyWeightKg() == null ? null
-                : Brackets.weightClass(division, facts.bodyWeightKg());
-        BoardQuery query = new BoardQuery(gymId, board, tier, division, ageGroup, weightClass, null, false, viewerId);
-        BeatThis card = BeatThis.of(board, store.leaderExcluding(query, viewerId).orElse(null),
+    public BeatThisView beatThis(UUID viewerId, BoardRequest request) {
+        gyms.get(request.gymId());
+        requireTier(request.tier());
+        Bracket bracket = bracket(viewerId, request);
+        BoardQuery query = query(viewerId, request, bracket);
+        BeatThis card = BeatThis.of(request.board(), store.leaderExcluding(query, viewerId).orElse(null),
                 store.entryOf(query, viewerId).orElse(null));
         Set<UUID> blocked = card.leader() == null ? Set.of()
                 : relationships.blockedEitherWay(viewerId, List.of(card.leader().userId()));
-        return new BeatThisView(board, new Bracket(division, ageGroup, weightClass),
-                rowOrNull(card.leader(), viewerId, blocked), rowOrNull(card.you(), viewerId, blocked), card.youLead(),
-                card.gapKg(), card.targets());
+        return new BeatThisView(request.board(), bracket, rowOrNull(card.leader(), viewerId, blocked),
+                rowOrNull(card.you(), viewerId, blocked), card.youLead(), card.gapKg(), card.targets());
+    }
+
+    /**
+     * Works out the bracket filters of a request: the caller's own bracket for "my bracket"
+     * (their division, age group today and weight class at their latest body weight), otherwise
+     * the filters as asked. No division means the open board, which includes everyone.
+     */
+    private Bracket bracket(UUID viewerId, BoardRequest request) {
+        if (request.myBracket()) {
+            LifterFacts facts = profiles.lifterFacts(viewerId);
+            Division division = facts.division();
+            AgeGroup ageGroup = Brackets.ageGroup(AgePolicy.ageOn(facts.birthDate(),
+                    LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC)));
+            WeightClass weightClass = facts.bodyWeightKg() == null ? null
+                    : Brackets.weightClass(division, facts.bodyWeightKg());
+            return new Bracket(division, ageGroup, weightClass, true);
+        }
+        Division division = request.division() == null ? Division.OPEN : request.division();
+        return new Bracket(division, request.ageGroup(), weightClass(division, request.weightClass()), false);
+    }
+
+    private BoardQuery query(UUID viewerId, BoardRequest request, Bracket bracket) {
+        Instant since = request.range().since(clock.instant()).orElse(null);
+        return new BoardQuery(request.gymId(), request.board(), request.tier(), bracket.division(),
+                bracket.ageGroup(), bracket.weightClass(), since, request.singlesOnly(), viewerId);
     }
 
     /**
@@ -215,9 +230,6 @@ public class LeaderboardService {
         if (code == null || code.isBlank()) {
             return null;
         }
-        if (division == null) {
-            throw invalid("weightClass", "choose a division first; weight classes differ by division");
-        }
         return Brackets.weightClass(division, code.strip())
                 .orElseThrow(() -> invalid("weightClass", "is not a weight class of this division"));
     }
@@ -250,8 +262,7 @@ public class LeaderboardService {
     private BoardRow row(BoardEntry e, UUID viewerId, Set<UUID> blocked) {
         return new BoardRow(e.rank(),
                 lifter(e.username(), e.displayName(), e.avatarKey(), !blocked.contains(e.userId())), e.scoreKg(),
-                e.weightKg(),
-                e.reps(), e.parts(), e.ageGroup(), e.weightClass(), e.division(), e.achievedAt(), e.liftId(),
+                e.weightKg(), e.reps(), e.e1rmKg(), e.parts(), e.ageGroup(), e.weightClass(), e.division(), e.achievedAt(), e.liftId(),
                 e.userId().equals(viewerId));
     }
 

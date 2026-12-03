@@ -96,7 +96,7 @@ class LeaderboardCorrectnessIT extends IntegrationTest {
             }
             checkRecords(gym, rows, users, context);
         }
-        assertThat(queries).isEqualTo(3 * 5 * 2 * 12);
+        assertThat(queries).isEqualTo(3 * BoardType.values().length * 2 * 12);
     }
 
     private List<Expected> readAllPages(BoardQuery query, int pageSize) {
@@ -133,7 +133,7 @@ class LeaderboardCorrectnessIT extends IntegrationTest {
                 } else {
                     assertThat(holder).as(context).isPresent();
                     assertThat(holder.get().userId()).as("%s %s %s", context, lift, tier).isEqualTo(board.getFirst().userId());
-                    assertThat(holder.get().e1rmKg()).isEqualByComparingTo(board.getFirst().scoreKg());
+                    assertThat(holder.get().weightKg()).isEqualByComparingTo(board.getFirst().scoreKg());
                     holders.add(board.getFirst().userId());
                 }
             }
@@ -154,7 +154,7 @@ class LeaderboardCorrectnessIT extends IntegrationTest {
         List<Object[]> batch = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             int u = random.nextInt(users.size());
-            LiftType type = LiftType.values()[random.nextInt(4)];
+            LiftType type = LiftType.values()[random.nextInt(LiftType.values().length)];
             BigDecimal weight = BigDecimal.valueOf(20 + random.nextInt(60) * 5L);
             if (weight.compareTo(type.maxWeightKg()) > 0) {
                 weight = type.maxWeightKg();
@@ -194,6 +194,6 @@ class LeaderboardCorrectnessIT extends IntegrationTest {
     }
 
     private static Expected asExpected(BoardEntry e) {
-        return new Expected(e.rank(), e.userId(), e.scoreKg(), e.achievedAt(), e.liftId());
+        return new Expected(e.rank(), e.userId(), e.scoreKg(), e.reps() == null ? 0 : e.reps(), e.achievedAt(), e.liftId());
     }
 }

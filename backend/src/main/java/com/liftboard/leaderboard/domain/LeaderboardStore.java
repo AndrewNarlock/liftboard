@@ -12,7 +12,8 @@ import java.util.UUID;
  * interface can replace it when load tests show the need.
  *
  * <p>Every method leaves out lifters who deleted their account or turned off "appear on gym
- * leaderboards". Ties are broken by who lifted it first, then by user id, so the order is total.
+ * leaderboards". Boards rank by the weight lifted; equal weights go to more reps, then to whoever
+ * lifted it first, then to the lower user id, so the order is total (docs/adr/0020).
  */
 public interface LeaderboardStore {
 

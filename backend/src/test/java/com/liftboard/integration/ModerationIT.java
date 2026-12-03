@@ -247,7 +247,7 @@ class ModerationIT extends ModerationTestSupport {
         String comment = body(call("POST", "/api/v1/posts/" + post + "/comments", Map.of("body", "c"),
                 other.accessToken())).get("id").asString();
         UUID keptLift = logLift(author, gym, "SQUAT", "100", 1);
-        UUID removedLift = logLift(author, gym, "OHP", "60", 1);
+        UUID removedLift = logLift(author, gym, "BENCH", "60", 1);
         report(other, "POST", UUID.fromString(post), null, "SPAM");
         String submission = suggestGym(other);
         String rejected = suggestGym(other);

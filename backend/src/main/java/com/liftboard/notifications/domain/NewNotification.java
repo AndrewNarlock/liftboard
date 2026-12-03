@@ -14,8 +14,8 @@ import java.util.UUID;
  * @param postId the post it is about, or {@code null}
  * @param commentId the comment it is about, or {@code null}
  * @param gymId the gym it is about, or {@code null}
- * @param liftType the lift it is about ({@code SQUAT}, {@code BENCH}, {@code DEADLIFT} or
- *     {@code OHP}), or {@code null}
+ * @param liftType the lift it is about ({@code SQUAT}, {@code BENCH} or {@code DEADLIFT}), or
+ *     {@code null}
  * @param contentKind what was removed, for {@link NotificationType#CONTENT_REMOVED}, or {@code null}
  * @param dedupKey a key that is the same for the same event, or {@code null} if every write is new
  */

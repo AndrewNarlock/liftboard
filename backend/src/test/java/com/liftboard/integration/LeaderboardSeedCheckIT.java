@@ -111,7 +111,8 @@ class LeaderboardSeedCheckIT {
         do {
             BoardPage page = store.page(query, cursor, 100);
             for (BoardEntry e : page.entries()) {
-                all.add(new Expected(e.rank(), e.userId(), e.scoreKg(), e.achievedAt(), e.liftId()));
+                all.add(new Expected(e.rank(), e.userId(), e.scoreKg(), e.reps() == null ? 0 : e.reps(), e.achievedAt(),
+                        e.liftId()));
             }
             cursor = page.next();
         } while (cursor != null);

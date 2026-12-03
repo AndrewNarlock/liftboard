@@ -82,7 +82,6 @@ public final class PushMessages {
             case "SQUAT" -> "squat";
             case "BENCH" -> "bench press";
             case "DEADLIFT" -> "deadlift";
-            case "OHP" -> "overhead press";
             default -> liftType.toLowerCase(Locale.ROOT);
         };
     }

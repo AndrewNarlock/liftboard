@@ -63,9 +63,10 @@ public class LeaderboardController {
      * @param id the gym
      * @param board which board
      * @param tier Verified or Unverified
-     * @param division only this division
+     * @param division only men or only women; open (or none) for everyone
      * @param ageGroup only this age group
-     * @param weightClass only this weight class (needs a division)
+     * @param weightClass only this weight class of the division
+     * @param myBracket the caller's own bracket in place of the three filters above
      * @param range how far back
      * @param singlesOnly only one-rep sets
      * @param cursor where the previous page ended
@@ -74,9 +75,10 @@ public class LeaderboardController {
      */
     @GetMapping("/gyms/{id}/leaderboard")
     @Operation(operationId = "getLeaderboard", summary = "A gym's board",
-            description = "Each lifter appears once, with their best lift matching every filter, ranked by estimated "
-                    + "one-rep max (equal scores: whoever lifted first). Age group and weight class are the lifter's "
-                    + "when they lifted. Lifters who hide body stats are left out of age-group and weight-class boards.")
+            description = "Each lifter appears once, with their best lift matching every filter, ranked by the weight "
+                    + "lifted (equal weights: more reps, then whoever lifted first). Age group and weight class are "
+                    + "the lifter's when they lifted. The open division includes everyone. Lifters who hide body "
+                    + "stats are left out of age-group and weight-class boards.")
     @ApiResponse(responseCode = "200", description = "One page, with the caller's own row.")
     @ApiResponse(responseCode = "400", description = "A filter, cursor or limit is not valid.",
             content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))
@@ -85,38 +87,59 @@ public class LeaderboardController {
     public BoardResponse board(AuthenticatedUser caller, @PathVariable UUID id,
             @RequestParam BoardType board,
             @RequestParam(defaultValue = "UNVERIFIED") VerificationStatus tier,
+            @Parameter(description = "`MEN` or `WOMEN`; `OPEN` or left out for everyone")
             @RequestParam(required = false) Division division,
             @RequestParam(required = false) AgeGroup ageGroup,
-            @Parameter(description = "A code from `GET /leaderboard/options`, for example `83` or `120+`; needs "
-                    + "`division`") @RequestParam(required = false) String weightClass,
+            @Parameter(description = "A code from `GET /leaderboard/options` for the division (the open classes "
+                    + "when no division is given), for example `83` or `120+`")
+            @RequestParam(required = false) String weightClass,
+            @Parameter(description = "Use the caller's own division, age group today and weight class at their "
+                    + "latest body weight, in place of `division`, `ageGroup` and `weightClass`")
+            @RequestParam(defaultValue = "false") boolean myBracket,
             @RequestParam(defaultValue = "ALL_TIME") TimeRange range,
             @RequestParam(defaultValue = "false") boolean singlesOnly,
             @Parameter(description = "From the previous page's `nextCursor`") @RequestParam(required = false)
             String cursor,
             @Parameter(description = "1 to 100; 50 when left out") @RequestParam(required = false) Integer limit) {
         return BoardResponse.from(boards.board(caller.id(), new BoardRequest(id, board, tier, division, ageGroup,
-                weightClass, range, singlesOnly, cursor, limit)));
+                weightClass, myBracket, range, singlesOnly, cursor, limit)));
     }
 
     /**
-     * Works out what the caller needs to take first place in their own bracket.
+     * Works out where the caller stands on a board, with the same filters as the board, and what
+     * they need to take first place.
      *
      * @param caller the signed-in user
      * @param id the gym
      * @param board which board
      * @param tier Verified or Unverified
+     * @param division as for the board
+     * @param ageGroup as for the board
+     * @param weightClass as for the board
+     * @param myBracket as for the board
+     * @param range as for the board
+     * @param singlesOnly as for the board
      * @return the card
      */
     @GetMapping("/gyms/{id}/leaderboard/beat-this")
-    @Operation(operationId = "getBeatThis", summary = "The number to beat in my bracket",
-            description = "Uses the caller's division, age group today and weight class at their latest body weight, "
-                    + "on the all-time board.")
+    @Operation(operationId = "getBeatThis", summary = "The number to beat on a board",
+            description = "Takes the same filters as `GET /gyms/{id}/leaderboard`, so the card always matches the "
+                    + "board on screen.")
     @ApiResponse(responseCode = "200", description = "The card.")
+    @ApiResponse(responseCode = "400", description = "A filter is not valid.",
+            content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "404", description = "No such gym, or the Verified board is not available yet.",
             content = @Content(mediaType = ApiError.MEDIA_TYPE, schema = @Schema(implementation = ApiError.class)))
     public BeatThisResponse beatThis(AuthenticatedUser caller, @PathVariable UUID id, @RequestParam BoardType board,
-            @RequestParam(defaultValue = "UNVERIFIED") VerificationStatus tier) {
-        return BeatThisResponse.from(boards.beatThis(caller.id(), id, board, tier));
+            @RequestParam(defaultValue = "UNVERIFIED") VerificationStatus tier,
+            @RequestParam(required = false) Division division,
+            @RequestParam(required = false) AgeGroup ageGroup,
+            @RequestParam(required = false) String weightClass,
+            @RequestParam(defaultValue = "false") boolean myBracket,
+            @RequestParam(defaultValue = "ALL_TIME") TimeRange range,
+            @RequestParam(defaultValue = "false") boolean singlesOnly) {
+        return BeatThisResponse.from(boards.beatThis(caller.id(), new BoardRequest(id, board, tier, division,
+                ageGroup, weightClass, myBracket, range, singlesOnly, null, null)));
     }
 
     /**

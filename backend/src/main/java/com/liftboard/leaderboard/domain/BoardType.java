@@ -14,8 +14,6 @@ public enum BoardType {
     BENCH(List.of(LiftType.BENCH)),
     /** Deadlift. */
     DEADLIFT(List.of(LiftType.DEADLIFT)),
-    /** Overhead press. */
-    OHP(List.of(LiftType.OHP)),
     /** Squat + bench + deadlift: the sum of a lifter's best of each. Only lifters with all three appear. */
     TOTAL(List.of(LiftType.SQUAT, LiftType.BENCH, LiftType.DEADLIFT));
 

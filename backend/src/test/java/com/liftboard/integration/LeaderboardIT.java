@@ -1,6 +1,7 @@
 package com.liftboard.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.liftboard.leaderboard.domain.BoardEntry;
 import com.liftboard.leaderboard.domain.BoardQuery;
@@ -26,6 +27,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
@@ -55,27 +57,38 @@ class LeaderboardIT extends IntegrationTest {
     }
 
     @Test
-    void lifterAppearOnceRankedByEstimateWithEarlierLiftsWinningTies() throws Exception {
-        TestAccount first = signUp();
-        TestAccount second = signUp();
+    void liftersAppearOnceRankedByWeightThenRepsThenWhoLiftedFirst() throws Exception {
+        TestAccount heaviest = signUp();
+        TestAccount moreReps = signUp();
+        TestAccount sameSetLater = signUp();
         recordBodyWeight(viewer, "80");
-        recordBodyWeight(first, "80");
-        recordBodyWeight(second, "80");
-        log(first, "SQUAT", "100", 5);        // 116.67
-        log(second, "SQUAT", "116.67", 1);    // 116.67, later: second place
-        log(viewer, "SQUAT", "90", 1);
-        log(viewer, "SQUAT", "100", 1);       // the viewer's best counts once
+        recordBodyWeight(heaviest, "80");
+        recordBodyWeight(moreReps, "80");
+        recordBodyWeight(sameSetLater, "80");
+        log(moreReps, "SQUAT", "100", 5);      // estimate 116.67, but only 100 kg on the bar
+        log(heaviest, "SQUAT", "105", 1);      // the heaviest weight wins
+        log(sameSetLater, "SQUAT", "100", 5);  // the same set, lifted later: after moreReps
+        log(viewer, "SQUAT", "100", 4);        // the same weight with fewer reps
+        log(viewer, "SQUAT", "90", 1);         // the viewer's best counts once
 
         JsonNode board = board("board=SQUAT");
 
-        assertThat(usernames(board)).containsExactly(first.username(), second.username(), viewer.username());
-        assertThat(board.get("rows").get(0).get("scoreKg").decimalValue()).isEqualByComparingTo("116.67");
-        assertThat(board.get("rows").get(0).get("weightKg").decimalValue()).isEqualByComparingTo("100");
-        assertThat(board.get("rows").get(0).get("reps").asInt()).isEqualTo(5);
-        assertThat(board.get("rows").get(0).get("rank").asLong()).isEqualTo(1);
-        assertThat(board.get("rows").get(2).get("isViewer").asBoolean()).isTrue();
-        assertThat(board.get("viewer").get("rank").asLong()).isEqualTo(3);
+        assertThat(usernames(board)).containsExactly(heaviest.username(), moreReps.username(),
+                sameSetLater.username(), viewer.username());
+        JsonNode first = board.get("rows").get(0);
+        assertThat(first.get("scoreKg").decimalValue()).isEqualByComparingTo("105");
+        assertThat(first.get("weightKg").decimalValue()).isEqualByComparingTo("105");
+        assertThat(first.get("reps").asInt()).isEqualTo(1);
+        assertThat(first.get("rank").asLong()).isEqualTo(1);
+        JsonNode second = board.get("rows").get(1);
+        assertThat(second.get("scoreKg").decimalValue()).as("the weight lifted, not the estimate")
+                .isEqualByComparingTo("100");
+        assertThat(second.get("reps").asInt()).isEqualTo(5);
+        assertThat(second.get("e1rmKg").decimalValue()).isEqualByComparingTo("116.67");
+        assertThat(board.get("rows").get(3).get("isViewer").asBoolean()).isTrue();
+        assertThat(board.get("viewer").get("rank").asLong()).isEqualTo(4);
         assertThat(board.get("viewer").get("scoreKg").decimalValue()).isEqualByComparingTo("100");
+        assertThat(board.get("viewer").get("reps").asInt()).isEqualTo(4);
         assertThat(board.get("tier").asString()).isEqualTo("UNVERIFIED");
         assertThat(board.get("rows").get(0).has("userId")).as("users are identified by username").isFalse();
         JsonNode row = board.get("rows").get(0);
@@ -106,9 +119,51 @@ class LeaderboardIT extends IntegrationTest {
     }
 
     @Test
+    void theOpenDivisionIncludesEveryone() throws Exception {
+        UUID man = Fixtures.user(jdbc, Division.MEN, true, false);
+        UUID woman = Fixtures.user(jdbc, Division.WOMEN, true, false);
+        UUID open = Fixtures.user(jdbc, Division.OPEN, true, false);
+        lift(man, LiftType.BENCH, "140", 1, "82", 30, Division.MEN, now);
+        lift(woman, LiftType.BENCH, "90", 1, "63", 30, Division.WOMEN, now);
+        lift(open, LiftType.BENCH, "100", 1, "80", 30, Division.OPEN, now);
+
+        assertThat(rowsOf(board("board=BENCH"))).containsExactly(man, open, woman);
+        assertThat(rowsOf(board("board=BENCH&division=OPEN"))).containsExactly(man, open, woman);
+        assertThat(rowsOf(board("board=BENCH&division=MEN"))).containsExactly(man);
+        assertThat(rowsOf(board("board=BENCH&division=WOMEN"))).containsExactly(woman);
+        // The open classes (the men's limits) apply to everyone's body weight.
+        assertThat(rowsOf(board("board=BENCH&division=OPEN&weightClass=83"))).containsExactly(man, open);
+        assertThat(rowsOf(board("board=BENCH&weightClass=83"))).as("no division means open").containsExactly(man, open);
+        assertThat(rowsOf(board("board=BENCH&weightClass=66"))).containsExactly(woman);
+        // Each row still shows the lifter's own division and class.
+        JsonNode rows = board("board=BENCH").get("rows");
+        assertThat(rows.get(2).get("division").asString()).isEqualTo("WOMEN");
+        assertThat(rows.get(2).get("weightClass").asString()).isEqualTo("63");
+    }
+
+    @Test
+    void theDatabaseKeepsOnlyTheBigThreeAndRecordsByWeight() {
+        UUID lifter = Fixtures.user(jdbc, Division.OPEN, true, false);
+        assertThatThrownBy(() -> jdbc.sql("""
+                INSERT INTO lifts (id, user_id, gym_id, lift_type, weight_kg, reps, e1rm_kg, bodyweight_kg_at_lift,
+                                   age_at_lift, division_at_lift, performed_at, created_at)
+                VALUES (gen_random_uuid(), :user, :gym, 'OHP', 60, 1, 60, 80, 30, 'OPEN', now(), now())
+                """).param("user", lifter).param("gym", gym).update())
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        lift(lifter, LiftType.SQUAT, "150", 3, "80", 30, Division.OPEN, now.minus(Duration.ofDays(1)));
+        lift(lifter, LiftType.SQUAT, "160", 1, "80", 30, Division.OPEN, now);
+        Map<String, Object> record = jdbc.sql("SELECT best_weight_kg, best_reps FROM gym_records WHERE user_id = :u")
+                .param("u", lifter).query().singleRow();
+        assertThat((BigDecimal) record.get("best_weight_kg")).isEqualByComparingTo("160");
+        assertThat(((Number) record.get("best_reps")).intValue()).isEqualTo(1);
+    }
+
+    @Test
     void badFiltersAreRefused() throws Exception {
-        assertField(boardResponse("board=SQUAT&weightClass=83"), "weightClass");
+        assertField(boardResponse("board=SQUAT&weightClass=nope"), "weightClass");
         assertField(boardResponse("board=SQUAT&division=WOMEN&weightClass=83"), "weightClass");
+        assertThat(boardResponse("board=OHP").statusCode()).as("overhead press is no longer a board").isEqualTo(400);
         assertField(boardResponse("board=SQUAT&cursor=nope"), "cursor");
         assertField(boardResponse("board=SQUAT&limit=0"), "limit");
         assertField(boardResponse("board=SQUAT&limit=101"), "limit");
@@ -163,20 +218,20 @@ class LeaderboardIT extends IntegrationTest {
         UUID optedOut = Fixtures.user(jdbc, Division.MEN, false, false);
         UUID private1 = Fixtures.user(jdbc, Division.MEN, true, true);
         UUID open = Fixtures.user(jdbc, Division.MEN, true, false);
-        lift(optedOut, LiftType.OHP, "100", 1, "80", 30, Division.MEN, now);
-        lift(private1, LiftType.OHP, "90", 1, "80", 30, Division.MEN, now);
-        lift(open, LiftType.OHP, "80", 1, "80", 30, Division.MEN, now);
+        lift(optedOut, LiftType.BENCH, "100", 1, "80", 30, Division.MEN, now);
+        lift(private1, LiftType.BENCH, "90", 1, "80", 30, Division.MEN, now);
+        lift(open, LiftType.BENCH, "80", 1, "80", 30, Division.MEN, now);
 
-        JsonNode all = board("board=OHP");
+        JsonNode all = board("board=BENCH");
         assertThat(rowsOf(all)).containsExactly(private1, open);
         assertThat(all.get("rows").get(0).get("ageGroup").isNull()).isTrue();
         assertThat(all.get("rows").get(0).get("weightClass").isNull()).isTrue();
         assertThat(all.get("rows").get(0).get("division").asString()).isEqualTo("MEN");
         assertThat(all.get("rows").get(1).get("ageGroup").asString()).isEqualTo("AGE_30_34");
         // Filtering by bracket would reveal a hidden bracket, so those lifters are left out.
-        assertThat(rowsOf(board("board=OHP&ageGroup=AGE_30_34"))).containsExactly(open);
-        assertThat(rowsOf(board("board=OHP&division=MEN&weightClass=83"))).containsExactly(open);
-        assertThat(rowsOf(board("board=OHP&division=MEN"))).as("division is public").containsExactly(private1, open);
+        assertThat(rowsOf(board("board=BENCH&ageGroup=AGE_30_34"))).containsExactly(open);
+        assertThat(rowsOf(board("board=BENCH&division=MEN&weightClass=83"))).containsExactly(open);
+        assertThat(rowsOf(board("board=BENCH&division=MEN"))).as("division is public").containsExactly(private1, open);
     }
 
     @Test
@@ -193,14 +248,14 @@ class LeaderboardIT extends IntegrationTest {
     }
 
     @Test
-    void theTotalBoardSumsBestSquatBenchAndDeadlift() throws Exception {
+    void theTotalBoardSumsTheHeaviestSquatBenchAndDeadlift() throws Exception {
         UUID complete = Fixtures.user(jdbc, Division.MEN, true, false);
         UUID missingDeadlift = Fixtures.user(jdbc, Division.MEN, true, false);
         lift(complete, LiftType.SQUAT, "200", 1, "90", 30, Division.MEN, now.minus(Duration.ofDays(2)));
-        lift(complete, LiftType.SQUAT, "180", 1, "90", 30, Division.MEN, now.minus(Duration.ofDays(1)));
+        // A higher estimate (221.67) but a lighter weight: the total counts the weight on the bar.
+        lift(complete, LiftType.SQUAT, "190", 5, "90", 30, Division.MEN, now.minus(Duration.ofDays(1)));
         lift(complete, LiftType.BENCH, "140", 1, "90", 30, Division.MEN, now.minus(Duration.ofDays(1)));
         lift(complete, LiftType.DEADLIFT, "250", 1, "90", 30, Division.MEN, now);
-        lift(complete, LiftType.OHP, "100", 1, "90", 30, Division.MEN, now);
         lift(missingDeadlift, LiftType.SQUAT, "300", 1, "90", 30, Division.MEN, now);
         lift(missingDeadlift, LiftType.BENCH, "200", 1, "90", 30, Division.MEN, now);
 
@@ -221,7 +276,8 @@ class LeaderboardIT extends IntegrationTest {
         List<UUID> expected = new ArrayList<>();
         for (int i = 0; i < 7; i++) {
             UUID user = Fixtures.user(jdbc, Division.OPEN, true, false);
-            lift(user, LiftType.SQUAT, Integer.toString(200 - i * 10), 1, "80", 30, Division.OPEN, now);
+            // Pairs of equal weights told apart by reps, so pages also break inside a weight.
+            lift(user, LiftType.SQUAT, Integer.toString(200 - (i / 2) * 10), 7 - i, "80", 30, Division.OPEN, now);
             expected.add(user);
         }
 
@@ -241,38 +297,61 @@ class LeaderboardIT extends IntegrationTest {
     }
 
     @Test
-    void beatThisShowsTheNumberToBeatInMyBracket() throws Exception {
-        recordBodyWeight(viewer, "80");
+    void beatThisFollowsTheBoardsFilters() throws Exception {
+        recordBodyWeight(viewer, "80");                   // open division, 30-34, open class 83
         log(viewer, "BENCH", "100", 1);
         UUID rival = Fixtures.user(jdbc, Division.OPEN, true, false);
-        UUID otherBracket = Fixtures.user(jdbc, Division.OPEN, true, false);
+        UUID man = Fixtures.user(jdbc, Division.MEN, true, false);
+        UUID heavy = Fixtures.user(jdbc, Division.OPEN, true, false);
         lift(rival, LiftType.BENCH, "120", 1, "82", 33, Division.OPEN, now);
-        lift(otherBracket, LiftType.BENCH, "200", 1, "120", 33, Division.OPEN, now);
+        lift(man, LiftType.BENCH, "110", 3, "80", 33, Division.MEN, now);
+        lift(heavy, LiftType.BENCH, "200", 1, "120", 33, Division.OPEN, now);
 
-        JsonNode card = body(call("GET", "/api/v1/gyms/" + gym + "/leaderboard/beat-this?board=BENCH", null,
-                viewer.accessToken()));
+        // With no filters, the card ranks the viewer among everyone, like the board under it.
+        JsonNode everyone = beatThis("board=BENCH");
+        assertThat(everyone.get("bracket").get("division").asString()).isEqualTo("OPEN");
+        assertThat(everyone.get("bracket").get("ageGroup").isNull()).isTrue();
+        assertThat(everyone.get("bracket").get("mine").asBoolean()).isFalse();
+        assertThat(everyone.get("leader").get("lifter").get("username").asString())
+                .isEqualTo(Fixtures.username(jdbc, heavy));
+        assertThat(everyone.get("you").get("rank").asLong())
+                .isEqualTo(board("board=BENCH").get("viewer").get("rank").asLong()).isEqualTo(4);
+        assertThat(everyone.get("youLead").asBoolean()).isFalse();
+        assertThat(everyone.get("gapKg").decimalValue()).isEqualByComparingTo("100");
 
-        assertThat(card.get("bracket").get("division").asString()).isEqualTo("OPEN");
-        assertThat(card.get("bracket").get("ageGroup").asString()).isEqualTo("AGE_30_34");
-        assertThat(card.get("bracket").get("weightClass").asString()).isEqualTo("83");
-        assertThat(card.get("leader").get("lifter").get("username").asString()).isEqualTo(Fixtures.username(jdbc, rival));
-        assertThat(card.get("you").get("rank").asLong()).isEqualTo(2);
-        assertThat(card.get("youLead").asBoolean()).isFalse();
-        assertThat(card.get("gapKg").decimalValue()).isEqualByComparingTo("20");
-        assertThat(card.get("targets").get(0).get("reps").asInt()).isEqualTo(1);
-        assertThat(card.get("targets").get(0).get("weightKg").decimalValue()).isEqualByComparingTo("120.5");
+        // "My bracket": the viewer's division (open: everyone), age group today and class at their body weight.
+        JsonNode mine = beatThis("board=BENCH&myBracket=true");
+        assertThat(mine.get("bracket").get("division").asString()).isEqualTo("OPEN");
+        assertThat(mine.get("bracket").get("ageGroup").asString()).isEqualTo("AGE_30_34");
+        assertThat(mine.get("bracket").get("weightClass").asString()).isEqualTo("83");
+        assertThat(mine.get("bracket").get("mine").asBoolean()).isTrue();
+        assertThat(mine.get("leader").get("lifter").get("username").asString()).isEqualTo(Fixtures.username(jdbc, rival));
+        assertThat(mine.get("you").get("rank").asLong()).isEqualTo(3);
+        assertThat(mine.get("gapKg").decimalValue()).isEqualByComparingTo("20");
+        assertThat(mine.get("targets").get(0).get("reps").asInt()).isEqualTo(1);
+        assertThat(mine.get("targets").get(0).get("weightKg").decimalValue()).isEqualByComparingTo("120.5");
+        assertThat(mine.get("targets").get(1).get("reps").asInt()).isEqualTo(2);
+        assertThat(mine.get("targets").get(1).get("weightKg").decimalValue()).isEqualByComparingTo("120");
+        assertThat(rowsOf(board("board=BENCH&myBracket=true"))).as("the board uses the same bracket")
+                .containsExactly(rival, man, userId(viewer));
 
-        log(viewer, "BENCH", "125", 1);
-        JsonNode leading = body(call("GET", "/api/v1/gyms/" + gym + "/leaderboard/beat-this?board=BENCH", null,
-                viewer.accessToken()));
+        JsonNode menOnly = beatThis("board=BENCH&division=MEN");
+        assertThat(menOnly.get("leader").get("lifter").get("username").asString()).isEqualTo(Fixtures.username(jdbc, man));
+        assertThat(menOnly.get("you").isNull()).isTrue();
+
+        // The same weight for more reps takes first place in the bracket, but not on the open board.
+        log(viewer, "BENCH", "120", 2);
+        JsonNode leading = beatThis("board=BENCH&myBracket=true");
         assertThat(leading.get("youLead").asBoolean()).isTrue();
-        assertThat(leading.get("gapKg").decimalValue()).isEqualByComparingTo("5");
+        assertThat(leading.get("gapKg").decimalValue()).isEqualByComparingTo("0");
         assertThat(leading.get("targets").size()).isZero();
+        assertThat(beatThis("board=BENCH").get("youLead").asBoolean()).isFalse();
 
-        JsonNode empty = body(call("GET", "/api/v1/gyms/" + gym + "/leaderboard/beat-this?board=OHP", null,
-                viewer.accessToken()));
+        JsonNode empty = beatThis("board=DEADLIFT");
         assertThat(empty.get("leader").isNull()).isTrue();
         assertThat(empty.get("youLead").asBoolean()).isFalse();
+        assertField(call("GET", "/api/v1/gyms/" + gym + "/leaderboard/beat-this?board=BENCH&weightClass=nope", null,
+                viewer.accessToken()), "weightClass");
     }
 
     @Test
@@ -281,14 +360,15 @@ class LeaderboardIT extends IntegrationTest {
         recordBodyWeight(holder, "90");
         recordBodyWeight(viewer, "90");
         String holderLift = log(holder, "SQUAT", "180", 1).get("id").asString();
-        log(viewer, "SQUAT", "170", 1);
+        log(viewer, "SQUAT", "170", 5);      // a higher estimate (198.33), but a lighter weight
         log(viewer, "BENCH", "120", 1);
 
         JsonNode records = body(call("GET", "/api/v1/gyms/" + gym + "/records", null, viewer.accessToken()));
         assertThat(records.get("records").size()).isEqualTo(2);
         assertThat(recordFor(records, "SQUAT").get("lifter").get("username").asString()).isEqualTo(holder.username());
         assertThat(recordFor(records, "SQUAT").get("tier").asString()).isEqualTo("UNVERIFIED");
-        assertThat(recordFor(records, "SQUAT").get("e1rmKg").decimalValue()).isEqualByComparingTo("180");
+        assertThat(recordFor(records, "SQUAT").get("weightKg").decimalValue()).isEqualByComparingTo("180");
+        assertThat(recordFor(records, "SQUAT").get("reps").asInt()).isEqualTo(1);
         assertThat(recordFor(records, "BENCH").get("lifter").get("username").asString()).isEqualTo(viewer.username());
         assertThat(usernames(board("board=SQUAT")).getFirst()).as("same as the board's first place")
                 .isEqualTo(holder.username());
@@ -297,6 +377,8 @@ class LeaderboardIT extends IntegrationTest {
         assertThat(stats.get("records").size()).isEqualTo(1);
         assertThat(stats.get("records").get(0).get("gymId").asString()).isEqualTo(gym.toString());
         assertThat(stats.get("records").get(0).get("gymName").asString()).startsWith("Board IT ");
+        assertThat(stats.get("records").get(0).get("weightKg").decimalValue()).isEqualByComparingTo("180");
+        assertThat(stats.get("records").get(0).get("reps").asInt()).isEqualTo(1);
 
         call("DELETE", "/api/v1/lifts/" + holderLift, null, holder.accessToken());
 
@@ -311,9 +393,9 @@ class LeaderboardIT extends IntegrationTest {
     @Test
     void lifterStatsShowBestsAndProgressAndRespectPrivateProfiles() throws Exception {
         recordBodyWeight(viewer, "80");
-        log(viewer, "DEADLIFT", "200", 3);
+        log(viewer, "DEADLIFT", "200", 3);   // a higher estimate (220), but a lighter weight
         log(viewer, "DEADLIFT", "210", 1);
-        log(viewer, "OHP", "60", 5);
+        log(viewer, "BENCH", "60", 5);
 
         JsonNode stats = body(call("GET", "/api/v1/users/" + viewer.username() + "/lift-stats", null, viewer.accessToken()));
 
@@ -325,12 +407,18 @@ class LeaderboardIT extends IntegrationTest {
             }
         }
         assertThat(deadlift).isNotNull();
-        assertThat(deadlift.get("e1rmKg").decimalValue()).isEqualByComparingTo("220");
-        assertThat(deadlift.get("weightKg").decimalValue()).isEqualByComparingTo("200");
+        assertThat(deadlift.get("weightKg").decimalValue()).as("the heaviest lift").isEqualByComparingTo("210");
+        assertThat(deadlift.get("reps").asInt()).isEqualTo(1);
+        assertThat(deadlift.get("e1rmKg").decimalValue()).isEqualByComparingTo("210");
         assertThat(deadlift.get("liftCount").asLong()).isEqualTo(2);
         assertThat(deadlift.get("tier").asString()).isEqualTo("UNVERIFIED");
         assertThat(stats.get("bests").size()).isEqualTo(2);
         assertThat(stats.get("progress").size()).as("one point per lift per day").isEqualTo(2);
+        for (JsonNode point : stats.get("progress")) {
+            if (point.get("liftType").asString().equals("DEADLIFT")) {
+                assertThat(point.get("bestWeightKg").decimalValue()).isEqualByComparingTo("210");
+            }
+        }
         assertThat(stats.get("records").size()).isEqualTo(2);
 
         TestAccount stranger = signUp();
@@ -384,6 +472,18 @@ class LeaderboardIT extends IntegrationTest {
         HttpResponse<String> response = call("POST", "/api/v1/lifts", body, account.accessToken());
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         return body(response);
+    }
+
+    private JsonNode beatThis(String query) throws Exception {
+        HttpResponse<String> response = call("GET", "/api/v1/gyms/" + gym + "/leaderboard/beat-this?" + query, null,
+                viewer.accessToken());
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        return body(response);
+    }
+
+    private UUID userId(TestAccount account) {
+        return jdbc.sql("SELECT id FROM users WHERE username = :u").param("u", account.username()).query(UUID.class)
+                .single();
     }
 
     private HttpResponse<String> boardResponse(String query) throws Exception {

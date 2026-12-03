@@ -43,8 +43,8 @@ final class ReferenceLeaderboard {
             boolean show, boolean deleted, boolean hide) {
     }
 
-    /** What a board row must be. */
-    record Expected(long rank, UUID userId, BigDecimal scoreKg, Instant achievedAt, UUID liftId) {
+    /** What a board row must be. {@code reps} is 0 on the total board, where reps do not break ties. */
+    record Expected(long rank, UUID userId, BigDecimal scoreKg, int reps, Instant achievedAt, UUID liftId) {
     }
 
     /** Loads every lift of a gym. */
@@ -70,7 +70,9 @@ final class ReferenceLeaderboard {
     /** Ranks a board from the loaded lifts. */
     static List<Expected> rank(List<Row> rows, BoardQuery q) {
         List<Row> matching = rows.stream().filter(r -> matches(r, q)).toList();
-        Comparator<Row> bestFirst = Comparator.comparing(Row::e1rmKg).reversed()
+        // Boards rank by the weight lifted, then reps, then the earlier lift (docs/adr/0020).
+        Comparator<Row> bestFirst = Comparator.comparing(Row::weightKg).reversed()
+                .thenComparing(Comparator.comparingInt(Row::reps).reversed())
                 .thenComparing(Row::performedAt).thenComparing(Row::liftId, PG_UUID);
         List<Expected> unranked = new ArrayList<>();
         if (!q.board().isTotal()) {
@@ -78,7 +80,8 @@ final class ReferenceLeaderboard {
             for (Row r : matching) {
                 best.merge(r.userId(), r, (a, b) -> bestFirst.compare(a, b) <= 0 ? a : b);
             }
-            best.values().forEach(r -> unranked.add(new Expected(0, r.userId(), r.e1rmKg(), r.performedAt(), r.liftId())));
+            best.values().forEach(r -> unranked.add(new Expected(0, r.userId(), r.weightKg(), r.reps(), r.performedAt(),
+                    r.liftId())));
         } else {
             Map<UUID, Map<LiftType, Row>> perUser = new HashMap<>();
             for (Row r : matching) {
@@ -87,18 +90,19 @@ final class ReferenceLeaderboard {
             }
             perUser.forEach((user, lifts) -> {
                 if (lifts.size() == 3) {
-                    BigDecimal sum = lifts.values().stream().map(Row::e1rmKg).reduce(BigDecimal.ZERO, BigDecimal::add);
+                    BigDecimal sum = lifts.values().stream().map(Row::weightKg).reduce(BigDecimal.ZERO, BigDecimal::add);
                     Instant last = lifts.values().stream().map(Row::performedAt).max(Comparator.naturalOrder()).orElseThrow();
-                    unranked.add(new Expected(0, user, sum, last, null));
+                    unranked.add(new Expected(0, user, sum, 0, last, null));
                 }
             });
         }
         unranked.sort(Comparator.comparing(Expected::scoreKg).reversed()
+                .thenComparing(Comparator.comparingInt(Expected::reps).reversed())
                 .thenComparing(Expected::achievedAt).thenComparing(Expected::userId, PG_UUID));
         List<Expected> ranked = new ArrayList<>();
         for (int i = 0; i < unranked.size(); i++) {
             Expected e = unranked.get(i);
-            ranked.add(new Expected(i + 1, e.userId(), e.scoreKg(), e.achievedAt(), e.liftId()));
+            ranked.add(new Expected(i + 1, e.userId(), e.scoreKg(), e.reps(), e.achievedAt(), e.liftId()));
         }
         return ranked;
     }
@@ -121,7 +125,8 @@ final class ReferenceLeaderboard {
         if (r.tier() != q.tier() || !q.board().lifts().contains(r.type()) || !r.show() || r.deleted()) {
             return false;
         }
-        if (q.division() != null && r.division() != q.division()) {
+        // The open division includes everyone.
+        if (q.division() != null && q.division() != Division.OPEN && r.division() != q.division()) {
             return false;
         }
         if (q.ageGroup() != null && (r.age() < q.ageGroup().minAge() || r.age() > q.ageGroup().maxAge())) {

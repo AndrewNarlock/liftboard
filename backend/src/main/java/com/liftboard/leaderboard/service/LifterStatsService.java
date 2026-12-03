@@ -78,7 +78,7 @@ public class LifterStatsService {
                 bests.stream().map(b -> new BestView(b, names.get(b.gymId()))).toList(),
                 stats.progress(),
                 held.stream().map(r -> new HeldRecordView(r.gymId(), names.get(r.gymId()), r.liftType(), r.tier(),
-                        r.e1rmKg(), r.achievedAt())).toList());
+                        r.weightKg(), r.reps(), r.achievedAt())).toList());
     }
 
     private boolean shown(VerificationStatus tier) {

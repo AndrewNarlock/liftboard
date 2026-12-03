@@ -58,43 +58,4 @@ class StrengthTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> Strength.estimateOneRepMax(null, 3)).isInstanceOf(NullPointerException.class);
     }
-
-    @Test
-    void weightToBeatIsTheLightestStepThatStrictlyBeatsTheTarget() {
-        BigDecimal[] steps = {new BigDecimal("0.5"), new BigDecimal("2.5"), new BigDecimal("1.25")};
-        for (BigDecimal step : steps) {
-            for (int target100 = 2000; target100 <= 40000; target100 += 37) {
-                BigDecimal target = BigDecimal.valueOf(target100, 2);
-                for (int reps = 1; reps <= 10; reps++) {
-                    BigDecimal weight = Strength.weightToBeat(target, reps, step);
-                    assertThat(weight.remainder(step)).as("a whole number of steps").isEqualByComparingTo("0");
-                    assertThat(Strength.estimateOneRepMax(weight, reps)).as("beats %s with %d reps", target, reps)
-                            .isGreaterThan(target);
-                    BigDecimal lighter = weight.subtract(step);
-                    if (lighter.signum() > 0) {
-                        assertThat(Strength.estimateOneRepMax(lighter, reps)).as("one step lighter does not")
-                                .isLessThanOrEqualTo(target);
-                    }
-                }
-            }
-        }
-    }
-
-    @Test
-    void weightToBeatForATieNeedsOneMoreStep() {
-        // 100 kg for a single is beaten by 100.5 kg, not matched by 100 kg.
-        assertThat(Strength.weightToBeat(new BigDecimal("100.00"), 1, new BigDecimal("0.5"))).isEqualByComparingTo("100.5");
-        assertThat(Strength.weightToBeat(BigDecimal.ZERO, 1, new BigDecimal("0.5"))).isEqualByComparingTo("0.5");
-    }
-
-    @Test
-    void weightToBeatChecksItsInput() {
-        BigDecimal step = new BigDecimal("0.5");
-        assertThatThrownBy(() -> Strength.weightToBeat(BigDecimal.TEN, 0, step)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Strength.weightToBeat(BigDecimal.TEN, 11, step)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Strength.weightToBeat(BigDecimal.TEN, 1, BigDecimal.ZERO))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Strength.weightToBeat(new BigDecimal("-1"), 1, step))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
 }
