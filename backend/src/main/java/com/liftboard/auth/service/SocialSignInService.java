@@ -6,6 +6,7 @@ import com.liftboard.auth.repository.AuthIdentityRepository;
 import com.liftboard.auth.service.SocialTokenVerifier.VerifiedIdentity;
 import com.liftboard.common.audit.AuditEvent;
 import com.liftboard.common.audit.AuditLog;
+import com.liftboard.common.email.SupportContact;
 import com.liftboard.common.error.ApiException;
 import com.liftboard.common.error.ErrorCode;
 import com.liftboard.common.id.Ids;
@@ -40,6 +41,7 @@ public class SocialSignInService {
     private final SessionService sessions;
     private final RateLimiter rateLimiter;
     private final AuditLog audit;
+    private final SupportContact support;
     private final Clock clock;
 
     /**
@@ -51,16 +53,19 @@ public class SocialSignInService {
      * @param sessions starts sessions
      * @param rateLimiter limits attempts
      * @param audit records new accounts
+     * @param support named in the suspended message, for appeals
      * @param clock the application clock
      */
     public SocialSignInService(SocialTokenVerifier verifier, AuthIdentityRepository identities,
-            UserAccounts accounts, SessionService sessions, RateLimiter rateLimiter, AuditLog audit, Clock clock) {
+            UserAccounts accounts, SessionService sessions, RateLimiter rateLimiter, AuditLog audit,
+            SupportContact support, Clock clock) {
         this.verifier = verifier;
         this.identities = identities;
         this.accounts = accounts;
         this.sessions = sessions;
         this.rateLimiter = rateLimiter;
         this.audit = audit;
+        this.support = support;
         this.clock = clock;
     }
 
@@ -90,7 +95,7 @@ public class SocialSignInService {
         Optional<UserAccount> knownAccount = known.flatMap(i -> accounts.findLive(i.userId()));
         if (knownAccount.isPresent()) {
             if (knownAccount.get().banned()) {
-                throw LoginService.suspended();
+                throw LoginService.suspended(support);
             }
             AuthIdentity identity = known.get();
             identity.markUsed(now);

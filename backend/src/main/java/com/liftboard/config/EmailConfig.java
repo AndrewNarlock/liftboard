@@ -3,6 +3,7 @@ package com.liftboard.config;
 import com.liftboard.common.email.EmailSender;
 import com.liftboard.common.email.LoggingEmailSender;
 import com.liftboard.common.email.SmtpEmailSender;
+import com.liftboard.common.email.SupportContact;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,5 +37,22 @@ public class EmailConfig {
             throw new IllegalStateException("liftboard.email.mode=smtp needs spring.mail.host and its settings");
         }
         return new SmtpEmailSender(smtp, email.from());
+    }
+
+    /**
+     * The support address shown to people who need help or want to appeal a ban.
+     *
+     * @param properties the application settings
+     * @return the support contact
+     * @throws IllegalStateException if production still has the development placeholder
+     */
+    @Bean
+    public SupportContact supportContact(LiftboardProperties properties) {
+        SupportContact support = new SupportContact(properties.email().support());
+        if (properties.secrets().required() && support.isPlaceholder()) {
+            throw new IllegalStateException(
+                    "liftboard.email.support (LIFTBOARD_SUPPORT_EMAIL) must be a real address in production");
+        }
+        return support;
     }
 }

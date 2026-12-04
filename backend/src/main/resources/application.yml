@@ -89,6 +89,8 @@ liftboard:
     # log: emails are written to the API log (development). smtp: sent through spring.mail.*.
     mode: ${LIFTBOARD_EMAIL_MODE:log}
     from: ${LIFTBOARD_EMAIL_FROM:LiftBoard <no-reply@liftboard.invalid>}
+    # Where people write for help or to appeal a ban. Production refuses the .invalid default.
+    support: ${LIFTBOARD_SUPPORT_EMAIL:support@liftboard.invalid}
   auth:
     # Sign in with Apple and Google stay switched off until their client ids are set
     # (comma-separated).

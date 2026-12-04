@@ -3,6 +3,17 @@
 
 {
 	email {$LIFTBOARD_ACME_EMAIL}
+
+	servers {
+		# The real client address. Requests arrive through Cloudflare, so the TCP peer is a
+		# Cloudflare edge server. Only from Cloudflare's published ranges is CF-Connecting-IP
+		# believed; from anywhere else the peer address is the client. Per-IP rate limits and the
+		# admin allow-list below depend on this. Ranges from https://www.cloudflare.com/ips
+		# (checked 2026-12-04); see docs/runbooks/deploy.md for refreshing them.
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		trusted_proxies_strict
+		client_ip_headers CF-Connecting-IP
+	}
 }
 
 {$LIFTBOARD_DOMAIN} {
@@ -12,12 +23,25 @@
 	@internal path /actuator /actuator/* /v3/api-docs /v3/api-docs/* /error
 	respond @internal 404
 
+	# The moderator page and its API answer only from the listed addresses (space-separated
+	# addresses or CIDR ranges in LIFTBOARD_ADMIN_ALLOWED_IPS). The default lets nobody in. Staff
+	# still need a password and a TOTP code; this keeps the sign-in out of reach of everyone else.
+	@admin {
+		path /admin /admin/* /api/v1/admin /api/v1/admin/*
+		not client_ip {$LIFTBOARD_ADMIN_ALLOWED_IPS:127.0.0.1/32}
+	}
+	respond @admin 404
+
 	# Media goes straight to object storage through pre-signed URLs, so API bodies are small.
 	request_body {
 		max_size 1MB
 	}
 
 	reverse_proxy api:8080 {
+		# Pass on exactly one address, the real client's, replacing anything the caller sent. The
+		# API trusts X-Forwarded-For only from this proxy (a private Docker address).
+		header_up X-Forwarded-For {client_ip}
+
 		# Health checks answer on the API container's internal management port, never on 8080.
 		health_uri /actuator/health/readiness
 		health_port 8081

@@ -5,6 +5,7 @@ import com.liftboard.auth.domain.AuthProvider;
 import com.liftboard.auth.domain.PasswordPolicy;
 import com.liftboard.auth.repository.AuthIdentityRepository;
 import com.liftboard.common.crypto.Hashing;
+import com.liftboard.common.email.SupportContact;
 import com.liftboard.common.error.ApiException;
 import com.liftboard.common.error.ErrorCode;
 import com.liftboard.common.ratelimit.RateLimiter;
@@ -35,6 +36,7 @@ public class LoginService {
     private final PasswordEncoder passwordEncoder;
     private final LoginThrottle throttle;
     private final RateLimiter rateLimiter;
+    private final SupportContact support;
     private final Clock clock;
     private final String dummyHash;
 
@@ -47,16 +49,19 @@ public class LoginService {
      * @param passwordEncoder checks passwords
      * @param throttle per-email back-off
      * @param rateLimiter per-IP limit
+     * @param support named in the suspended message, for appeals
      * @param clock the application clock
      */
     public LoginService(UserAccounts accounts, AuthIdentityRepository identities, SessionService sessions,
-            PasswordEncoder passwordEncoder, LoginThrottle throttle, RateLimiter rateLimiter, Clock clock) {
+            PasswordEncoder passwordEncoder, LoginThrottle throttle, RateLimiter rateLimiter, SupportContact support,
+            Clock clock) {
         this.accounts = accounts;
         this.identities = identities;
         this.sessions = sessions;
         this.passwordEncoder = passwordEncoder;
         this.throttle = throttle;
         this.rateLimiter = rateLimiter;
+        this.support = support;
         this.clock = clock;
         // A real hash of a random value, made once, so an unknown email costs the same as a known one.
         this.dummyHash = passwordEncoder.encode(Hashing.randomToken(24));
@@ -94,7 +99,7 @@ public class LoginService {
         throttle.recordSuccess(normalized);
         if (account.get().banned()) {
             // Only someone who knows the password learns that the account is banned.
-            throw suspended();
+            throw suspended(support);
         }
         AuthIdentity found = identity.get();
         found.markUsed(clock.instant());
@@ -107,12 +112,14 @@ public class LoginService {
     }
 
     /**
-     * The error for a banned account that proved who it is.
+     * The error for a banned account that proved who it is. It names the support address, because
+     * appeals are by email.
      *
+     * @param support where to appeal
      * @return {@code ACCOUNT_SUSPENDED}
      */
-    static ApiException suspended() {
+    static ApiException suspended(SupportContact support) {
         return new ApiException(ErrorCode.ACCOUNT_SUSPENDED,
-                "This account has been suspended for breaking the community rules.");
+                "This account has been suspended for breaking the community rules. " + support.appeal());
     }
 }
