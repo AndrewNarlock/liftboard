@@ -45,7 +45,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "LiftBoard uses your location to show gyms near you. It is not stored.",
+          "locationWhenInUsePermission": "LiftBoard uses your location to show gyms and posts near you, and to check that a lift is logged at the gym. Your location is never stored.",
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false
