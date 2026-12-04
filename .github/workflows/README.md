@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | `backend.yml` | pull requests, pushes to main | Backend tests on real PostGIS, coverage gate, API contract, image build and scan |
 | `mobile.yml` | pull requests, pushes to main | Types, lint, tests, generated API types, production bundle |
-| `security.yml` | pull requests, pushes to main, weekly | gitleaks, Semgrep, Trivy, npm audit; weekly Dependency-Check and ZAP (nightly from Phase 6) |
+| `security.yml` | pull requests, pushes to main, weekly | gitleaks, Semgrep, Trivy, npm audit; weekly Dependency-Check and ZAP (nightly from public launch) |
 | `deploy.yml` | started by hand | Build, scan, push and deploy the backend image |
 
 Every action is pinned to a commit hash, with the version in a comment. Dependabot proposes updates

@@ -94,7 +94,7 @@ class TotpTest {
     @Test
     void buildsTheOtpauthLink() {
         assertThat(Totp.otpauthUri("LiftBoard Admin", "sam_lifts", RFC_SECRET)).isEqualTo(
-                "otpauth://totp/LiftBoard%20Admin:sam_lifts?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+                "otpauth://totp/LiftBoard%20Admin:sam_lifts?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" // gitleaks:allow (RFC 6238 test vector)
                         + "&issuer=LiftBoard%20Admin&algorithm=SHA1&digits=6&period=30");
     }
 
