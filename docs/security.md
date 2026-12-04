@@ -63,7 +63,7 @@ live with for now, with the reason).
 | Staff sign-in gives the same answer for every failure (unknown email, wrong password or code, not staff, banned), costs a full hash for unknown emails, backs off per email, allows 10 tries per IP per 15 minutes, and audits failures on staff accounts | done |
 | Staff roles are granted and revoked only from the server's command line, never through the API, and every change is audited | done |
 | Every access token is checked against the account on each request (`AccessGate`): a banned or deleted account, or a staff token whose role was taken away, is refused at once in this process (cached 30 seconds per account otherwise). A ban also revokes every refresh token (ADR 0016; BanIT) | done |
-| Per-IP limits need the real client IP. Behind Cloudflare, Caddy must trust Cloudflare's ranges and pass the client address on | planned, Phase 6 (production setup) |
+| Per-IP limits use the real client IP: Caddy believes `CF-Connecting-IP` only from Cloudflare's published ranges and replaces `X-Forwarded-For` with that one address, so a caller cannot choose its own IP (checked against a local Caddy in Phase 6) | done in config; verified at deployment |
 
 ### Authorization
 
@@ -84,10 +84,11 @@ live with for now, with the reason).
 | Posts (30 a day), comments (120 an hour) and likes (600 an hour) are rate limited per account | done |
 | Moderator and admin roles: `/api/v1/admin/**` takes only staff tokens (30 minutes, no refresh token); the audit log needs the admin role; every other endpoint refuses staff tokens, so staff powers stay on the admin page and an app token never reaches it (SecurityConfigTest, StaffAccessIT) | done |
 | Every moderator action is written to the audit log with the moderator as actor, in the same transaction as the change (ModerationIT checks every action) | done |
+| The admin page and `/api/v1/admin/**` answer only from the addresses in `LIFTBOARD_ADMIN_ALLOWED_IPS` (Caddy; nobody when unset), so the staff sign-in is out of reach of everyone else | done in config; verified at deployment |
 | The admin page is static files served with its own policy: GET only, `script-src 'self'`, `connect-src 'self'`, no framing; text from the API is set as text, never HTML; the staff token lives in `sessionStorage` | done |
 | Reports: a post, comment or lift only by someone who can see it; a profile by username even across a block; one per reporter and target; 30 a day per account; the reported person is never told who reported | done |
 | A post or comment reported by three different people is hidden until a moderator looks; a moderator's dismissal stops further automatic hiding (ADR 0015) | done |
-| A ban hides the account's profile, posts, comments, board rows and notifications from everyone; the person learns of it only after entering the right password (`ACCOUNT_SUSPENDED`) | done |
+| A ban hides the account's profile, posts, comments, board rows and notifications from everyone; the person learns of it only after entering the right password (`ACCOUNT_SUSPENDED`); that message and the ban email name the support address (`LIFTBOARD_SUPPORT_EMAIL`) for appeals | done |
 | Notifications: only the recipient reads them; ones whose actor was since blocked, banned or deleted are left out; your own actions never notify you | done |
 | Push devices: an Expo token is registered only for the caller and removed only by its owner (or when Expo says it is gone); tokens are never in the data export | done |
 
@@ -148,7 +149,7 @@ See docs/PLAN.md section 12 for server hardening. In the repository today:
 | --- | --- |
 | No secrets in the repo; `.env.example` holds placeholders; gitleaks scans every push | done |
 | Signing keys are required in production and the API refuses to start without them; development generates throwaway keys at startup | done |
-| Semgrep, Trivy, npm audit on every push; OWASP Dependency-Check and ZAP weekly (nightly from Phase 6) | done |
+| Semgrep, Trivy, npm audit on every push; OWASP Dependency-Check and ZAP weekly, nightly from public launch (weekly keeps a private repository inside the free Actions minutes) | done |
 | Health checks on an internal port that is never published | done |
 | Actions pinned to commit hashes; Dependabot monthly for minor and patch updates | done |
 
@@ -160,8 +161,9 @@ See docs/PLAN.md section 12 for server hardening. In the repository today:
   (ADR 0008).
 - **OpenStreetMap licence (ODbL).** Attribution is shown. Whether our gym table is a derivative
   database that must be shared goes to the legal review before launch (ADR 0008).
-- **The admin page is on the public API host.** Its API needs a staff token (password plus TOTP),
-  but before launch consider an IP allow-list or Cloudflare Access in front of `/admin` (ADR 0016).
+- **The admin allow-list depends on fixed addresses.** A moderator on a changing home address must
+  update `LIFTBOARD_ADMIN_ALLOWED_IPS`. Cloudflare Access is the alternative if that gets awkward
+  (ADR 0016).
 - **The access check is cached 30 seconds per account.** A ban made in one API process reaches other
   processes within that time; there is one API process today. Revoking a staff role from the
   command line also takes up to 30 seconds.

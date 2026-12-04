@@ -14,6 +14,7 @@ liftboard:
     required: true
   email:
     mode: smtp
+    support: ${LIFTBOARD_SUPPORT_EMAIL}
   media:
     storage: r2
   notifications:

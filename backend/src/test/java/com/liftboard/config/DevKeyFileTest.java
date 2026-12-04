@@ -24,7 +24,8 @@ class DevKeyFileTest {
         return new LiftboardProperties(
                 new LiftboardProperties.Cors(List.of()),
                 new LiftboardProperties.Secrets(required, signing, "k1", hmac, file == null ? "" : file.toString()),
-                new LiftboardProperties.Email(LiftboardProperties.Email.Mode.LOG, "LiftBoard <no-reply@example.com>"));
+                new LiftboardProperties.Email(LiftboardProperties.Email.Mode.LOG, "LiftBoard <no-reply@example.com>",
+                        "support@example.com"));
     }
 
     @Test

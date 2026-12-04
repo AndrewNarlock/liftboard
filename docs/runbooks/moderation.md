@@ -66,7 +66,8 @@ works once. Ten failed attempts from one address in 15 minutes lock that address
 
 A ban ends every session at once, blocks sign-in (the person sees "suspended" after entering the
 right password), hides their profile, posts, comments and board rows, and sends them an email.
-Nothing is deleted. **Unban** brings everything back; they sign in again.
+Both the message and the email tell them to write to the support address (`LIFTBOARD_SUPPORT_EMAIL`)
+to appeal; answer appeals from that mailbox. Nothing is deleted. **Unban** brings everything back; they sign in again.
 
 Ban for repeated or serious breaches (hate, threats, sexual content, spam accounts, obvious cheating
 after a warning). Hiding the content is enough for a one-off.

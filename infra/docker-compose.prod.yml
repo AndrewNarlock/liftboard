@@ -38,6 +38,7 @@ x-app-environment: &app-environment
   LIFTBOARD_SMTP_USERNAME: ${LIFTBOARD_SMTP_USERNAME:?required}
   LIFTBOARD_SMTP_PASSWORD: ${LIFTBOARD_SMTP_PASSWORD:?required}
   LIFTBOARD_EMAIL_FROM: ${LIFTBOARD_EMAIL_FROM:?required}
+  LIFTBOARD_SUPPORT_EMAIL: ${LIFTBOARD_SUPPORT_EMAIL:?required}
   LIFTBOARD_R2_ENDPOINT: ${LIFTBOARD_R2_ENDPOINT:?required}
   LIFTBOARD_R2_ACCESS_KEY_ID: ${LIFTBOARD_R2_ACCESS_KEY_ID:?required}
   LIFTBOARD_R2_SECRET_ACCESS_KEY: ${LIFTBOARD_R2_SECRET_ACCESS_KEY:?required}
@@ -57,6 +58,8 @@ services:
     environment:
       LIFTBOARD_DOMAIN: ${LIFTBOARD_DOMAIN:?required}
       LIFTBOARD_ACME_EMAIL: ${LIFTBOARD_ACME_EMAIL:?required}
+      # Addresses allowed to open /admin (space-separated). Unset: only the server itself, so nobody.
+      LIFTBOARD_ADMIN_ALLOWED_IPS: ${LIFTBOARD_ADMIN_ALLOWED_IPS:-127.0.0.1/32}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

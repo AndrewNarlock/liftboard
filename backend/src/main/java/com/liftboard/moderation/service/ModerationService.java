@@ -4,6 +4,7 @@ import com.liftboard.common.audit.AuditEvent;
 import com.liftboard.common.audit.AuditLog;
 import com.liftboard.common.email.EmailMessage;
 import com.liftboard.common.email.Mailer;
+import com.liftboard.common.email.SupportContact;
 import com.liftboard.common.error.ApiException;
 import com.liftboard.common.error.ErrorCode;
 import com.liftboard.common.error.FieldViolation;
@@ -58,6 +59,7 @@ public class ModerationService {
     private final Notifier notifier;
     private final AuditLog audit;
     private final Mailer mailer;
+    private final SupportContact support;
     private final Clock clock;
 
     /**
@@ -71,11 +73,12 @@ public class ModerationService {
      * @param notifier tells people when their content is removed
      * @param audit records every action
      * @param mailer tells a banned person by email
+     * @param support named in the ban email, for appeals
      * @param clock the application clock
      */
     public ModerationService(FeedModeration feed, LiftModeration lifts, AccountModeration accounts,
             GymSubmissionReview gymSubmissions, ReportQueries reports, Notifier notifier, AuditLog audit, Mailer mailer,
-            Clock clock) {
+            SupportContact support, Clock clock) {
         this.feed = feed;
         this.lifts = lifts;
         this.accounts = accounts;
@@ -84,6 +87,7 @@ public class ModerationService {
         this.notifier = notifier;
         this.audit = audit;
         this.mailer = mailer;
+        this.support = support;
         this.clock = clock;
     }
 
@@ -241,8 +245,9 @@ public class ModerationService {
                 Your LiftBoard account has been suspended because it broke the community rules.
 
                 While it is suspended you cannot sign in, and your profile, posts and lifts are hidden.
-                If you think this is a mistake, reply to this email.
-                """));
+                If you think this is a mistake, write to %s and say why. This address does not
+                read replies.
+                """.formatted(support.email())));
     }
 
     /**

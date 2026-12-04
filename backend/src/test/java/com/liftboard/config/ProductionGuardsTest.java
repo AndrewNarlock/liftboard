@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 
 import com.liftboard.common.email.LoggingEmailSender;
 import com.liftboard.common.email.SmtpEmailSender;
+import com.liftboard.common.email.SupportContact;
 import java.util.Base64;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -57,15 +58,30 @@ class ProductionGuardsTest {
     }
 
     @Test
+    void productionNeedsARealSupportAddress() {
+        assertThatThrownBy(() -> new EmailConfig().supportContact(props(true, KEY, KEY, LiftboardProperties.Email.Mode.SMTP,
+                SupportContact.PLACEHOLDER))).hasMessageContaining("LIFTBOARD_SUPPORT_EMAIL");
+        assertThat(new EmailConfig().supportContact(props(true, KEY, KEY, LiftboardProperties.Email.Mode.SMTP,
+                "help@example.com")).appeal()).isEqualTo("To appeal, email help@example.com.");
+        assertThat(new EmailConfig().supportContact(props(false, null, null, LiftboardProperties.Email.Mode.LOG,
+                SupportContact.PLACEHOLDER)).isPlaceholder()).isTrue();
+    }
+
+    @Test
     void secretsNeverAppearInToString() {
         assertThat(new LiftboardProperties.Secrets(true, KEY, "k1", KEY, "").toString()).doesNotContain(KEY);
     }
 
     private static LiftboardProperties props(boolean required, String signing, String hmac,
             LiftboardProperties.Email.Mode mode) {
+        return props(required, signing, hmac, mode, "support@example.com");
+    }
+
+    private static LiftboardProperties props(boolean required, String signing, String hmac,
+            LiftboardProperties.Email.Mode mode, String support) {
         return new LiftboardProperties(new LiftboardProperties.Cors(List.of()),
                 new LiftboardProperties.Secrets(required, signing, "k1", hmac, ""),
-                new LiftboardProperties.Email(mode, "LiftBoard <no-reply@example.com>"));
+                new LiftboardProperties.Email(mode, "LiftBoard <no-reply@example.com>", support));
     }
 
     @SuppressWarnings("unchecked")

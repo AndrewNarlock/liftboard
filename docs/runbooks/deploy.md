@@ -41,9 +41,24 @@ On the server:
   deletes objects in the quarantine bucket after 1 day, as a backstop to the clean-up job.
 - `docker login ghcr.io` with a token that can only read packages (the repository is private).
 - DNS for the API host name pointing at the server through Cloudflare, SSL mode "Full (strict)".
+- `LIFTBOARD_SUPPORT_EMAIL` in `.env`: a mailbox someone reads. The ban email and the "suspended"
+  message tell people to write there; the API refuses to start without a real address.
+- `LIFTBOARD_ADMIN_ALLOWED_IPS` in `.env`: the addresses that may open `/admin` and its API
+  (space-separated, CIDR allowed). Unset, Caddy answers 404 to everyone. When a moderator's home
+  address changes, edit the line and run `docker compose -f docker-compose.prod.yml up -d caddy`.
+  Cloudflare Access (free for small teams) is a later alternative that does not depend on fixed
+  addresses.
 
 Server hardening (firewall limited to Cloudflare, SSH keys only, fail2ban, automatic updates) and
 database backups are Phase 6 work, listed in `docs/PLAN.md` section 12.
+
+## Cloudflare's address ranges
+
+The `Caddyfile` trusts `CF-Connecting-IP` only from Cloudflare's published ranges, so per-IP rate
+limits and the admin allow-list see the real client. Cloudflare rarely changes these ranges. Every
+few months, compare https://www.cloudflare.com/ips-v4 and /ips-v6 with the `trusted_proxies` line
+and update it if they differ. A missing range makes visitors through it share one rate-limit bucket
+(the edge server's address); it never lets anyone pretend to be another address.
 
 ## Roll back by hand
 

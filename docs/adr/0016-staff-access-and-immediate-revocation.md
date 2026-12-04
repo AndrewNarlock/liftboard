@@ -73,6 +73,7 @@ revokes every refresh token (`revoke_reason = BANNED`).
 - A moderator signs in again with password and code every 30 minutes. Acceptable for a small team.
 - The admin page is reachable on the public API host. Its API needs a staff token, so this is a
   second line, but before launch consider limiting `/admin` by IP or putting Cloudflare Access in
-  front of it (Phase 6).
+  front of it (Phase 6). Phase 6 added an IP allow-list in Caddy (`LIFTBOARD_ADMIN_ALLOWED_IPS`;
+  nobody when unset).
 - Staff accounts are normal accounts. A moderator can use a separate account for staff work if they
   want their lifting account kept apart.

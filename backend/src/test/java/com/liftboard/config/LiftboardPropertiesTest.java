@@ -50,6 +50,14 @@ class LiftboardPropertiesTest {
                 .run(context -> assertThat(context).hasFailed());
     }
 
+    @Test
+    void theSupportAddressDefaultsToAPlaceholderAndMustBeAnEmail() {
+        runner.run(context -> assertThat(context.getBean(LiftboardProperties.class).email().support())
+                .isEqualTo("support@liftboard.invalid"));
+        runner.withPropertyValues("liftboard.email.support=not an address")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
     @Configuration(proxyBeanMethods = false)
     @EnableConfigurationProperties(LiftboardProperties.class)
     static class Config {

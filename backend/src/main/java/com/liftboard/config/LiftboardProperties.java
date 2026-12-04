@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import com.liftboard.common.email.SupportContact;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -80,10 +81,13 @@ public record LiftboardProperties(
      * @param mode {@code log} writes emails to the log (local development and tests only);
      *     {@code smtp} sends them through the server in {@code spring.mail.*}
      * @param from the sender shown to recipients
+     * @param support the address people write to for help or to appeal a ban (emails come from a
+     *     no-reply sender). Production refuses the {@code .invalid} default
      */
     public record Email(
             @NotNull @DefaultValue("log") Mode mode,
-            @NotBlank @DefaultValue("LiftBoard <no-reply@liftboard.invalid>") String from) {
+            @NotBlank @DefaultValue("LiftBoard <no-reply@liftboard.invalid>") String from,
+            @NotBlank @jakarta.validation.constraints.Email @DefaultValue(SupportContact.PLACEHOLDER) String support) {
 
         /** How email is delivered. */
         public enum Mode {

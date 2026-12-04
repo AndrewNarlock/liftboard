@@ -41,12 +41,13 @@ class BanIT extends ModerationTestSupport {
                 Map.of("email", bob.email(), "password", PASSWORD), null);
         assertThat(login.statusCode()).isEqualTo(403);
         assertThat(body(login).get("code").asString()).isEqualTo("ACCOUNT_SUSPENDED");
+        assertThat(body(login).get("detail").asString()).endsWith("To appeal, email support@liftboard.invalid.");
         HttpResponse<String> wrongPassword = call("POST", "/api/v1/auth/login",
                 Map.of("email", bob.email(), "password", "not the password"), null);
         assertThat(wrongPassword.statusCode()).isEqualTo(401);
 
         assertThat(auditCount("USER_BANNED", moderator.account().id(), bob.id())).isEqualTo(1);
-        assertThat(emails.await(bob.email(), "suspended").body()).contains("suspended");
+        assertThat(emails.await(bob.email(), "suspended").body()).contains("suspended", "write to support@liftboard.invalid");
     }
 
     @Test
