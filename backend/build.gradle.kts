@@ -3,7 +3,7 @@ import org.springframework.boot.gradle.plugin.SpringBootPlugin
 plugins {
     java
     jacoco
-    id("org.springframework.boot") version "4.1.2"
+    id("org.springframework.boot") version "4.2.0"
     id("org.owasp.dependencycheck") version "13.0.0"
 }
 
@@ -20,12 +20,12 @@ repositories {
     mavenCentral()
 }
 
-val springdocVersion = "3.2.0"
+val springdocVersion = "3.2.1"
 val archunitVersion = "1.5.1"
 // Not managed by Spring Boot. Each is free and open source (docs/adr/0006, docs/adr/0007).
 val bouncyCastleVersion = "1.87"   // Argon2id for Spring Security's password encoder
 val bucket4jVersion = "8.23.0"     // token-bucket rate limits
-val awsSdkVersion = "2.59.7"       // S3 client for Cloudflare R2 (S3-compatible)
+val awsSdkVersion = "2.59.10"       // S3 client for Cloudflare R2 (S3-compatible)
 val greenmailVersion = "2.1.15"    // in-memory SMTP server for tests
 
 dependencies {
