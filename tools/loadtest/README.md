@@ -50,6 +50,11 @@ so the board p95 passes 100 ms; the database part of each board stays at a few m
 (`./gradlew seedCheck`: first page p50 1.0 ms, p95 3.8 ms). The weekly run against the real server
 in Phase 6 decides whether a Redis store is needed (docs/adr/0010).
 
+Phase 6 (2026-12-04), after boards switched to ranking by weight (ADR 0020), with k6 1.8.3 itself
+on the same PC and seed, 20 clients, no pause, after `ANALYZE`: board p50 53 ms, p95 179 ms at 240
+boards a second; log a lift p95 288 ms; no errors. That is slower than the Phase 3 run (p95 123 ms at
+416 a second) and is being investigated before the weekly run on the real server.
+
 ## feed.js (Phase 4)
 
 Twenty simulated users read the feed for a minute: the Following tab (first page and the next),

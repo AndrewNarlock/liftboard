@@ -507,7 +507,7 @@ Security does not need paid services: every scanner and hardening step in this p
 | Domain | Any registrar, DNS on Cloudflare | Roughly $10 to $15 a year |
 | Server | One small VPS running Docker Compose: Spring Boot API, worker, PostgreSQL with PostGIS, Caddy for automatic HTTPS | Start at 2 GB RAM; move to 4 GB when video scanning goes live. Budget providers charge roughly $5 to $15 a month |
 | Database | PostgreSQL in a container on the same server, daily `pg_dump` backups encrypted and copied to a separate R2 bucket | Free. Do not use Supabase's free plan for production: it allows 500 MB, pauses after a week of inactivity, and has no automatic backups |
-| Leaderboards | PostgreSQL only at launch, behind a `LeaderboardStore` interface with `SqlLeaderboardStore` (default) and `RedisLeaderboardStore` (later) | The `(gym_id, lift_type, e1rm_kg desc)` index is fast enough for a launch-sized user base. Switch to Redis, which can also run in a container on the same server, when the load test shows the section 6.7 targets slipping |
+| Leaderboards | PostgreSQL only at launch, behind a `LeaderboardStore` interface with `SqlLeaderboardStore` (default) and `RedisLeaderboardStore` (later) | The `(gym_id, lift_type, verification_status, weight_kg desc, reps desc)` index (section 17; it was on `e1rm_kg` before) is fast enough for a launch-sized user base. Switch to Redis, which can also run in a container on the same server, when the load test shows the section 6.7 targets slipping |
 | Media storage | Cloudflare R2 with two buckets: `quarantine` (private) and `media` (approved files) | Free tier: 10 GB storage, 1 million writes and 10 million reads a month, and no egress fees. Beyond that, about $0.015 per GB-month |
 | Map | Mapbox mobile SDK, wrapped in one `MapView` component so it can be swapped for open-source MapLibre | Mapbox mobile maps are billed per monthly active user with a free allowance (about 25,000 users) and need a card on file |
 | Edge protection | Cloudflare free plan in front of the API (DDoS protection, TLS, basic rate-limit rules) | Free. Replaces the AWS WAF in section 7 |
@@ -641,7 +641,7 @@ This section decides how video connects to the leaderboards.
 
 **Data and API changes**
 
-- `lifts.verification_status` (unverified, verified), set only by server code from the video's status, never by the client. Index `(gym_id, lift_type, verification_status, e1rm_kg desc)`.
+- `lifts.verification_status` (unverified, verified), set only by server code from the video's status, never by the client. Index `(gym_id, lift_type, verification_status, weight_kg desc, reps desc)` (section 17 changed it from `e1rm_kg desc`).
 - `gym_records` gains `verification_status` in its primary key: `(gym_id, lift_type, user_id, verification_status)`.
 - `GET /gyms/{id}/leaderboard` gains `tier=verified|unverified`.
 - When Redis is added later, its keys gain a tier segment. Moving a lift between boards means recomputing that lifter's best on the board it left from PostgreSQL, because removing the old score is not enough.
