@@ -120,6 +120,22 @@ describe('NotificationsScreen', () => {
     expect(requestsOf(fetchMock)).not.toContain('POST /api/v1/notifications/read');
   });
 
+  it('clears the tab bar count when something new arrived after the list was loaded', async () => {
+    let inboxCalls = 0;
+    const fetchMock = mockApi({
+      'GET /api/v1/notifications/unread-count': { count: 1 },
+      'GET /api/v1/notifications': () => {
+        inboxCalls += 1;
+        return jsonResponse(200, { items: [notification('n1', { read: true })], unreadCount: 0 });
+      },
+      'POST /api/v1/notifications/read': () => new Response(null, { status: 204 }),
+    });
+    await renderWithProviders(<NotificationsScreen />);
+
+    await waitFor(() => expect(requestTo(fetchMock, 'POST', '/api/v1/notifications/read')).toBeDefined());
+    expect(inboxCalls).toBeGreaterThanOrEqual(2);
+  });
+
   it('explains an empty list', async () => {
     mockApi({ 'GET /api/v1/notifications': { items: [], unreadCount: 0 } });
     await renderWithProviders(<NotificationsScreen />);

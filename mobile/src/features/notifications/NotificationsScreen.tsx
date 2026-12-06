@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -13,11 +13,12 @@ import { submitMessage } from '@/lib/forms';
 import { useTheme } from '@/theme';
 
 import { notificationTarget, notificationText } from './notificationText';
-import { useMarkAllRead, useNotificationInbox } from './useNotifications';
+import { useMarkAllRead, useNotificationInbox, useUnreadCount } from './useNotifications';
 
 /**
  * The Inbox: the signed-in user's notifications, newest first (docs/PLAN.md sections 5.3 and 14.7).
- * Opening the screen marks them read; unread ones keep a dot until the next visit. Tapping one opens
+ * Each time the tab comes into view the list is refreshed and everything is marked read, so the
+ * number on the tab bar goes away; unread ones keep a dot until the next visit. Tapping one opens
  * the post, person or gym it is about. Pull down to refresh.
  */
 export function NotificationsScreen() {
@@ -26,14 +27,28 @@ export function NotificationsScreen() {
   const markRead = useMarkAllRead();
   const items = inbox.data?.pages.flatMap((page) => page.items) ?? [];
   const unread = inbox.data?.pages[0]?.unreadCount ?? 0;
+  const tabCount = useUnreadCount().data ?? 0;
+  const focused = useIsFocused();
 
-  // Seeing the list counts as reading it. The dots stay for this visit, so the user sees what is new.
+  // Seeing the list counts as reading it. The tab stays mounted after the first visit, so this runs
+  // whenever the tab is in view and the tab bar's count says something is new: refresh the list
+  // first, so what gets marked read is on screen, then mark it read.
   const { mutate } = markRead;
+  const { refetch } = inbox;
   useEffect(() => {
-    if (unread > 0) {
-      mutate();
+    if (!focused || (unread === 0 && tabCount === 0)) {
+      return;
     }
-  }, [unread, mutate]);
+    let active = true;
+    void refetch().then(() => {
+      if (active) {
+        mutate();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [focused, unread, tabCount, refetch, mutate]);
 
   return (
     <Screen
