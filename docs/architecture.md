@@ -200,6 +200,7 @@ Packages under `com.liftboard` are features, plus two shared ones:
 | `feed` | Posts, likes, comments, the feed tabs and follow suggestions (Phase 4). Follows and blocks are in `users` |
 | `moderation` | Reports, moderator actions, the admin page's API (Phase 5) |
 | `notifications` | In-app notifications, push devices and switches, push batching (Phase 5) |
+| `progress` | Levels, the XP ledger, achievements and the badge showcase (Phase 6, [ADR 0021](adr/0021-levels-xp-and-achievements.md)). Nothing depends on it; it reads other features' tables read-only and listens to their outbox events |
 
 Inside a feature the layers are `api` (controllers, DTOs), `service` (use cases), `domain`
 (entities, rules) and `repository` (database access). `ArchitectureTest` enforces:
@@ -235,6 +236,9 @@ geography column the database derives from them, with GiST and trigram indexes) 
 likes, and trigram indexes for people search. `V6__post_audience.sql` adds each post's audience.
 `V7__moderation_and_notifications.sql` adds bans, staff members, hidden posts and comments, the
 flagged-lift review mark, reports, notifications, push switches, push devices and the push log.
+`V8` and `V9` remove photo posts and overhead press. `V10__levels_xp_and_achievements.sql` adds
+each lifter's level and time zone, the XP ledger, earned achievements, the showcase, first places
+for King of the Hill, and achievement notifications.
 Tables arrive with their features.
 
 ## API contract

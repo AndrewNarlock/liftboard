@@ -8,7 +8,7 @@ LiftBoard (working name) is a mobile app where lifters log their lifts at real g
 
 **How to use this document.** Save it as `docs/PLAN.md` in a new repo, then tell Claude Code to read it and build one phase at a time (section 10 has a prompt per phase). Do not let it start a phase until the previous phase's definition of done passes in CI.
 
-**Later additions that win over earlier sections.** Section 12 (low-cost hosting), section 13 (secure lift videos) and section 14 (following and friends) were added after sections 2 to 11. Where they conflict, sections 12 to 14 are correct. In short: no AWS or Terraform, PostgreSQL-only leaderboards at launch, Cloudflare R2 for media, a quarantine-and-review pipeline for every video, and follows with private-profile requests and derived friends. Video is built last, in Phase 7, after the app has been released without it. Subscriptions come right after in Phase 8 (section 15) and control who can verify lifts. Until then every lift is unverified, and the app shows only the Unverified board. The "pending" lift state from section 5.4 is dropped in favor of the two boards in section 13.10. Section 16 (decided 2026-12-02) wins over everything before it on uploads: lift videos are the only upload, for Premium subscribers only (invited testers in Phase 7); photo posts are removed, and profile pictures are off until after launch.
+**Later additions that win over earlier sections.** Section 12 (low-cost hosting), section 13 (secure lift videos) and section 14 (following and friends) were added after sections 2 to 11. Where they conflict, sections 12 to 14 are correct. In short: no AWS or Terraform, PostgreSQL-only leaderboards at launch, Cloudflare R2 for media, a quarantine-and-review pipeline for every video, and follows with private-profile requests and derived friends. Video is built last, in Phase 7, after the app has been released without it. Subscriptions come right after in Phase 8 (section 15) and control who can verify lifts. Until then every lift is unverified, and the app shows only the Unverified board. The "pending" lift state from section 5.4 is dropped in favor of the two boards in section 13.10. Section 16 (decided 2026-12-02) wins over everything before it on uploads: lift videos are the only upload, for Premium subscribers only (invited testers in Phase 7); photo posts are removed, and profile pictures are off until after launch. Section 18 (decided 2026-12-06) adds levels, XP and achievements with badges, built in Phase 6.
 
 **Working agreements for Claude Code (also copy into `CLAUDE.md`):**
 
@@ -456,7 +456,7 @@ Done when: every moderator action appears in the audit log and a banned user's s
 
 **Phase 6: Hardening and release**
 
-> First, per section 16.1: remove photo posts and switch profile picture uploads off. Then run the full test suite and the weekly load test. Fix every finding from Semgrep, CodeQL, ZAP and dependency scans. Complete the store checklist in section 9, the privacy policy draft, the runbooks, and the production deployment from section 12. Produce a release report listing coverage, p95 latencies, open risks, and anything that deviated from this plan.
+> First, per section 16.1: remove photo posts and switch profile picture uploads off. Build levels, XP and achievements per section 18 (added 2026-12-06). Then run the full test suite and the weekly load test. Fix every finding from Semgrep, CodeQL, ZAP and dependency scans. Complete the store checklist in section 9, the privacy policy draft, the runbooks, and the production deployment from section 12. Produce a release report listing coverage, p95 latencies, open risks, and anything that deviated from this plan.
 
 Done when: the penetration test from section 11 has no open high findings and the TestFlight build passes the crash-free threshold.
 
@@ -836,3 +836,164 @@ The user reviewed the redesigned app on a phone and changed how boards work (doc
 - **"Beat this" card:** uses exactly the filters of the board on screen, so it can never say "1st" while the board below shows someone ahead. Its targets are a little more weight for a single, or the leader's weight for one more rep.
 - **First place:** each board shows its leader on a card in the lift's plate color with a gold medal, the lifter's picture (the default one until pictures return, section 16.3), name and username, and a shimmer that stops when the phone asks for reduced motion.
 - **Injury risk (section 11):** a heaviest-weight board pushes people toward heavy sets. Keep the "not training advice" disclaimer, and consider the safety tip for large jumps before launch.
+
+## 18. Levels, XP and achievements (decided 2026-12-06; built in Phase 6)
+
+The user asked for achievements with badges, profile levels and XP, to keep people coming back. The user approved the achievement list below on 2026-12-06 (renaming "Verified Number One" to "Champion"). It is built in Phase 6, before release. Premium achievements switch on with lift videos (Phases 7 and 8). Decision record: `docs/adr/0021-levels-xp-and-achievements.md`.
+
+**18.1 Decisions so far (2026-12-06)**
+
+- No 2x XP booster or daily streak for now. It may come later, if at all. Weekly streaks are only achievements.
+- Premium achievements show to free users, locked with a "Premium" tag, and tapping one opens the paywall. They stay hidden from everyone until lift videos exist (Phase 7).
+- Built now, before release, as part of Phase 6.
+- Achievements and badges get their own page, reached from the profile. Right under the name on the profile, a showcase row shows up to 3 earned badges that the user picks.
+
+**18.2 Levels**
+
+- Everyone starts at level 1 with 0 XP. The highest level is 999.
+- XP to go from level n to n + 1 = round(100 + 25 × (n − 1)^1.3). Level 1 to 2 costs 100 XP, level 99 to 100 costs 9,795, and level 998 to 999 costs 197,908.
+- Modeled pace for an active lifter (about 4 lifting days a week): level 6 after a week, 17 after 3 months, 30 after a year, 45 after 3 years, about 74 after 10 years. Level 999 needs about 86 million XP: the levels never run out, but nobody will reach the cap.
+- The server keeps the 999 thresholds in a table built at startup. `users.total_xp` (bigint) and `users.level` are stored and change in the same transaction as each XP entry, so boards and feeds can show the level without extra queries.
+
+**18.3 Where XP comes from (server only, every amount in config)**
+
+| Action | XP | Limit |
+| --- | --- | --- |
+| Log a lift | 20 | First 5 lifts of the lifter's local day |
+| First lift of the day | +25 | Once a local day |
+| New personal best (heaviest weight for that lift, then reps, as in section 17) | +50 | Once per lift type a day |
+| Pass someone on a gym's all-time board (the same event as the "you were passed" notification) | +25 | 3 a day |
+| Take first place on a gym's board for a lift | +100 | Once per gym and lift every 30 days |
+| A lift's video is approved (Premium) | +100 | Every approved lift |
+| Unlock an achievement | The achievement's XP | Once per achievement |
+
+- Likes, comments and follows give no XP by themselves, only through achievements, so they cannot be farmed.
+- **Taking XP back:** deleting a lift takes back the XP that lift earned. Achievements already earned stay. A moderator removing a lift as fake takes back its XP **and** the achievements that lift unlocked. A level can therefore go down. (A ban already hides the person everywhere and can be undone, so it takes nothing back.)
+- "Local day" and "week" use the lifter's time zone: the app sends the phone's IANA zone (checked against the known list) and the server stores it in `users.time_zone`, defaulting to UTC. Weeks run Monday to Sunday.
+
+**18.4 Achievement list (approved 2026-12-06)**
+
+Each achievement has one badge. Tiers set the badge frame: bronze, silver, gold, platinum. Plate counts assume a 20 kg bar with a 20 kg plate per side (60, 100, 140, 180, 220 and 260 kg). In pounds that is 135, 225, 315, 405, 495 and 585 lb, close enough to count for lifters who use pounds.
+
+*Getting started*
+
+| Badge | How to earn it | XP | Tier |
+| --- | --- | --- | --- |
+| First Rep | Log your first lift | 100 | Bronze |
+| The Big Three | Log a squat, a bench press and a deadlift | 150 | Bronze |
+| Hello, Gym | Write your first post | 50 | Bronze |
+| Training Partner | Follow someone | 50 | Bronze |
+| Spotter | Make your first friend (you follow each other) | 100 | Bronze |
+
+*Showing up (lifts logged; a deleted lift no longer counts toward the next tier)*
+
+| Badge | How to earn it | XP | Tier |
+| --- | --- | --- | --- |
+| Warming Up | 10 lifts | 150 | Bronze |
+| Regular | 50 lifts | 300 | Bronze |
+| Iron Habit | 100 lifts | 500 | Silver |
+| Gym Rat | 250 lifts | 1,000 | Silver |
+| Under the Bar | 500 lifts | 2,000 | Gold |
+| Thousand Club | 1,000 lifts | 4,000 | Gold |
+| Lifer | 2,500 lifts | 8,000 | Platinum |
+
+*Weekly streaks (a week counts when you lift on at least 2 different days)*
+
+| Badge | How to earn it | XP | Tier |
+| --- | --- | --- | --- |
+| On Track | 4 weeks in a row | 300 | Bronze |
+| Locked In | 12 weeks in a row | 1,000 | Silver |
+| Half-Year Grind | 26 weeks in a row | 2,500 | Gold |
+| Year of Iron | 52 weeks in a row | 6,000 | Platinum |
+| Comeback | Log a lift after 30 or more days away | 150 | Bronze |
+
+*Strength: plate clubs (the weight on the bar, any number of reps)*
+
+| Badge | How to earn it | XP | Tier |
+| --- | --- | --- | --- |
+| Bench: 1 Plate / 2 / 3 / 4 Plates | Bench 60 / 100 / 140 / 180 kg | 100 / 300 / 750 / 1,500 | Bronze / Silver / Gold / Platinum |
+| Squat: 1 Plate / 2 / 3 / 4 / 5 Plates | Squat 60 / 100 / 140 / 180 / 220 kg | 100 / 300 / 750 / 1,500 / 2,500 | Bronze / Silver / Gold / Platinum / Platinum |
+| Deadlift: 1 Plate / 2 / 3 / 4 / 5 / 6 Plates | Deadlift 60 / 100 / 140 / 180 / 220 / 260 kg | 100 / 300 / 750 / 1,500 / 2,500 / 4,000 | Bronze to Platinum |
+| 1,000 lb Club | Total of 454 kg (heaviest squat + bench + deadlift) | 2,000 | Gold |
+| 1,200 lb Club | Total of 544 kg | 3,000 | Platinum |
+| 1,500 lb Club | Total of 680 kg | 5,000 | Platinum |
+| New Best | Your first personal best | 100 | Bronze |
+| Always Improving | 10 personal bests | 500 | Silver |
+| Relentless | 50 personal bests | 2,000 | Gold |
+
+A plate badge earned with a verified lift shows the green check (section 13.10), so Premium lifters can prove a badge without needing extra achievements. There are no bodyweight-multiple badges (such as "bench your body weight"): together with a shown lift they would give away the lifter's body weight (section 7).
+
+*Gyms and boards*
+
+| Badge | How to earn it | XP | Tier |
+| --- | --- | --- | --- |
+| Gym Hopper | Lift at 3 different gyms | 200 | Bronze |
+| Road Warrior | Lift at 10 different gyms | 1,000 | Silver |
+| Overtaker | Pass someone on a gym board | 150 | Bronze |
+| Podium | Reach the top 3 of a gym's all-time board for a lift | 300 | Silver |
+| Number One | Take first place on a gym's board for a lift | 750 | Gold |
+| Triple Crown | Hold first place in squat, bench and deadlift at one gym at the same time | 2,500 | Platinum |
+| King of the Hill | Hold a first place for 30 days in a row | 2,000 | Platinum |
+| Local Legend | Hold first place at 3 different gyms at the same time | 3,000 | Platinum |
+
+*Social*
+
+| Badge | How to earn it | XP | Tier |
+| --- | --- | --- | --- |
+| Crew | Have 5 friends | 300 | Silver |
+| Following | Have 10 followers | 300 | Silver |
+| Crowd Favorite | Get 25 likes on one post | 500 | Gold |
+
+*Premium: verified lifts (locked with a Premium tag for free users; hidden until Phase 7)*
+
+| Badge | How to earn it | XP | Tier |
+| --- | --- | --- | --- |
+| Caught on Camera | Get your first lift verified | 500 | Silver |
+| Verified Big Three | Get a squat, a bench and a deadlift verified | 1,000 | Gold |
+| Proof | 10 verified lifts | 1,500 | Gold |
+| Verified Best | Get a personal best verified | 300 | Silver |
+| Verified Podium | Reach the top 3 of a Verified board | 1,500 | Gold |
+| Champion | Take first place on a Verified board | 3,000 | Platinum |
+
+Invited video testers in Phase 7 can earn these too. They are kept if a subscription lapses, the same as verified lifts (section 15.3).
+
+*Secret (hidden on the page until earned)*
+
+| Badge | How to earn it | XP | Tier |
+| --- | --- | --- | --- |
+| Early Bird | Log a lift before 6 a.m. local time | 100 | Bronze |
+| Night Owl | Log a lift after 10 p.m. local time | 100 | Bronze |
+| New Year, Same Me | Log a lift on January 1 | 200 | Silver |
+| Founding Lifter | Sign up in the first 90 days after launch | 500 | Gold |
+
+**18.5 Profile, achievements page and notifications**
+
+- **Profile header:** the level next to the name. On your own profile, a bar shows the XP to the next level.
+- **Showcase:** right under the name, up to 3 earned badges that the user picks and orders. Your own profile shows "Pick badges to show" when none are picked; on someone else's profile the row is hidden when empty.
+- **Achievements page:** opened from the profile. It shows the level, XP and "N of M earned", then a section per category. Earned badges are in color with the date earned. Locked ones are grey with progress ("7 of 10"), and Premium ones carry a Premium tag. Tapping a badge opens its details, a "Show on profile" switch and "Share to feed".
+- **Other people's pages:** anyone can tap through to someone's achievements page (earned badges only). The page and the showcase follow profile visibility and blocks (section 14.2): a followers-only profile hides them from non-followers, because plate badges reveal lift weights. The level stays visible wherever the name is shown. Level chips on board rows and feed cards come in a second step (ADR 0021).
+- **Celebration:** after logging a lift, the app shows any new badges and level-ups in an in-app overlay (it stays still when the phone asks for reduced motion). Achievements that happen later, such as King of the Hill, become an in-app notification and a switchable push within the existing daily cap (ADR 0017). Level-ups never send a push.
+- **Share to feed:** only when the user taps it, like record posts (Phase 4 decision). It opens the post composer with the text filled in, so it is an ordinary text post.
+- **Badge art:** bundled vector badges in plate colors with a tier frame, nothing uploaded (section 16). Final art waits for the design pass at the end.
+
+**18.6 Data and API (sketch; details go in ADR 0021)**
+
+| Table | Key columns | Constraints |
+| --- | --- | --- |
+| `xp_events` | id, user\_id, source (lift, first\_of\_day, personal\_best, passed, took\_first, verified, achievement), source\_id, amount, created\_at, reversed\_at | Unique (user\_id, source, source\_id), so a replayed outbox event never pays twice |
+| `user_achievements` | user\_id, achievement\_key, earned\_at, lift\_id, verified, seen\_at | Primary key (user\_id, achievement\_key) |
+| `achievement_showcase` | user\_id, slot (1 to 3), achievement\_key | Primary key (user\_id, slot); the key must be earned |
+| `users` | Add total\_xp, level, time\_zone | level 1 to 999 |
+
+- Achievement definitions live in code (key, category, tier, XP, rule, premium, secret), not in the database. Adding one later runs a backfill that re-checks every user. Re-checking is idempotent.
+- A new `progress` feature package listens to outbox events: `lift.changed` (exists), and new ones for board rank changes, follows, posts, likes and video approval. A daily job checks King of the Hill.
+- Endpoints: `GET /users/me/progress` (level, XP, unseen unlocks), `GET /users/{username}/achievements`, `PUT /users/me/showcase`, `POST /users/me/achievements/seen`. The client never sends XP or says that it earned something.
+
+**18.7 Tests**
+
+- The level table: thresholds strictly increase, the 999 threshold matches the formula, and no XP total goes past level 999.
+- XP: daily limits hold in the lifter's time zone, a replayed event pays once, deleting a lift takes its XP back, and a moderator removal takes back XP and the achievements it unlocked.
+- Each achievement rule at its boundary (9 and 10 lifts, 99.9 and 100 kg, a broken streak).
+- Premium achievements cannot be earned without an approved video. A client cannot grant XP, mark an achievement, or showcase one it has not earned.
+- Privacy: a followers-only profile's showcase and achievements are hidden from non-followers and blocked users, and no response carries body weight.
+- The backfill run twice changes nothing.
