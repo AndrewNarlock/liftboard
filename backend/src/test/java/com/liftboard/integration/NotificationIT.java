@@ -141,7 +141,8 @@ class NotificationIT extends ModerationTestSupport {
     void pushSwitchesCoverEveryTypeButModerationNotices() throws Exception {
         TestAccount user = signUp();
         JsonNode settings = read(user, "/api/v1/notifications/settings").get("settings");
-        assertThat(settings.findValuesAsString("type")).hasSize(6).doesNotContain("CONTENT_REMOVED");
+        assertThat(settings.findValuesAsString("type")).hasSize(7).contains("ACHIEVEMENT")
+                .doesNotContain("CONTENT_REMOVED");
         HttpResponse<String> changed = call("PUT", "/api/v1/notifications/settings",
                 Map.of("settings", List.of(Map.of("type", "LIKE", "push", false))), user.accessToken());
         assertThat(changed.statusCode()).isEqualTo(200);
@@ -185,7 +186,8 @@ class NotificationIT extends ModerationTestSupport {
         dispatcher.runOnce();
         List<PushMessage> pushes = logged().sentTo(token);
         assertThat(pushes).hasSize(1);
-        assertThat(pushes.getFirst().count()).isEqualTo(6);
+        // 3 follows, 3 likes, and the Hello, Gym badge for the author's first post.
+        assertThat(pushes.getFirst().count()).isEqualTo(7);
         assertThat(pushStatuses(author)).containsOnly("SENT");
         dispatcher.runOnce();
         assertThat(logged().sentTo(token)).hasSize(1);
@@ -244,8 +246,11 @@ class NotificationIT extends ModerationTestSupport {
 
     // ---- helpers --------------------------------------------------------------------------------
 
+    /** The types in someone's inbox, leaving out badge unlocks, which ProgressIT covers. */
     private List<String> types(TestAccount who) throws Exception {
-        return read(who, "/api/v1/notifications").get("items").findValuesAsString("type");
+        return read(who, "/api/v1/notifications").get("items").findValuesAsString("type").stream()
+                .filter(type -> !type.equals("ACHIEVEMENT"))
+                .toList();
     }
 
     private JsonNode only(TestAccount who, String type) throws Exception {

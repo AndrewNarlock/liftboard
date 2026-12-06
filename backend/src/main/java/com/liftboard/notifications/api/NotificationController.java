@@ -198,6 +198,8 @@ public class NotificationController {
      * @param contentKind what a moderator removed (moderation notices)
      * @param createdAt when it happened
      * @param read whether I have seen it
+     * @param achievementKey the achievement I earned (achievements)
+     * @param achievementName the badge's name (achievements)
      */
     @Schema(name = "Notification")
     public record NotificationResponse(
@@ -212,13 +214,16 @@ public class NotificationController {
             @Schema(allowableValues = {"SQUAT", "BENCH", "DEADLIFT"}) String liftType,
             ContentKind contentKind,
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant createdAt,
-            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean read) {
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean read,
+            String achievementKey,
+            String achievementName) {
 
         static NotificationResponse from(NotificationItem n) {
             ActorResponse actor = n.actor() == null ? null
                     : new ActorResponse(n.actor().username(), n.actor().displayName(), n.actor().avatarUrl());
             return new NotificationResponse(n.id(), n.type(), actor, n.postId(), n.commentId(), n.commentPreview(),
-                    n.gymId(), n.gymName(), n.liftType(), n.contentKind(), n.createdAt(), n.read());
+                    n.gymId(), n.gymName(), n.liftType(), n.contentKind(), n.createdAt(), n.read(), n.achievementKey(),
+                    n.achievementName());
         }
     }
 

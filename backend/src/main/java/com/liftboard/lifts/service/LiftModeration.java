@@ -6,6 +6,7 @@ import com.liftboard.common.outbox.OutboxWriter;
 import com.liftboard.common.pagination.KeysetCursor;
 import com.liftboard.lifts.domain.Lift;
 import com.liftboard.lifts.domain.LiftChanged;
+import com.liftboard.lifts.domain.LiftRemoved;
 import com.liftboard.lifts.domain.ModeratedLift;
 import com.liftboard.lifts.repository.LiftQueries;
 
@@ -94,7 +95,8 @@ public class LiftModeration {
     }
 
     /**
-     * Removes a lift from every board by deleting it.
+     * Removes a lift from every board by deleting it. The XP and achievements it earned are taken
+     * back (docs/adr/0021).
      *
      * @param liftId the lift
      * @return the removed lift, for the audit log and the lifter's notice
@@ -108,6 +110,7 @@ public class LiftModeration {
         lifts.delete(lift);
         lifts.flush();
         outbox.append(LiftChanged.EVENT_TYPE, lift.changed());
+        outbox.append(LiftRemoved.EVENT_TYPE, new LiftRemoved(lift.userId(), lift.id()));
         return row;
     }
 

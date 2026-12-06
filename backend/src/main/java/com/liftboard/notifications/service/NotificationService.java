@@ -170,7 +170,8 @@ public class NotificationService {
         Actor actor = row.actorUsername() == null ? null
                 : new Actor(row.actorUsername(), row.actorDisplayName(), mediaUrls.signedUrl(row.actorAvatarKey()));
         return new NotificationItem(row.id(), row.type(), actor, row.postId(), row.commentId(), row.commentBody(),
-                row.gymId(), row.gymName(), row.liftType(), row.contentKind(), row.createdAt(), row.readAt() != null);
+                row.gymId(), row.gymName(), row.liftType(), row.contentKind(), row.createdAt(), row.readAt() != null,
+                row.achievementKey(), row.achievementName());
     }
 
     private static ApiException invalid(String field, String message) {
@@ -203,10 +204,12 @@ public class NotificationService {
      * @param contentKind what was removed, or {@code null}
      * @param createdAt when it happened
      * @param read whether the caller has seen it
+     * @param achievementKey the achievement, or {@code null}
+     * @param achievementName the badge's name, or {@code null}
      */
     public record NotificationItem(UUID id, NotificationType type, Actor actor, UUID postId, UUID commentId,
             String commentPreview, UUID gymId, String gymName, String liftType, ContentKind contentKind,
-            Instant createdAt, boolean read) {
+            Instant createdAt, boolean read, String achievementKey, String achievementName) {
     }
 
     /**

@@ -125,6 +125,9 @@ src/test/java/com/liftboard/
 | `GET /api/v1/notifications`, `/unread-count`; `POST /notifications/read` | signed in | My notifications |
 | `GET`, `PUT /api/v1/notifications/settings` | signed in | Push switches per type |
 | `POST`, `DELETE /api/v1/notifications/devices` | signed in | Register or remove this phone's Expo push token |
+| `GET /api/v1/users/me/progress`; `POST /users/me/progress/seen` | signed in | My level, and new badges and level-ups to celebrate once |
+| `GET /api/v1/users/{username}/achievements` | signed in; badges of private profiles only to followers | Level, showcase and badges (every badge with progress on my own page) |
+| `PUT /api/v1/users/me/showcase`, `/users/me/time-zone` | signed in | Pick up to 3 earned badges to show; send the phone's time zone |
 | `POST /api/v1/admin/auth/sign-in` | public, 10 per IP per 15 min | Staff sign-in: password plus authenticator code |
 | `/api/v1/admin/**` | staff tokens only; the audit log needs the admin role | The admin page's API: queue, actions, users, gym submissions, audit log |
 | `GET /admin/` | public page; its API needs a staff token | The moderators' admin page |

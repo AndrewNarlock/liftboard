@@ -3,11 +3,13 @@ package com.liftboard.feed.service;
 import com.liftboard.common.error.ApiException;
 import com.liftboard.common.error.ErrorCode;
 import com.liftboard.common.id.Ids;
+import com.liftboard.common.outbox.OutboxWriter;
 import com.liftboard.common.ratelimit.RateLimit;
 import com.liftboard.common.ratelimit.RateLimiter;
 import com.liftboard.common.text.ContentFilter;
 import com.liftboard.common.text.Text;
 import com.liftboard.feed.domain.Post;
+import com.liftboard.feed.domain.PostCreated;
 import com.liftboard.feed.domain.PostAudience;
 import com.liftboard.feed.repository.FeedQueries;
 import com.liftboard.feed.repository.PostRepository;
@@ -59,6 +61,7 @@ public class PostService {
     private final RateLimiter rateLimiter;
     private final RateLimit postsPerDay;
     private final TransactionTemplate inTransaction;
+    private final OutboxWriter outbox;
     private final Clock clock;
 
     /**
@@ -74,11 +77,13 @@ public class PostService {
      * @param rateLimiter the daily post limit
      * @param properties the daily post limit's size
      * @param transactions runs the saving step in a transaction
+     * @param outbox announces new posts (docs/adr/0021)
      * @param clock the application clock
      */
     public PostService(PostRepository posts, FeedQueries queries, LiftService lifts, LeaderboardService leaderboards,
             GymMapService gyms, ProfileService profiles, PostViewMapper mapper,
-            RateLimiter rateLimiter, FeedProperties properties, PlatformTransactionManager transactions, Clock clock) {
+            RateLimiter rateLimiter, FeedProperties properties, PlatformTransactionManager transactions, OutboxWriter outbox,
+            Clock clock) {
         this.posts = posts;
         this.queries = queries;
         this.lifts = lifts;
@@ -89,6 +94,7 @@ public class PostService {
         this.rateLimiter = rateLimiter;
         this.postsPerDay = new RateLimit("post-user", properties.postsPerDay(), Duration.ofDays(1));
         this.inTransaction = new TransactionTemplate(transactions);
+        this.outbox = outbox;
         this.clock = clock;
     }
 
@@ -128,6 +134,7 @@ public class PostService {
 
     private PostView save(UUID userId, Post post) {
         posts.saveAndFlush(post);
+        outbox.append(PostCreated.EVENT_TYPE, new PostCreated(userId, post.id()));
         return queries.post(userId, post.id()).map(p -> mapper.view(p, userId))
                 .orElseThrow(() -> new IllegalStateException("a new post must be visible to its author"));
     }

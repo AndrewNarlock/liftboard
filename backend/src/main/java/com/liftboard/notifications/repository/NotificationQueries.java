@@ -59,8 +59,9 @@ public class NotificationQueries {
     public boolean insert(UUID id, NewNotification n, Instant now) {
         return jdbc.sql("""
                 INSERT INTO notifications (id, recipient_id, type, actor_id, post_id, comment_id, gym_id, lift_type,
-                                           content_kind, dedup_key, created_at)
-                VALUES (:id, :recipient, :type, :actor, :post, :comment, :gym, :lift, :kind, :key, :now)
+                                           content_kind, dedup_key, achievement_key, achievement_name, created_at)
+                VALUES (:id, :recipient, :type, :actor, :post, :comment, :gym, :lift, :kind, :key, :achievement,
+                        :achievementName, :now)
                 ON CONFLICT (dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING
                 """)
                 .param("id", id)
@@ -73,6 +74,8 @@ public class NotificationQueries {
                 .param("lift", n.liftType())
                 .param("kind", n.contentKind() == null ? null : n.contentKind().name())
                 .param("key", n.dedupKey())
+                .param("achievement", n.achievementKey())
+                .param("achievementName", n.achievementName())
                 .param("now", utc(now))
                 .update() == 1;
     }
@@ -100,7 +103,7 @@ public class NotificationQueries {
     public List<InboxRow> inbox(UUID recipient, KeysetCursor after, int limit) {
         String sql = """
                 SELECT n.id, n.type, n.post_id, n.comment_id, n.gym_id, n.lift_type, n.content_kind, n.created_at,
-                       n.read_at, a.username AS actor_username, a.display_name AS actor_display_name,
+                       n.read_at, n.achievement_key, n.achievement_name, a.username AS actor_username, a.display_name AS actor_display_name,
                        a.avatar_key AS actor_avatar_key, g.name AS gym_name,
                        CASE WHEN c.hidden_at IS NULL THEN c.body END AS comment_body
                 FROM notifications n
@@ -290,7 +293,7 @@ public class NotificationQueries {
      */
     public List<PendingRow> lockPending(UUID recipient) {
         return jdbc.sql("""
-                SELECT n.id, n.type, n.post_id, n.lift_type, n.content_kind,
+                SELECT n.id, n.type, n.post_id, n.lift_type, n.content_kind, n.achievement_name,
                        coalesce(a.display_name, a.username) AS actor_name, g.name AS gym_name,
                        CASE WHEN c.hidden_at IS NULL THEN c.body END AS comment_body,
                        coalesce(s.push_enabled, TRUE) AS push_enabled,
@@ -309,7 +312,7 @@ public class NotificationQueries {
                 .query((rs, row) -> new PendingRow(new PendingItem(rs.getObject("id", UUID.class),
                         NotificationType.valueOf(rs.getString("type")), rs.getString("actor_name"),
                         rs.getObject("post_id", UUID.class), rs.getString("comment_body"), rs.getString("gym_name"),
-                        rs.getString("lift_type"), kind(rs.getString("content_kind"))),
+                        rs.getString("lift_type"), kind(rs.getString("content_kind")), rs.getString("achievement_name")),
                         rs.getBoolean("push_enabled"), rs.getBoolean("actor_ok")))
                 .list();
     }
@@ -494,10 +497,13 @@ public class NotificationQueries {
      * @param contentKind what was removed, or {@code null}
      * @param createdAt when it happened
      * @param readAt when it was read, or {@code null}
+     * @param achievementKey the achievement, or {@code null}
+     * @param achievementName the badge's name, or {@code null}
      */
     public record InboxRow(UUID id, NotificationType type, String actorUsername, String actorDisplayName,
             String actorAvatarKey, UUID postId, UUID commentId, String commentBody, UUID gymId, String gymName,
-            String liftType, ContentKind contentKind, Instant createdAt, Instant readAt) {
+            String liftType, ContentKind contentKind, Instant createdAt, Instant readAt, String achievementKey,
+            String achievementName) {
     }
 
     /**
@@ -516,7 +522,7 @@ public class NotificationQueries {
                 rs.getObject("post_id", UUID.class), rs.getObject("comment_id", UUID.class),
                 rs.getString("comment_body"), rs.getObject("gym_id", UUID.class), rs.getString("gym_name"),
                 rs.getString("lift_type"), kind(rs.getString("content_kind")), instant(rs, "created_at"),
-                nullableInstant(rs, "read_at"));
+                nullableInstant(rs, "read_at"), rs.getString("achievement_key"), rs.getString("achievement_name"));
     }
 
     private static ContentKind kind(String value) {

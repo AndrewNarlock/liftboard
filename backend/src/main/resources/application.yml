@@ -150,3 +150,10 @@ liftboard:
       daily-limit: 5
       delay: 1m
       min-gap: 15m
+  progress:
+    # Levels, XP and achievements (docs/PLAN.md section 18, docs/adr/0021). XP amounts and daily
+    # limits default to the plan's numbers (ProgressProperties); override them here if needed.
+    # Premium achievements and verified-lift XP stay off until lift videos exist (Phase 7).
+    premium-achievements: ${LIFTBOARD_PREMIUM_ACHIEVEMENTS:false}
+    # The public launch date (yyyy-mm-dd), for Founding Lifter. Until it is set, nobody earns it.
+    launch-date: ${LIFTBOARD_LAUNCH_DATE:}

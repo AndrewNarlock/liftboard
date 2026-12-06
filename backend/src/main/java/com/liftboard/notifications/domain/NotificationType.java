@@ -17,7 +17,9 @@ public enum NotificationType {
     /** Someone passed the recipient on a gym's all-time board for a lift. */
     PASSED_ON_BOARD,
     /** A moderator removed something the recipient posted. Always on: it cannot be switched off. */
-    CONTENT_REMOVED;
+    CONTENT_REMOVED,
+    /** The recipient earned an achievement (docs/adr/0021). */
+    ACHIEVEMENT;
 
     /**
      * Returns whether the recipient can switch pushes of this type off.

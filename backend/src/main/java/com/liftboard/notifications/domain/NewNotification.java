@@ -18,9 +18,13 @@ import java.util.UUID;
  *     {@code null}
  * @param contentKind what was removed, for {@link NotificationType#CONTENT_REMOVED}, or {@code null}
  * @param dedupKey a key that is the same for the same event, or {@code null} if every write is new
+ * @param achievementKey the achievement, for {@link NotificationType#ACHIEVEMENT}, or {@code null}
+ * @param achievementName the badge's name at the time, for {@link NotificationType#ACHIEVEMENT}, or
+ *     {@code null}; stored so this feature does not need the achievement list (docs/adr/0021)
  */
 public record NewNotification(UUID recipientId, NotificationType type, UUID actorId, UUID postId, UUID commentId,
-        UUID gymId, String liftType, ContentKind contentKind, String dedupKey) {
+        UUID gymId, String liftType, ContentKind contentKind, String dedupKey, String achievementKey,
+        String achievementName) {
 
     /** Checks the required values and that nobody notifies themselves. */
     public NewNotification {
@@ -29,6 +33,42 @@ public record NewNotification(UUID recipientId, NotificationType type, UUID acto
         if (recipientId.equals(actorId)) {
             throw new IllegalArgumentException("a notification cannot be about the recipient's own action");
         }
+        if ((type == NotificationType.ACHIEVEMENT) != (achievementKey != null && achievementName != null)) {
+            throw new IllegalArgumentException("an achievement notification needs the achievement, and only it");
+        }
+    }
+
+    /**
+     * Creates a notification that is not about an achievement.
+     *
+     * @param recipientId who gets it
+     * @param type what it is about
+     * @param actorId who did it, or {@code null}
+     * @param postId the post, or {@code null}
+     * @param commentId the comment, or {@code null}
+     * @param gymId the gym, or {@code null}
+     * @param liftType the lift, or {@code null}
+     * @param contentKind what was removed, or {@code null}
+     * @param dedupKey the key that keeps the same event from being written twice, or {@code null}
+     */
+    public NewNotification(UUID recipientId, NotificationType type, UUID actorId, UUID postId, UUID commentId,
+            UUID gymId, String liftType, ContentKind contentKind, String dedupKey) {
+        this(recipientId, type, actorId, postId, commentId, gymId, liftType, contentKind, dedupKey, null, null);
+    }
+
+    /**
+     * Someone earned an achievement. Written once per person and achievement.
+     *
+     * @param recipientId who earned it
+     * @param achievementKey the achievement's key, such as {@code first_rep}
+     * @param achievementName the badge's name, such as "First Rep"
+     * @return the notification
+     */
+    public static NewNotification achievement(UUID recipientId, String achievementKey, String achievementName) {
+        Objects.requireNonNull(achievementKey, "achievementKey");
+        Objects.requireNonNull(achievementName, "achievementName");
+        return new NewNotification(recipientId, NotificationType.ACHIEVEMENT, null, null, null, null, null, null,
+                "achievement:" + recipientId + ":" + achievementKey, achievementKey, achievementName);
     }
 
     /**

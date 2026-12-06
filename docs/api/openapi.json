@@ -10,23 +10,32 @@
     "description" : "This server"
   } ],
   "tags" : [ {
+    "description" : "Follow, follow requests, friends, blocks and people search",
+    "name" : "Social"
+  }, {
+    "description" : "Uploads",
+    "name" : "Media"
+  }, {
+    "description" : "Per-gym boards, records and lifter stats",
+    "name" : "Leaderboards"
+  }, {
+    "description" : "Reports",
+    "name" : "Safety"
+  }, {
     "description" : "Service status",
     "name" : "System"
   }, {
     "description" : "Log lifts at a gym and see lift history",
     "name" : "Lifts"
   }, {
-    "description" : "Follow, follow requests, friends, blocks and people search",
-    "name" : "Social"
-  }, {
     "description" : "In-app notifications and push settings",
     "name" : "Notifications"
   }, {
+    "description" : "Levels, XP, achievements and the badge showcase",
+    "name" : "Progress"
+  }, {
     "description" : "The feed, posts, likes, comments and follow suggestions",
     "name" : "Feed"
-  }, {
-    "description" : "Uploads",
-    "name" : "Media"
   }, {
     "description" : "Profiles, settings, account deletion and data export",
     "name" : "Users"
@@ -39,12 +48,6 @@
   }, {
     "description" : "The gym map, search, and suggestions and reports for moderators",
     "name" : "Gyms"
-  }, {
-    "description" : "Per-gym boards, records and lifter stats",
-    "name" : "Leaderboards"
-  }, {
-    "description" : "Reports",
-    "name" : "Safety"
   } ],
   "paths" : {
     "/api/v1/admin/audit-log" : {
@@ -3526,6 +3529,111 @@
         "tags" : [ "Social" ]
       }
     },
+    "/api/v1/users/me/progress" : {
+      "get" : {
+        "description" : "Call after logging a lift: the XP and badges are worked out right after the lift is saved. Mark them shown with `POST /users/me/progress/seen`.",
+        "operationId" : "getMyProgress",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyProgress"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "My level, and new badges and level-ups to show",
+        "tags" : [ "Progress" ]
+      }
+    },
+    "/api/v1/users/me/progress/seen" : {
+      "post" : {
+        "operationId" : "markProgressSeen",
+        "responses" : {
+          "204" : {
+            "description" : "Done."
+          }
+        },
+        "summary" : "Mark my new badges and level-ups as shown",
+        "tags" : [ "Progress" ]
+      }
+    },
+    "/api/v1/users/me/showcase" : {
+      "put" : {
+        "description" : "Up to 3 earned badges, in the order to show them. An empty list clears the showcase.",
+        "operationId" : "setShowcase",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShowcaseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AchievementsPage"
+                }
+              }
+            },
+            "description" : "My page afterwards."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "More than 3, a repeat, or a badge I have not earned."
+          }
+        },
+        "summary" : "Pick the badges shown under my name",
+        "tags" : [ "Progress" ]
+      }
+    },
+    "/api/v1/users/me/time-zone" : {
+      "put" : {
+        "description" : "Decides my local days and weeks for daily XP limits, streaks and time-of-day badges. The app sends the phone's zone when it starts.",
+        "operationId" : "setMyTimeZone",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TimeZoneRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Saved."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "Not a known IANA time zone."
+          }
+        },
+        "summary" : "Set my time zone",
+        "tags" : [ "Progress" ]
+      }
+    },
     "/api/v1/users/search" : {
       "get" : {
         "description" : "Public profiles, plus lifters I already follow. Best matches first, at most 20.",
@@ -3631,6 +3739,46 @@
         } ],
         "summary" : "Get a user's profile",
         "tags" : [ "Users" ]
+      }
+    },
+    "/api/v1/users/{username}/achievements" : {
+      "get" : {
+        "description" : "On my own page every achievement is listed, with how far along I am; secret ones are masked until earned. On someone else's page only earned badges are listed, and only if I may see their activity (public profile, or I follow them); otherwise just the level.",
+        "operationId" : "getAchievements",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AchievementsPage"
+                }
+              }
+            },
+            "description" : "The page."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such user, or one of us blocked the other."
+          }
+        },
+        "summary" : "Someone's level, showcase and badges",
+        "tags" : [ "Progress" ]
       }
     },
     "/api/v1/users/{username}/block" : {
@@ -4237,6 +4385,102 @@
   },
   "components" : {
     "schemas" : {
+      "Achievement" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string",
+            "enum" : [ "GETTING_STARTED", "SHOWING_UP", "STREAKS", "STRENGTH", "BOARDS", "SOCIAL", "PREMIUM", "SECRET" ]
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "earned" : {
+            "type" : "boolean"
+          },
+          "earnedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "goal" : {
+            "$ref" : "#/components/schemas/AchievementGoal"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "premium" : {
+            "type" : "boolean"
+          },
+          "secret" : {
+            "type" : "boolean"
+          },
+          "tier" : {
+            "type" : "string",
+            "enum" : [ "BRONZE", "SILVER", "GOLD", "PLATINUM" ]
+          },
+          "verified" : {
+            "type" : "boolean"
+          },
+          "xp" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "category", "description", "earned", "key", "name", "premium", "secret", "tier", "verified", "xp" ]
+      },
+      "AchievementGoal" : {
+        "type" : "object",
+        "properties" : {
+          "current" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "target" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "unit" : {
+            "type" : "string",
+            "enum" : [ "COUNT", "KG", "DONE" ]
+          }
+        },
+        "required" : [ "current", "target", "unit" ]
+      },
+      "AchievementsPage" : {
+        "type" : "object",
+        "properties" : {
+          "achievements" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Achievement"
+            }
+          },
+          "earnedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "level" : {
+            "$ref" : "#/components/schemas/Level"
+          },
+          "showcase" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Achievement"
+            }
+          },
+          "totalCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "visible" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "achievements", "earnedCount", "level", "showcase", "totalCount", "visible" ]
+      },
       "AdminBanRequest" : {
         "type" : "object",
         "properties" : {
@@ -4899,6 +5143,28 @@
         },
         "required" : [ "achievedAt", "gymId", "liftType", "reps", "tier", "weightKg" ]
       },
+      "Level" : {
+        "type" : "object",
+        "properties" : {
+          "level" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "levelStartXp" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nextLevelXp" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalXp" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "level", "levelStartXp", "totalXp" ]
+      },
       "Lift" : {
         "type" : "object",
         "properties" : {
@@ -5186,9 +5452,34 @@
         },
         "required" : [ "birthDate", "createdAt", "division", "email", "followersCount", "followingCount", "friendsCount", "hideBodyStats", "id", "pendingFollowRequests", "profileVisibility", "showOnLeaderboards", "unitPreference", "username" ]
       },
+      "MyProgress" : {
+        "type" : "object",
+        "properties" : {
+          "level" : {
+            "$ref" : "#/components/schemas/Level"
+          },
+          "levelUpFrom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unseen" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Achievement"
+            }
+          }
+        },
+        "required" : [ "level", "unseen" ]
+      },
       "Notification" : {
         "type" : "object",
         "properties" : {
+          "achievementKey" : {
+            "type" : "string"
+          },
+          "achievementName" : {
+            "type" : "string"
+          },
           "actor" : {
             "$ref" : "#/components/schemas/NotificationActor"
           },
@@ -5231,7 +5522,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "LIKE", "COMMENT", "NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_ACCEPTED", "PASSED_ON_BOARD", "CONTENT_REMOVED" ]
+            "enum" : [ "LIKE", "COMMENT", "NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_ACCEPTED", "PASSED_ON_BOARD", "CONTENT_REMOVED", "ACHIEVEMENT" ]
           }
         },
         "required" : [ "createdAt", "id", "read", "type" ]
@@ -5278,7 +5569,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "LIKE", "COMMENT", "NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_ACCEPTED", "PASSED_ON_BOARD", "CONTENT_REMOVED" ]
+            "enum" : [ "LIKE", "COMMENT", "NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_ACCEPTED", "PASSED_ON_BOARD", "CONTENT_REMOVED", "ACHIEVEMENT" ]
           }
         },
         "required" : [ "push", "type" ]
@@ -5690,6 +5981,22 @@
         },
         "required" : [ "uploadId" ]
       },
+      "ShowcaseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "keys" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 40,
+              "minLength" : 0
+            },
+            "maxItems" : 3,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "keys" ]
+      },
       "SignupRequest" : {
         "type" : "object",
         "properties" : {
@@ -5873,6 +6180,18 @@
           }
         },
         "required" : [ "latitude", "longitude", "name" ]
+      },
+      "TimeZoneRequest" : {
+        "type" : "object",
+        "properties" : {
+          "timeZone" : {
+            "type" : "string",
+            "example" : "America/Chicago",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "timeZone" ]
       },
       "UnreadNotificationCount" : {
         "type" : "object",

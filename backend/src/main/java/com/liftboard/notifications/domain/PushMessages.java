@@ -66,6 +66,8 @@ public final class PushMessages {
                     + (item.gymName() == null ? "" : " at " + item.gymName());
             case CONTENT_REMOVED -> "Your " + contentName(item.contentKind())
                     + " was removed for breaking the community rules";
+            case ACHIEVEMENT -> "You earned the " + (item.achievementName() == null ? "new" : item.achievementName())
+                    + " badge";
         };
     }
 
@@ -109,14 +111,32 @@ public final class PushMessages {
      * @param gymName the gym's name, or {@code null}
      * @param liftType the lift, or {@code null}
      * @param contentKind what was removed, or {@code null}
+     * @param achievementName the badge's name, or {@code null}
      */
     public record PendingItem(UUID id, NotificationType type, String actorName, UUID postId, String commentPreview,
-            String gymName, String liftType, ContentKind contentKind) {
+            String gymName, String liftType, ContentKind contentKind, String achievementName) {
 
         /** Checks the required values. */
         public PendingItem {
             Objects.requireNonNull(id, "id");
             Objects.requireNonNull(type, "type");
+        }
+
+        /**
+         * Creates an item that is not about an achievement.
+         *
+         * @param id the notification
+         * @param type what it is about
+         * @param actorName the actor's name, or {@code null}
+         * @param postId the post, or {@code null}
+         * @param commentPreview the comment's text, or {@code null}
+         * @param gymName the gym's name, or {@code null}
+         * @param liftType the lift, or {@code null}
+         * @param contentKind what was removed, or {@code null}
+         */
+        public PendingItem(UUID id, NotificationType type, String actorName, UUID postId, String commentPreview,
+                String gymName, String liftType, ContentKind contentKind) {
+            this(id, type, actorName, postId, commentPreview, gymName, liftType, contentKind, null);
         }
     }
 
