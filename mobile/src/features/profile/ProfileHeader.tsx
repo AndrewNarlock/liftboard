@@ -14,10 +14,12 @@ export interface ProfileHeaderProps {
   readonly note?: string;
   /** Short facts shown as chips, such as the division. */
   readonly chips?: readonly string[];
+  /** The lifter's level, shown next to the name (docs/PLAN.md section 18). */
+  readonly level?: number;
 }
 
 /** The top of a profile: picture, name and username side by side, then the bio and fact chips. */
-export function ProfileHeader({ name, username, avatarUrl, bio, note, chips = [] }: ProfileHeaderProps) {
+export function ProfileHeader({ name, username, avatarUrl, bio, note, chips = [], level }: ProfileHeaderProps) {
   const { colors } = useTheme();
   return (
     <View style={styles.header}>
@@ -27,7 +29,14 @@ export function ProfileHeader({ name, username, avatarUrl, bio, note, chips = []
           <Text accessibilityRole="header" numberOfLines={2} style={[styles.name, { color: colors.text }]}>
             {name}
           </Text>
-          <Text style={[styles.username, { color: colors.textMuted }]}>@{username}</Text>
+          <View style={styles.handle}>
+            <Text style={[styles.username, { color: colors.textMuted }]}>@{username}</Text>
+            {level != null ? (
+              <View style={[styles.level, { backgroundColor: colors.primary }]}>
+                <Text style={[styles.levelText, { color: colors.onPrimary }]}>Level {level}</Text>
+              </View>
+            ) : null}
+          </View>
           {note ? <Text style={[styles.username, { color: colors.textMuted }]}>{note}</Text> : null}
         </View>
       </View>
@@ -51,6 +60,9 @@ const styles = StyleSheet.create({
   names: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontSize: 24, lineHeight: 29, fontWeight: '700', letterSpacing: -0.3 },
   username: { fontSize: 15 },
+  handle: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  level: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  levelText: { fontSize: 13, fontWeight: '700' },
   bio: { fontSize: 16, lineHeight: 22 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },

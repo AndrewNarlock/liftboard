@@ -13,6 +13,7 @@ import type { Lift, LiftPage, LogLiftRequest } from '@/api/schema';
 import { defaultFilters, getLeaderboard } from '../leaderboard/leaderboardApi';
 import { leaderboardKeys } from '../leaderboard/useLeaderboard';
 import { myProfileQueryKey } from '../profile/useMyProfile';
+import { refreshProgress } from '../progress/useProgress';
 
 import { deleteLift, getUserLifts, logLift } from './liftsApi';
 
@@ -34,6 +35,7 @@ function refreshAfterLiftChange(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: leaderboardKeys.all });
   void queryClient.invalidateQueries({ queryKey: liftKeys.all });
   void queryClient.invalidateQueries({ queryKey: myProfileQueryKey });
+  refreshProgress(queryClient);
 }
 
 /**

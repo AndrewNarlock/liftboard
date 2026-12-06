@@ -6,6 +6,7 @@ import type { PeoplePage, PublicProfile, Relationship } from '@/api/schema';
 import { feedKeys } from '../feed/useFeed';
 import { leaderboardKeys } from '../leaderboard/useLeaderboard';
 import { myProfileQueryKey } from '../profile/useMyProfile';
+import { refreshProgress } from '../progress/useProgress';
 
 import { acceptRequest, block, declineRequest, follow, getPeople, removeFollower, unblock, unfollow, type PeopleListKind } from './socialApi';
 
@@ -51,6 +52,7 @@ export function useFollow(username: string) {
       void queryClient.invalidateQueries({ queryKey: myProfileQueryKey });
       void queryClient.invalidateQueries({ queryKey: feedKeys.all });
       void queryClient.invalidateQueries({ queryKey: socialKeys.all });
+      refreshProgress(queryClient);
     },
   });
 }

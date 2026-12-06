@@ -15,6 +15,8 @@ import { useTheme } from '@/theme';
 import { UserPosts } from '../feed/UserPosts';
 import { LifterStatsView } from '../leaderboard/LifterStatsView';
 import { LiftHistory } from '../lifts/LiftHistory';
+import { ShowcaseRow } from '../progress/ShowcaseRow';
+import { useAchievements } from '../progress/useProgress';
 import { FollowButton } from '../social/FollowButton';
 import { FollowCounts } from '../social/FollowCounts';
 import { ReportLink } from '../safety/ReportLink';
@@ -30,8 +32,8 @@ export interface PublicProfileScreenProps {
 }
 
 /**
- * Another lifter's profile: name, picture, bio, division, follow counts and the Follow button, then
- * their stats, lifts and posts. A followers-only profile shows only the name, picture and counts
+ * Another lifter's profile: name, picture, level, bio, division, follow counts, the badges they
+ * picked for show, and the Follow button, then their stats, lifts and posts. A followers-only profile shows only the name, picture and counts
  * until you follow it. You can block the lifter from here; they are not told.
  */
 export function PublicProfileScreen({ username }: PublicProfileScreenProps) {
@@ -42,6 +44,7 @@ export function PublicProfileScreen({ username }: PublicProfileScreenProps) {
     queryKey: profileKey(username),
     queryFn: () => getProfile(username),
   });
+  const progress = useAchievements(username);
 
   if (isPending) {
     return (
@@ -69,6 +72,7 @@ export function PublicProfileScreen({ username }: PublicProfileScreenProps) {
         bio={profile.bio}
         note={profile.relationship.followedBy === 'ACCEPTED' && !profile.relationship.friends ? 'Follows you' : undefined}
         chips={profile.division ? [DIVISION_LABELS[profile.division]] : []}
+        level={progress.data?.level.level}
       />
       <FollowCounts
         username={profile.username}
@@ -78,6 +82,14 @@ export function PublicProfileScreen({ username }: PublicProfileScreenProps) {
         canOpen={!profile.isPrivate}
         isSelf={profile.isSelf}
       />
+      {progress.data?.visible ? (
+        <ShowcaseRow
+          showcase={progress.data.showcase}
+          username={profile.username}
+          isSelf={profile.isSelf}
+          earnedCount={progress.data.earnedCount}
+        />
+      ) : null}
       {profile.isSelf ? null : <FollowButton username={profile.username} relationship={profile.relationship} />}
       {profile.isPrivate ? (
         <FormMessage

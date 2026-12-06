@@ -3,10 +3,13 @@ import { render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-/** A query client for tests: no retries and no caching between tests, so failures show at once. */
+/**
+ * A query client for tests: no retries, so failures show at once, and no clean-up timers for old
+ * queries or mutations, which would keep Jest running after the last test.
+ */
 export function createTestQueryClient(): QueryClient {
   return new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
+    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } },
   });
 }
 

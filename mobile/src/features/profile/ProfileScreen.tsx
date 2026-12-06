@@ -15,6 +15,8 @@ import { useTheme } from '@/theme';
 import { UserPosts } from '../feed/UserPosts';
 import { LifterStatsView } from '../leaderboard/LifterStatsView';
 import { LiftHistory } from '../lifts/LiftHistory';
+import { ShowcaseRow } from '../progress/ShowcaseRow';
+import { useAchievements } from '../progress/useProgress';
 import { FollowCounts } from '../social/FollowCounts';
 
 import { ProfileHeader } from './ProfileHeader';
@@ -24,7 +26,8 @@ type Section = 'LIFTS' | 'POSTS';
 
 /**
  * The signed-in user's profile: picture (always the default one while profile pictures are off;
- * docs/PLAN.md section 16), name, bio, division, follow counts and requests, a tile per lift, gym
+ * docs/PLAN.md section 16), name, level, bio and division, follow counts, then the badges picked
+ * for show and a link to every badge (section 18), follow counts and requests, a tile per lift, gym
  * records, then recent lifts or posts. Finding lifters, editing the profile and settings sit at the
  * top right.
  */
@@ -32,6 +35,7 @@ export function ProfileScreen() {
   const { colors } = useTheme();
   const { data: profile, error, isPending, refetch, isRefetching } = useMyProfile();
   const [section, setSection] = useState<Section>('LIFTS');
+  const progress = useAchievements(profile?.username);
 
   if (isPending) {
     return (
@@ -66,6 +70,7 @@ export function ProfileScreen() {
         username={profile.username}
         avatarUrl={profile.avatarUrl}
         bio={profile.bio}
+        level={progress.data?.level.level}
         chips={[DIVISION_LABELS[profile.division], profile.profileVisibility === 'PUBLIC' ? 'Public profile' : 'Followers only']}
       />
       <FollowCounts
@@ -75,6 +80,12 @@ export function ProfileScreen() {
         friends={profile.friendsCount}
         canOpen
         isSelf
+      />
+      <ShowcaseRow
+        showcase={progress.data?.showcase ?? []}
+        username={profile.username}
+        isSelf
+        earnedCount={progress.data?.earnedCount ?? 0}
       />
       {profile.pendingFollowRequests > 0 ? (
         <PrimaryButton

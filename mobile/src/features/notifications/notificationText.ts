@@ -12,6 +12,7 @@ export const SETTING_LABELS: Readonly<Record<Exclude<NotificationType, 'CONTENT_
   FOLLOW_REQUEST: 'Follow requests',
   FOLLOW_ACCEPTED: 'Accepted follow requests',
   PASSED_ON_BOARD: 'Someone passes me on a gym board',
+  ACHIEVEMENT: 'I earn a badge',
 };
 
 const REMOVED: Record<NonNullable<Notification['contentKind']>, string> = {
@@ -47,6 +48,8 @@ export function notificationText(notification: Notification): string {
     }
     case 'CONTENT_REMOVED':
       return `A moderator removed your ${notification.contentKind ? REMOVED[notification.contentKind] : 'post'} for breaking the community rules`;
+    case 'ACHIEVEMENT':
+      return `You earned the ${notification.achievementName ?? 'new'} badge`;
   }
 }
 
@@ -56,11 +59,12 @@ export type NotificationTarget =
   | { readonly pathname: '/users/[username]'; readonly params: { readonly username: string } }
   | { readonly pathname: '/gyms/[id]'; readonly params: { readonly id: string } }
   | { readonly pathname: '/people/[kind]'; readonly params: { readonly kind: 'requests' } }
+  | { readonly pathname: '/achievements' }
   | null;
 
 /**
  * Decides where tapping a notification goes: the post for likes and comments, the person for
- * follows, the gym for a pass, and nowhere for moderation notices.
+ * follows, the gym for a pass, your achievements for a badge, and nowhere for moderation notices.
  *
  * @param notification the notification
  */
@@ -78,5 +82,7 @@ export function notificationTarget(notification: Notification): NotificationTarg
       return notification.gymId ? { pathname: '/gyms/[id]', params: { id: notification.gymId } } : null;
     case 'CONTENT_REMOVED':
       return null;
+    case 'ACHIEVEMENT':
+      return { pathname: '/achievements' };
   }
 }

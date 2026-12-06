@@ -1311,6 +1311,83 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/users/me/progress": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * My level, and new badges and level-ups to show
+         * @description Call after logging a lift: the XP and badges are worked out right after the lift is saved. Mark them shown with `POST /users/me/progress/seen`.
+         */
+        readonly get: operations["getMyProgress"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/progress/seen": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /** Mark my new badges and level-ups as shown */
+        readonly post: operations["markProgressSeen"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/showcase": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Pick the badges shown under my name
+         * @description Up to 3 earned badges, in the order to show them. An empty list clears the showcase.
+         */
+        readonly put: operations["setShowcase"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/time-zone": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Set my time zone
+         * @description Decides my local days and weeks for daily XP limits, streaks and time-of-day badges. The app sends the phone's zone when it starts.
+         */
+        readonly put: operations["setMyTimeZone"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/users/search": {
         readonly parameters: {
             readonly query?: never;
@@ -1363,6 +1440,26 @@ export interface paths {
          * @description Never includes email, birth date, height or weight.
          */
         readonly get: operations["getProfile"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/{username}/achievements": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Someone's level, showcase and badges
+         * @description On my own page every achievement is listed, with how far along I am; secret ones are masked until earned. On someone else's page only earned badges are listed, and only if I may see their activity (public profile, or I follow them); otherwise just the level.
+         */
+        readonly get: operations["getAchievements"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -1543,6 +1640,42 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        readonly Achievement: {
+            /** @enum {string} */
+            readonly category: "GETTING_STARTED" | "SHOWING_UP" | "STREAKS" | "STRENGTH" | "BOARDS" | "SOCIAL" | "PREMIUM" | "SECRET";
+            readonly description: string;
+            readonly earned: boolean;
+            /** Format: date-time */
+            readonly earnedAt?: string;
+            readonly goal?: components["schemas"]["AchievementGoal"];
+            readonly key: string;
+            readonly name: string;
+            readonly premium: boolean;
+            readonly secret: boolean;
+            /** @enum {string} */
+            readonly tier: "BRONZE" | "SILVER" | "GOLD" | "PLATINUM";
+            readonly verified: boolean;
+            /** Format: int32 */
+            readonly xp: number;
+        };
+        readonly AchievementGoal: {
+            /** Format: double */
+            readonly current: number;
+            /** Format: double */
+            readonly target: number;
+            /** @enum {string} */
+            readonly unit: "COUNT" | "KG" | "DONE";
+        };
+        readonly AchievementsPage: {
+            readonly achievements: readonly components["schemas"]["Achievement"][];
+            /** Format: int32 */
+            readonly earnedCount: number;
+            readonly level: components["schemas"]["Level"];
+            readonly showcase: readonly components["schemas"]["Achievement"][];
+            /** Format: int32 */
+            readonly totalCount: number;
+            readonly visible: boolean;
+        };
         readonly AdminBanRequest: {
             readonly reason: string;
         };
@@ -1815,6 +1948,16 @@ export interface components {
             readonly tier: "UNVERIFIED" | "VERIFIED";
             readonly weightKg: number;
         };
+        readonly Level: {
+            /** Format: int32 */
+            readonly level: number;
+            /** Format: int64 */
+            readonly levelStartXp: number;
+            /** Format: int64 */
+            readonly nextLevelXp?: number;
+            /** Format: int64 */
+            readonly totalXp: number;
+        };
         readonly Lift: {
             readonly e1rmKg: number;
             /** Format: uuid */
@@ -1926,7 +2069,15 @@ export interface components {
             readonly unitPreference: "KG" | "LB";
             readonly username: string;
         };
+        readonly MyProgress: {
+            readonly level: components["schemas"]["Level"];
+            /** Format: int32 */
+            readonly levelUpFrom?: number;
+            readonly unseen: readonly components["schemas"]["Achievement"][];
+        };
         readonly Notification: {
+            readonly achievementKey?: string;
+            readonly achievementName?: string;
             readonly actor?: components["schemas"]["NotificationActor"];
             /** Format: uuid */
             readonly commentId?: string;
@@ -1946,7 +2097,7 @@ export interface components {
             readonly postId?: string;
             readonly read: boolean;
             /** @enum {string} */
-            readonly type: "LIKE" | "COMMENT" | "NEW_FOLLOWER" | "FOLLOW_REQUEST" | "FOLLOW_ACCEPTED" | "PASSED_ON_BOARD" | "CONTENT_REMOVED";
+            readonly type: "LIKE" | "COMMENT" | "NEW_FOLLOWER" | "FOLLOW_REQUEST" | "FOLLOW_ACCEPTED" | "PASSED_ON_BOARD" | "CONTENT_REMOVED" | "ACHIEVEMENT";
         };
         readonly NotificationActor: {
             readonly avatarUrl?: string;
@@ -1962,7 +2113,7 @@ export interface components {
         readonly NotificationSetting: {
             readonly push: boolean;
             /** @enum {string} */
-            readonly type: "LIKE" | "COMMENT" | "NEW_FOLLOWER" | "FOLLOW_REQUEST" | "FOLLOW_ACCEPTED" | "PASSED_ON_BOARD" | "CONTENT_REMOVED";
+            readonly type: "LIKE" | "COMMENT" | "NEW_FOLLOWER" | "FOLLOW_REQUEST" | "FOLLOW_ACCEPTED" | "PASSED_ON_BOARD" | "CONTENT_REMOVED" | "ACHIEVEMENT";
         };
         readonly NotificationSettings: {
             readonly settings: readonly components["schemas"]["NotificationSetting"][];
@@ -2111,6 +2262,9 @@ export interface components {
             /** Format: uuid */
             readonly uploadId: string;
         };
+        readonly ShowcaseRequest: {
+            readonly keys: readonly string[];
+        };
         readonly SignupRequest: {
             /** Format: date */
             readonly birthDate: string;
@@ -2171,6 +2325,10 @@ export interface components {
             readonly name: string;
             readonly note?: string;
         };
+        readonly TimeZoneRequest: {
+            /** @example America/Chicago */
+            readonly timeZone: string;
+        };
         readonly UnreadNotificationCount: {
             /** Format: int64 */
             readonly count: number;
@@ -2221,6 +2379,9 @@ export interface components {
     headers: never;
     pathItems: never;
 }
+export type Achievement = components['schemas']['Achievement'];
+export type AchievementGoal = components['schemas']['AchievementGoal'];
+export type AchievementsPage = components['schemas']['AchievementsPage'];
 export type AdminBanRequest = components['schemas']['AdminBanRequest'];
 export type AdminNoteRequest = components['schemas']['AdminNoteRequest'];
 export type AgeGroupOption = components['schemas']['AgeGroupOption'];
@@ -2253,6 +2414,7 @@ export type GymSubmission = components['schemas']['GymSubmission'];
 export type GymSummary = components['schemas']['GymSummary'];
 export type HealthResponse = components['schemas']['HealthResponse'];
 export type HeldRecord = components['schemas']['HeldRecord'];
+export type Level = components['schemas']['Level'];
 export type Lift = components['schemas']['Lift'];
 export type LiftBest = components['schemas']['LiftBest'];
 export type LiftPage = components['schemas']['LiftPage'];
@@ -2261,6 +2423,7 @@ export type LifterStats = components['schemas']['LifterStats'];
 export type LogLiftRequest = components['schemas']['LogLiftRequest'];
 export type LoginRequest = components['schemas']['LoginRequest'];
 export type MyProfile = components['schemas']['MyProfile'];
+export type MyProgress = components['schemas']['MyProgress'];
 export type Notification = components['schemas']['Notification'];
 export type NotificationActor = components['schemas']['NotificationActor'];
 export type NotificationPage = components['schemas']['NotificationPage'];
@@ -2285,6 +2448,7 @@ export type ReportGymRequest = components['schemas']['ReportGymRequest'];
 export type ReportRequest = components['schemas']['ReportRequest'];
 export type Session = components['schemas']['Session'];
 export type SetAvatarRequest = components['schemas']['SetAvatarRequest'];
+export type ShowcaseRequest = components['schemas']['ShowcaseRequest'];
 export type SignupRequest = components['schemas']['SignupRequest'];
 export type SocialProfile = components['schemas']['SocialProfile'];
 export type SocialSignInRequest = components['schemas']['SocialSignInRequest'];
@@ -2293,6 +2457,7 @@ export type StaffMeResponse = components['schemas']['StaffMeResponse'];
 export type StaffSessionResponse = components['schemas']['StaffSessionResponse'];
 export type StaffSignInRequest = components['schemas']['StaffSignInRequest'];
 export type SuggestGymRequest = components['schemas']['SuggestGymRequest'];
+export type TimeZoneRequest = components['schemas']['TimeZoneRequest'];
 export type UnreadNotificationCount = components['schemas']['UnreadNotificationCount'];
 export type UpdateProfileRequest = components['schemas']['UpdateProfileRequest'];
 export type UploadTicket = components['schemas']['UploadTicket'];
@@ -5017,6 +5182,108 @@ export interface operations {
             };
         };
     };
+    readonly getMyProgress: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description OK */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MyProgress"];
+                };
+            };
+        };
+    };
+    readonly markProgressSeen: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Done. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readonly setShowcase: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ShowcaseRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description My page afterwards. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AchievementsPage"];
+                };
+            };
+            /** @description More than 3, a repeat, or a badge I have not earned. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly setMyTimeZone: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["TimeZoneRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description Saved. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a known IANA time zone. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     readonly searchPeople: {
         readonly parameters: {
             readonly query: {
@@ -5090,6 +5357,37 @@ export interface operations {
                 };
             };
             /** @description No such user. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getAchievements: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly username: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The page. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AchievementsPage"];
+                };
+            };
+            /** @description No such user, or one of us blocked the other. */
             readonly 404: {
                 headers: {
                     readonly [name: string]: unknown;

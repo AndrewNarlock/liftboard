@@ -20,6 +20,8 @@ export const MAX_POST = 1000;
 export interface NewPostScreenProps {
   /** A gym the post is about, when opened from a gym's screen. */
   readonly gymId?: string;
+  /** Text to start with, such as a badge to share; the user can edit it. */
+  readonly initialText?: string;
 }
 
 /**
@@ -27,13 +29,13 @@ export interface NewPostScreenProps {
  * section 16). A post for everyone shows on Nearby around a gym: the gym from the route, else the
  * nearest one, and the user can change it. A followers-only post keeps the route's gym, if any.
  */
-export function NewPostScreen({ gymId }: NewPostScreenProps) {
+export function NewPostScreen({ gymId, initialText }: NewPostScreenProps) {
   const profile = useMyProfile();
   const unit = profile.data?.unitPreference ?? 'KG';
   const privateProfile = profile.data?.profileVisibility === 'FOLLOWERS';
   const gymChoice = useGymChoice(gymId);
   const create = useCreatePost();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText ?? '');
   const [picked, setPicked] = useState<PostAudience>('PUBLIC');
   const [gymError, setGymError] = useState<string | undefined>(undefined);
 

@@ -47,6 +47,11 @@ describe('notificationText', () => {
     expect(notificationText(notification('10', { type: 'NEW_FOLLOWER', actor: { username: 'kim_1' } }))).toBe(
       'kim_1 started following you',
     );
+    expect(
+      notificationText(
+        notification('11', { type: 'ACHIEVEMENT', actor: undefined, achievementKey: 'first_rep', achievementName: 'First Rep' }),
+      ),
+    ).toBe('You earned the First Rep badge');
   });
 
   it('knows where each one leads', () => {
@@ -65,10 +70,14 @@ describe('notificationText', () => {
     });
     expect(notificationTarget(notification('5', { type: 'CONTENT_REMOVED', actor: undefined }))).toBeNull();
     expect(notificationTarget(notification('6', { type: 'LIKE', postId: undefined }))).toBeNull();
+    expect(notificationTarget(notification('7', { type: 'ACHIEVEMENT', actor: undefined }))).toEqual({
+      pathname: '/achievements',
+    });
   });
 
   it('labels every push switch but moderation notices', () => {
-    expect(Object.keys(SETTING_LABELS)).toHaveLength(6);
+    expect(Object.keys(SETTING_LABELS)).toHaveLength(7);
+    expect(Object.keys(SETTING_LABELS)).toContain('ACHIEVEMENT');
     expect(Object.keys(SETTING_LABELS)).not.toContain('CONTENT_REMOVED');
   });
 });

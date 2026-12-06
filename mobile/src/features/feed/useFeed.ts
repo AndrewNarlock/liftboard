@@ -12,6 +12,7 @@ import type { ApiFailure } from '@/api/errors';
 import type { Comment, CommentPage, CreatePostRequest, Post, PostPage } from '@/api/schema';
 
 import { myProfileQueryKey } from '../profile/useMyProfile';
+import { refreshProgress } from '../progress/useProgress';
 
 import {
   createComment,
@@ -110,7 +111,7 @@ export function useToggleLike() {
   });
 }
 
-/** Makes a post, then refreshes the feed and the author's profile. */
+/** Makes a post, then refreshes the feed, the author's profile and their badges. */
 export function useCreatePost() {
   const queryClient = useQueryClient();
   return useMutation<Post, ApiFailure, CreatePostRequest>({
@@ -118,6 +119,7 @@ export function useCreatePost() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: feedKeys.all });
       void queryClient.invalidateQueries({ queryKey: myProfileQueryKey });
+      refreshProgress(queryClient);
     },
   });
 }
