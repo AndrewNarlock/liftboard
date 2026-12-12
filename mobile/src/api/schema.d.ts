@@ -1197,6 +1197,50 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/users/me/exercises": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Exercises I can put in a routine
+         * @description The built-in starter list and the exercises you added, by name.
+         */
+        readonly get: operations["getMyExercises"];
+        readonly put?: never;
+        /**
+         * Add an exercise to my list
+         * @description Up to 100 of your own. The name must not already be in your list (case ignored).
+         */
+        readonly post: operations["createExercise"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/exercises/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Delete one of my exercises
+         * @description Built-in exercises cannot be deleted. Past workouts keep the name.
+         */
+        readonly delete: operations["deleteExercise"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/users/me/export": {
         readonly parameters: {
             readonly query?: never;
@@ -1348,6 +1392,75 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/users/me/routines": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * My routines
+         * @description Oldest first, with how many routines you can have (4 free, 50 with Premium).
+         */
+        readonly get: operations["getMyRoutines"];
+        readonly put?: never;
+        /**
+         * Make a routine
+         * @description 1 to 20 exercises with 1 to 10 planned sets each. Free accounts can have 4 routines, Premium accounts 50.
+         */
+        readonly post: operations["createRoutine"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/routines/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /** One of my routines */
+        readonly get: operations["getRoutine"];
+        /**
+         * Change one of my routines
+         * @description Replaces its name, exercises and sets. Workouts already saved from it do not change.
+         */
+        readonly put: operations["updateRoutine"];
+        readonly post?: never;
+        /**
+         * Delete one of my routines
+         * @description Workouts saved from it stay on the calendar.
+         */
+        readonly delete: operations["deleteRoutine"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/routines/{id}/draft": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Start a workout from a routine
+         * @description The routine's exercises and sets. Each set starts with the numbers from the last workout of this routine, when that set was done; otherwise with the routine's numbers.
+         */
+        readonly get: operations["getWorkoutDraft"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/users/me/showcase": {
         readonly parameters: {
             readonly query?: never;
@@ -1383,6 +1496,69 @@ export interface paths {
         readonly put: operations["setMyTimeZone"];
         readonly post?: never;
         readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/workouts": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * My workouts on one day
+         * @description In full, in the order they were saved.
+         */
+        readonly get: operations["getWorkoutDay"];
+        readonly put?: never;
+        /**
+         * Save a finished workout to my calendar
+         * @description From one of your routines, on your calendar day. A set with 0 reps was skipped. At most 10 workouts a day.
+         */
+        readonly post: operations["saveWorkout"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/workouts/calendar": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /** My workouts in a month */
+        readonly get: operations["getWorkoutCalendar"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/users/me/workouts/{id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /** One of my workouts */
+        readonly get: operations["getWorkout"];
+        /**
+         * Change one of my workouts
+         * @description Its day and sets. Give the sets of each of its exercises, in order; the exercises themselves stay the same.
+         */
+        readonly put: operations["updateWorkout"];
+        readonly post?: never;
+        /** Delete one of my workouts */
+        readonly delete: operations["deleteWorkout"];
         readonly options?: never;
         readonly head?: never;
         readonly patch?: never;
@@ -1785,6 +1961,13 @@ export interface components {
             readonly mine: boolean;
             readonly weightClass?: string;
         };
+        readonly CalendarWorkout: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            /** Format: date */
+            readonly performedOn: string;
+        };
         readonly Comment: {
             readonly author: components["schemas"]["PostAuthor"];
             readonly body: string;
@@ -1800,6 +1983,10 @@ export interface components {
         };
         readonly CreateCommentRequest: {
             readonly body: string;
+        };
+        readonly CreateExerciseRequest: {
+            /** @example Cable Fly */
+            readonly name: string;
         };
         readonly CreatePostRequest: {
             /** @enum {string} */
@@ -1838,6 +2025,30 @@ export interface components {
         readonly EmailRequest: {
             /** Format: email */
             readonly email: string;
+        };
+        readonly Exercise: {
+            readonly builtIn: boolean;
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+        };
+        readonly ExerciseInput: {
+            /** Format: uuid */
+            readonly exerciseId: string;
+            readonly sets: readonly components["schemas"]["SetInput"][];
+        };
+        readonly ExerciseList: {
+            readonly exercises: readonly components["schemas"]["Exercise"][];
+            /** Format: int32 */
+            readonly ownCount: number;
+            /** Format: int32 */
+            readonly ownLimit: number;
+        };
+        readonly ExerciseSets: {
+            /** Format: uuid */
+            readonly exerciseId?: string;
+            readonly name: string;
+            readonly sets: readonly components["schemas"]["WorkoutSet"][];
         };
         /** @description One rejected field in a request. */
         readonly FieldViolation: {
@@ -2246,6 +2457,45 @@ export interface components {
             readonly targetType: "POST" | "COMMENT" | "USER" | "LIFT";
             readonly username?: string;
         };
+        readonly Routine: {
+            readonly exercises: readonly components["schemas"]["ExerciseSets"][];
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            /** Format: date-time */
+            readonly updatedAt: string;
+        };
+        readonly RoutineList: {
+            /** Format: int32 */
+            readonly limit: number;
+            readonly premium: boolean;
+            readonly routines: readonly components["schemas"]["RoutineSummary"][];
+        };
+        readonly RoutineSummary: {
+            readonly exerciseNames: readonly string[];
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date */
+            readonly lastDoneOn?: string;
+            readonly name: string;
+            /** Format: int32 */
+            readonly setCount: number;
+        };
+        readonly SaveRoutineRequest: {
+            readonly exercises: readonly components["schemas"]["ExerciseInput"][];
+            /** @example Push Day */
+            readonly name: string;
+        };
+        readonly SaveWorkoutRequest: {
+            readonly exercises: readonly components["schemas"]["ExerciseInput"][];
+            /**
+             * Format: date
+             * @example 2026-12-07
+             */
+            readonly performedOn: string;
+            /** Format: uuid */
+            readonly routineId: string;
+        };
         readonly Session: {
             readonly accessToken: string;
             /** Format: date-time */
@@ -2261,6 +2511,15 @@ export interface components {
         readonly SetAvatarRequest: {
             /** Format: uuid */
             readonly uploadId: string;
+        };
+        readonly SetInput: {
+            /**
+             * Format: int32
+             * @example 8
+             */
+            readonly reps: number;
+            /** @example 60 */
+            readonly weightKg: number;
         };
         readonly ShowcaseRequest: {
             readonly keys: readonly string[];
@@ -2349,6 +2608,14 @@ export interface components {
             /** @enum {string} */
             readonly unitPreference?: "KG" | "LB";
         };
+        readonly UpdateWorkoutRequest: {
+            readonly exercises: readonly components["schemas"]["WorkoutSetsInput"][];
+            /**
+             * Format: date
+             * @example 2026-12-07
+             */
+            readonly performedOn: string;
+        };
         readonly UploadTicket: {
             /** Format: date-time */
             readonly expiresAt: string;
@@ -2372,6 +2639,40 @@ export interface components {
             readonly code: string;
             readonly label: string;
         };
+        readonly Workout: {
+            readonly exercises: readonly components["schemas"]["ExerciseSets"][];
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            /** Format: date */
+            readonly performedOn: string;
+            /** Format: uuid */
+            readonly routineId?: string;
+        };
+        readonly WorkoutCalendar: {
+            /** @example 2026-12 */
+            readonly month: string;
+            readonly workouts: readonly components["schemas"]["CalendarWorkout"][];
+        };
+        readonly WorkoutDay: {
+            /** Format: date */
+            readonly date: string;
+            readonly workouts: readonly components["schemas"]["Workout"][];
+        };
+        readonly WorkoutDraft: {
+            readonly exercises: readonly components["schemas"]["ExerciseSets"][];
+            readonly name: string;
+            /** Format: uuid */
+            readonly routineId: string;
+        };
+        readonly WorkoutSet: {
+            /** Format: int32 */
+            readonly reps: number;
+            readonly weightKg: number;
+        };
+        readonly WorkoutSetsInput: {
+            readonly sets: readonly components["schemas"]["SetInput"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -2394,14 +2695,20 @@ export type BoardRow = components['schemas']['BoardRow'];
 export type BodyWeight = components['schemas']['BodyWeight'];
 export type BodyWeightRequest = components['schemas']['BodyWeightRequest'];
 export type Bracket = components['schemas']['Bracket'];
+export type CalendarWorkout = components['schemas']['CalendarWorkout'];
 export type Comment = components['schemas']['Comment'];
 export type CommentPage = components['schemas']['CommentPage'];
 export type CreateCommentRequest = components['schemas']['CreateCommentRequest'];
+export type CreateExerciseRequest = components['schemas']['CreateExerciseRequest'];
 export type CreatePostRequest = components['schemas']['CreatePostRequest'];
 export type CreateUploadRequest = components['schemas']['CreateUploadRequest'];
 export type DataExport = components['schemas']['DataExport'];
 export type DivisionWeightClasses = components['schemas']['DivisionWeightClasses'];
 export type EmailRequest = components['schemas']['EmailRequest'];
+export type Exercise = components['schemas']['Exercise'];
+export type ExerciseInput = components['schemas']['ExerciseInput'];
+export type ExerciseList = components['schemas']['ExerciseList'];
+export type ExerciseSets = components['schemas']['ExerciseSets'];
 export type FieldViolation = components['schemas']['FieldViolation'];
 export type FollowSuggestion = components['schemas']['FollowSuggestion'];
 export type FollowSuggestions = components['schemas']['FollowSuggestions'];
@@ -2446,8 +2753,14 @@ export type RefreshRequest = components['schemas']['RefreshRequest'];
 export type Relationship = components['schemas']['Relationship'];
 export type ReportGymRequest = components['schemas']['ReportGymRequest'];
 export type ReportRequest = components['schemas']['ReportRequest'];
+export type Routine = components['schemas']['Routine'];
+export type RoutineList = components['schemas']['RoutineList'];
+export type RoutineSummary = components['schemas']['RoutineSummary'];
+export type SaveRoutineRequest = components['schemas']['SaveRoutineRequest'];
+export type SaveWorkoutRequest = components['schemas']['SaveWorkoutRequest'];
 export type Session = components['schemas']['Session'];
 export type SetAvatarRequest = components['schemas']['SetAvatarRequest'];
+export type SetInput = components['schemas']['SetInput'];
 export type ShowcaseRequest = components['schemas']['ShowcaseRequest'];
 export type SignupRequest = components['schemas']['SignupRequest'];
 export type SocialProfile = components['schemas']['SocialProfile'];
@@ -2460,9 +2773,16 @@ export type SuggestGymRequest = components['schemas']['SuggestGymRequest'];
 export type TimeZoneRequest = components['schemas']['TimeZoneRequest'];
 export type UnreadNotificationCount = components['schemas']['UnreadNotificationCount'];
 export type UpdateProfileRequest = components['schemas']['UpdateProfileRequest'];
+export type UpdateWorkoutRequest = components['schemas']['UpdateWorkoutRequest'];
 export type UploadTicket = components['schemas']['UploadTicket'];
 export type VerifySignupRequest = components['schemas']['VerifySignupRequest'];
 export type WeightClassOption = components['schemas']['WeightClassOption'];
+export type Workout = components['schemas']['Workout'];
+export type WorkoutCalendar = components['schemas']['WorkoutCalendar'];
+export type WorkoutDay = components['schemas']['WorkoutDay'];
+export type WorkoutDraft = components['schemas']['WorkoutDraft'];
+export type WorkoutSet = components['schemas']['WorkoutSet'];
+export type WorkoutSetsInput = components['schemas']['WorkoutSetsInput'];
 export type $defs = Record<string, never>;
 export interface operations {
     readonly adminAuditLog: {
@@ -5007,6 +5327,106 @@ export interface operations {
             };
         };
     };
+    readonly getMyExercises: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The exercises. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ExerciseList"];
+                };
+            };
+        };
+    };
+    readonly createExercise: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreateExerciseRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The new exercise. */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Exercise"];
+                };
+            };
+            /** @description The name is blank or longer than 40 characters. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The name is taken, or you have 100 exercises already. */
+            readonly 409: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly deleteExercise: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The exercise was deleted. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such exercise among yours. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description A routine still uses it. */
+            readonly 409: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     readonly exportMyData: {
         readonly parameters: {
             readonly query?: never;
@@ -5220,6 +5640,203 @@ export interface operations {
             };
         };
     };
+    readonly getMyRoutines: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The routines. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["RoutineList"];
+                };
+            };
+        };
+    };
+    readonly createRoutine: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SaveRoutineRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The new routine. */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Routine"];
+                };
+            };
+            /** @description A value was not accepted, or an exercise is not yours. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description You are at your routine limit. */
+            readonly 409: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getRoutine: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The routine. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Routine"];
+                };
+            };
+            /** @description No such routine among yours. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly updateRoutine: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SaveRoutineRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The routine afterwards. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Routine"];
+                };
+            };
+            /** @description A value was not accepted, or an exercise is not yours. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such routine among yours. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly deleteRoutine: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The routine was deleted. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such routine among yours. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getWorkoutDraft: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The workout to fill in. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["WorkoutDraft"];
+                };
+            };
+            /** @description No such routine among yours. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     readonly setShowcase: {
         readonly parameters: {
             readonly query?: never;
@@ -5275,6 +5892,222 @@ export interface operations {
             };
             /** @description Not a known IANA time zone. */
             readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getWorkoutDay: {
+        readonly parameters: {
+            readonly query: {
+                /**
+                 * @description YYYY-MM-DD
+                 * @example 2026-12-07
+                 */
+                readonly date: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The day's workouts. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["WorkoutDay"];
+                };
+            };
+            /** @description The date is not YYYY-MM-DD. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly saveWorkout: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SaveWorkoutRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The saved workout. */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Workout"];
+                };
+            };
+            /** @description A value or the day was not accepted, an exercise is not yours, or the day has 10 workouts already. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such routine among yours. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getWorkoutCalendar: {
+        readonly parameters: {
+            readonly query: {
+                /**
+                 * @description YYYY-MM
+                 * @example 2026-12
+                 */
+                readonly month: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The workouts by day. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["WorkoutCalendar"];
+                };
+            };
+            /** @description The month is not YYYY-MM between 2000 and 2100. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly getWorkout: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The workout. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Workout"];
+                };
+            };
+            /** @description No such workout among yours. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly updateWorkout: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["UpdateWorkoutRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description The workout afterwards. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Workout"];
+                };
+            };
+            /** @description A value or the day was not accepted, or the number of exercises does not match. */
+            readonly 400: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No such workout among yours. */
+            readonly 404: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/problem+json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readonly deleteWorkout: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The workout was deleted. */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such workout among yours. */
+            readonly 404: {
                 headers: {
                     readonly [name: string]: unknown;
                 };

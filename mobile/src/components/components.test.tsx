@@ -8,8 +8,61 @@ import { IconButton } from './IconButton';
 import { NumberStepper, stepValue } from './NumberStepper';
 import { Screen } from './Screen';
 import { SheetBar } from './SheetBar';
-import { TabBar, type TabBarProps } from './TabBar';
+import { isTrackerTab, TabBar, type TabBarProps } from './TabBar';
 import { WeightText } from './WeightText';
+
+describe('TabBar in the workout tracker', () => {
+  const routes = ['map', 'feed', 'notifications', 'profile', 'routines', 'calendar'].map((name) => ({
+    key: `${name}-key`,
+    name,
+    params: undefined,
+  }));
+
+  async function renderAt(index: number) {
+    const navigateToTab = jest.fn();
+    const props = {
+      state: { index, routes },
+      emitter: { emit: jest.fn(() => ({ defaultPrevented: false })) },
+      navigateToTab,
+      insets: { top: 0, right: 0, bottom: 34, left: 0 },
+      unread: 0,
+      onLogPress: jest.fn(),
+    } as unknown as TabBarProps;
+    await render(<TabBar {...props} />);
+    return navigateToTab;
+  }
+
+  it('hides the tracker tabs until the tracker is open', async () => {
+    await renderAt(3);
+    expect(await screen.findByRole('tab', { name: 'Map' })).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Feed' })).toBeOnTheScreen();
+    expect(screen.queryByRole('tab', { name: 'Routines' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Calendar' })).toBeNull();
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+  });
+
+  it('puts Routines and Calendar in place of Map and Feed while one of them is open', async () => {
+    const navigateToTab = await renderAt(4);
+    expect(await screen.findByRole('tab', { name: 'Routines' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Calendar' })).not.toBeSelected();
+    expect(screen.queryByRole('tab', { name: 'Map' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Feed' })).toBeNull();
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Calendar' }));
+    expect(navigateToTab).toHaveBeenCalledWith('calendar-key');
+    // Inbox and You stay, and tapping one leaves the tracker.
+    await fireEvent.press(screen.getByRole('tab', { name: 'You' }));
+    expect(navigateToTab).toHaveBeenCalledWith('profile-key');
+  });
+
+  it('knows which tabs belong to the tracker', () => {
+    expect(isTrackerTab('routines')).toBe(true);
+    expect(isTrackerTab('calendar')).toBe(true);
+    expect(isTrackerTab('map')).toBe(false);
+    expect(isTrackerTab(undefined)).toBe(false);
+  });
+});
 
 describe('TabBar', () => {
   const routes = ['map', 'feed', 'notifications', 'profile'].map((name) => ({ key: `${name}-key`, name, params: undefined }));

@@ -14,6 +14,6 @@ To add one:
    example `user-plus.png`.
 3. Add it to the `SOURCES` list in `src/components/Icon.tsx`.
 
-Icons: arrow-up, barbell, bell, check, chevron-down, chevron-left, chevron-right, close, comment,
-edit, feed, heart, heart-filled, locate, map, minus, moon, more, phone, pin, plus, search, settings,
-sliders, sun, trophy, user, user-plus.
+Icons: arrow-up, barbell, bell, calendar, check, chevron-down, chevron-left, chevron-right, clipboard,
+close, comment, edit, feed, heart, heart-filled, locate, map, minus, moon, more, phone, pin, plus,
+search, settings, sliders, sun, trophy, user, user-plus.

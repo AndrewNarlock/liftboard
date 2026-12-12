@@ -11,7 +11,24 @@ const TABS: Readonly<Record<string, { readonly label: string; readonly icon: Ico
   feed: { label: 'Feed', icon: 'feed' },
   notifications: { label: 'Inbox', icon: 'bell' },
   profile: { label: 'You', icon: 'user' },
+  routines: { label: 'Routines', icon: 'clipboard' },
+  calendar: { label: 'Calendar', icon: 'calendar' },
 };
+
+/** The two tabs left of the Log button: Map and Feed, or the tracker's tabs while one of those is open. */
+const NORMAL_LEFT = ['map', 'feed'] as const;
+const TRACKER_LEFT = ['routines', 'calendar'] as const;
+/** The two tabs right of the Log button. */
+const RIGHT = ['notifications', 'profile'] as const;
+
+/**
+ * Whether the bar is in tracker mode: Routines or Calendar is the open tab.
+ *
+ * @param routeName the open tab's route name
+ */
+export function isTrackerTab(routeName: string | undefined): boolean {
+  return routeName === 'routines' || routeName === 'calendar';
+}
 
 /** Props for {@link TabBar}: the navigator's props, plus the Log button and the unread count. */
 export interface TabBarProps extends Pick<BottomTabBarProps, 'state' | 'emitter' | 'navigateToTab' | 'insets'> {
@@ -23,14 +40,20 @@ export interface TabBarProps extends Pick<BottomTabBarProps, 'state' | 'emitter'
 
 /**
  * The bottom bar: Map and Feed, a round Log button in the middle, then Inbox and You. The Log button
- * is not a tab; it opens the lift logger over whatever tab is showing.
+ * is not a tab; it opens the lift logger over whatever tab is showing. While the workout tracker is
+ * open (docs/PLAN.md section 19), Routines and Calendar take the places of Map and Feed; tapping
+ * Inbox or You leaves it.
  */
 export function TabBar({ state, emitter, navigateToTab, insets, onLogPress, unread }: TabBarProps) {
   const { colors } = useTheme();
-  const routes = state.routes.filter((route) => route.name in TABS);
-  const focusedKey = state.routes[state.index]?.key;
+  const current = state.routes[state.index];
+  const focusedKey = current?.key;
+  const byName = (names: readonly string[]) =>
+    names.map((name) => state.routes.find((route) => route.name === name)).filter((route) => route !== undefined);
+  const left = byName(isTrackerTab(current?.name) ? TRACKER_LEFT : NORMAL_LEFT);
+  const right = byName(RIGHT);
 
-  const renderTab = (route: (typeof routes)[number]) => {
+  const renderTab = (route: (typeof state.routes)[number]) => {
     const tab = TABS[route.name] as (typeof TABS)[string];
     const focused = route.key === focusedKey;
     const badge = route.name === 'notifications' ? unread : 0;
@@ -68,7 +91,7 @@ export function TabBar({ state, emitter, navigateToTab, insets, onLogPress, unre
       accessibilityRole="tablist"
       style={[styles.bar, { backgroundColor: colors.background, borderTopColor: colors.divider, paddingBottom: Math.max(insets.bottom, 8) }]}
     >
-      {routes.slice(0, 2).map(renderTab)}
+      {left.map(renderTab)}
       <View style={styles.tab}>
         <Pressable
           accessibilityRole="button"
@@ -79,7 +102,7 @@ export function TabBar({ state, emitter, navigateToTab, insets, onLogPress, unre
           <Icon name="plus" color={colors.onPrimary} size={26} />
         </Pressable>
       </View>
-      {routes.slice(2).map(renderTab)}
+      {right.map(renderTab)}
     </View>
   );
 }

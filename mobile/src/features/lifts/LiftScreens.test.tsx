@@ -348,6 +348,8 @@ describe('PublicProfileScreen', () => {
     expect(screen.getByText('Women')).toBeOnTheScreen();
     expect(screen.getByText('Pulls heavy.')).toBeOnTheScreen();
     expect(await screen.findByText('No gym records yet.')).toBeOnTheScreen();
+    // The workout tracker is private: no Tracker button on anyone else's profile.
+    expect(screen.queryByRole('button', { name: 'Tracker' })).toBeNull();
   });
 
   it('keeps a private profile private', async () => {

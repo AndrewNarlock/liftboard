@@ -12,7 +12,7 @@ import { Badge } from './Badge';
 import { badgeArt, burstAngles, bySection, goalFraction, goalText, levelProgress, shareText, TIER_LOOKS } from './badgeRules';
 import { CelebrationOverlay } from './CelebrationOverlay';
 import { ShowcaseRow } from './ShowcaseRow';
-import { deviceTimeZone } from './useProgress';
+import { deviceTimeZone, useTimeZoneSync } from './useProgress';
 
 const ME = { id: 'u1', username: 'sam_lifts', unitPreference: 'KG', profileVisibility: 'PUBLIC' };
 const LEVEL = { level: 4, totalXp: 600, levelStartXp: 387, nextLevelXp: 580 + 207 };
@@ -116,6 +116,19 @@ describe('badge rules', () => {
 
   it('reads the phone’s time zone', () => {
     expect(typeof deviceTimeZone()).toBe('string');
+  });
+
+  it('sends the phone’s time zone once when the signed-in app starts, ignoring failures', async () => {
+    const fetchMock = mockApi({ 'PUT /api/v1/users/me/time-zone': () => jsonResponse(500, { code: 'INTERNAL_ERROR', status: 500 }) });
+    function SyncTimeZone() {
+      useTimeZoneSync();
+      return null;
+    }
+    await renderWithProviders(<SyncTimeZone />);
+
+    await waitFor(() => expect(requestTo(fetchMock, 'PUT', '/api/v1/users/me/time-zone')).toBeDefined());
+    const body = JSON.parse(await (requestTo(fetchMock, 'PUT', '/api/v1/users/me/time-zone') as Request).text());
+    expect(body).toEqual({ timeZone: deviceTimeZone() });
   });
 });
 

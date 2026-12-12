@@ -116,6 +116,14 @@ describe('ProfileScreen', () => {
     expect(router.push).toHaveBeenCalledWith('/people/search');
   });
 
+  it('opens the workout tracker from the Tracker button', async () => {
+    profileBackend(PROFILE);
+    await renderWithProviders(<ProfileScreen />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Tracker' }));
+    expect(router.navigate).toHaveBeenCalledWith('/routines');
+  });
+
   it('switches between lifts and posts, and shows follow requests', async () => {
     profileBackend({ ...PROFILE, pendingFollowRequests: 2 });
     await renderWithProviders(<ProfileScreen />);

@@ -51,6 +51,9 @@ export default function SignedInLayout() {
         <Stack.Screen name="report" options={{ title: 'Report' }} />
         <Stack.Screen name="achievements/index" options={{ title: 'Achievements' }} />
         <Stack.Screen name="achievements/[username]" options={{ title: 'Achievements' }} />
+        <Stack.Screen name="training/routine" options={{ title: 'Routine' }} />
+        <Stack.Screen name="training/workout" options={{ title: 'Workout' }} />
+        <Stack.Screen name="training/day" options={{ title: 'Workouts' }} />
       </Stack>
       <CelebrationOverlay />
     </>

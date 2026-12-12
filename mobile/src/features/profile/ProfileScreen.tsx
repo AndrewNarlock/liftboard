@@ -26,8 +26,9 @@ type Section = 'LIFTS' | 'POSTS';
 
 /**
  * The signed-in user's profile: picture (always the default one while profile pictures are off;
- * docs/PLAN.md section 16), name, level, bio and division, follow counts, then the badges picked
- * for show and a link to every badge (section 18), follow counts and requests, a tile per lift, gym
+ * docs/PLAN.md section 16), name, level, bio and division, follow counts, the Tracker button that
+ * opens your private workout tracker (section 19; only here, never on someone else's profile), then
+ * the badges picked for show and a link to every badge (section 18), follow requests, a tile per lift, gym
  * records, then recent lifts or posts. Finding lifters, editing the profile and settings sit at the
  * top right.
  */
@@ -81,6 +82,7 @@ export function ProfileScreen() {
         canOpen
         isSelf
       />
+      <PrimaryButton label="Tracker" icon="calendar" variant="secondary" onPress={() => router.navigate('/routines')} />
       <ShowcaseRow
         showcase={progress.data?.showcase ?? []}
         username={profile.username}

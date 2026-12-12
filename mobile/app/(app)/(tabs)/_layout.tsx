@@ -6,8 +6,10 @@ import { useUnreadCount } from '@/features/notifications/useNotifications';
 import { useTheme } from '@/theme';
 
 /**
- * The four main screens behind the bottom bar. Each draws its own large title, so the tabs have no
+ * The main screens behind the bottom bar. Each draws its own large title, so the tabs have no
  * header. The round button in the middle of the bar opens the lift logger over the current tab.
+ * Routines and Calendar are the workout tracker's tabs; the bar shows them in place of Map and Feed
+ * only while one of them is open.
  */
 export default function TabsLayout() {
   const { colors } = useTheme();
@@ -30,6 +32,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="feed" options={{ title: 'Feed' }} />
       <Tabs.Screen name="notifications" options={{ title: 'Inbox' }} />
       <Tabs.Screen name="profile" options={{ title: 'You' }} />
+      <Tabs.Screen name="routines" options={{ title: 'Routines' }} />
+      <Tabs.Screen name="calendar" options={{ title: 'Calendar' }} />
     </Tabs>
   );
 }
