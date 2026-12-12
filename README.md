@@ -3,18 +3,41 @@
 A mobile app where lifters log lifts at real gyms and compete on per-gym leaderboards, like Strava
 segments for lifting. (LiftBoard is a working name.)
 
-**Status:** Phases 1 to 4 are done and tested on an Android phone: accounts and profiles, the gym
-map, lifts and leaderboards, and the feed and social side (follows, friends, blocks, posts, likes,
-comments, the Following, Friends and Nearby tabs). Phase 5 (moderation and notifications: reports,
-a slur and spam filter, a moderators' admin page at `/admin/`, bans, the audit trail, and in-app
-notifications with batched pushes) is built, passes its automated tests, and was tested on a phone with the
-Phase 4 post audience choice. Since Phase 2 the app needs a development build instead of
-Expo Go ([mobile/README.md](mobile/README.md)). The full plan is in [docs/PLAN.md](docs/PLAN.md).
+## What it does
 
-## Run it in five minutes
+- **Gym map.** Real gyms from OpenStreetMap. The app opens on the map.
+- **Leaderboards.** Each gym has boards for squat, bench and deadlift, ranked by the weight lifted
+  and then reps. Filters cover division, age group, weight class, time range and "My bracket". A "Beat this"
+  card shows the lift to beat.
+- **Feed and social.** Record posts and text posts, likes and comments, follows, friends, blocks and
+  private profiles.
+- **Moderation and notifications.** Reports, a slur and spam filter, reversible bans, an admin page
+  at `/admin/` with a second factor, an audit trail, and in-app notifications with batched pushes.
+- **Levels, XP and achievements.** 59 badges, an achievements page and a three-badge showcase on
+  the profile.
+- **Workout tracker.** A private tracker on your own profile, with routines, saved exercises and a
+  month calendar.
+- **Themes.** Light and dark.
 
-You need Git, a JDK (17 or newer), Node.js 24, and a database: either Docker Desktop, or PostgreSQL
-16 with PostGIS installed directly ([backend/README.md](backend/README.md#running-without-docker)).
+Lift videos (Phase 7) and the Premium subscription that unlocks verification (Phase 8) are not
+built yet. Until then every lift is unverified, and the app shows only the Unverified board.
+
+## Status
+
+Phases 0 to 5 are done and tested on an Android phone. Phase 6 (hardening and release) is in
+progress. All the free hardening work is done, and the project is paused before deployment: no
+server, domain, store accounts or paid services yet. Still open in Phase 6: a board slowdown seen
+on the seed data, and the release report. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+
+## Run it
+
+You need:
+
+- Git
+- a JDK, version 17 or newer (Gradle downloads Java 21 itself)
+- Node.js 24
+- a database: either Docker Desktop, or PostgreSQL 16 with PostGIS installed directly (see
+  [backend/README.md](backend/README.md#running-without-docker))
 
 ```bash
 # 1. Backend and database (API on http://localhost:8080)
@@ -28,21 +51,21 @@ npm install
 npm start
 ```
 
-Open the LiftBoard development build on your phone and scan the QR code (a phone needs a
-development build and two settings so it can reach your computer; see
-[mobile/README.md](mobile/README.md)). After you sign in, the app opens on the gym map.
+The app needs a development build. It does not open in Expo Go. Install the build on your phone
+and scan the QR code. [mobile/README.md](mobile/README.md) explains how to make the build and the
+settings that let the phone reach your computer.
 
-Check the backend by hand: `curl http://localhost:8080/api/v1/health`
+To check the backend by hand, run `curl http://localhost:8080/api/v1/health`.
+
+On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 ## Test it
 
 ```bash
-cd backend && ./gradlew check        # unit + integration tests + coverage gate (integration needs a database)
+cd backend && ./gradlew test         # fast tests, no database
+cd backend && ./gradlew check        # unit + integration tests + coverage gate (needs a database)
 cd mobile  && npm run typecheck && npm run lint && npm run test:ci
 ```
-
-On Windows use `gradlew.bat` in place of `./gradlew`. `./gradlew test` runs the backend tests that
-need no database.
 
 ## What is where
 
@@ -51,34 +74,46 @@ backend/   Spring Boot API and worker (Java 21), organized by feature
 mobile/    Expo app (TypeScript)
 infra/     Docker Compose files, Caddy config, deploy script
 tools/     API type generator, gym import, seed data, load tests
-docs/      PLAN.md, architecture.md, api/openapi.json, adr/ (decisions), runbooks/
-.github/   CI workflows
+docs/      the plan, architecture, security, API contract, decisions, runbooks, legal drafts
+.github/   CI and security scan workflows
 ```
 
-Start with [docs/architecture.md](docs/architecture.md) for how the pieces fit, and
-[docs/adr/](docs/adr/) for why they are the way they are.
+Useful docs:
+
+- [docs/architecture.md](docs/architecture.md): how the pieces fit together
+- [docs/adr/](docs/adr/): why things are the way they are (one record per decision)
+- [docs/security.md](docs/security.md): the security model
+- [docs/runbooks/](docs/runbooks/): deploy, outage, leaked secret and moderation
+- [docs/legal/](docs/legal/): drafts of the privacy policy and terms (a lawyer must review them
+  before launch)
+- [docs/store-checklist.md](docs/store-checklist.md): what the app stores need before submission
+
+## Decisions still open
+
+- App name and domain. The app identifier is `com.liftboard.app` for now. It can change freely
+  until the first store submission.
+- First launch city and gyms.
+
+The other big decisions are settled. Accounts are built in-house
+([ADR 0006](docs/adr/0006-in-house-authentication.md)). Users must be 18 or older. Boards rank by
+the weight lifted, for the big three lifts only ([ADR 0020](docs/adr/0020-rank-by-weight-big-three-open-is-everyone.md)).
+Lift videos are the only upload, and only for Premium
+([ADR 0018](docs/adr/0018-upload-rules.md)).
+
+## Testing on iPhone from Windows
+
+Windows cannot run the iOS simulator. An iPhone needs an iOS build from Expo's cloud build service
+(EAS), installed through TestFlight. iPhone testing is planned for the end of the project.
 
 ## Working on it
 
 - Work happens one phase at a time, in the order of section 10 of the plan. `CLAUDE.md` holds the
-  working agreements and the current phase. To start the next phase with Claude Code:
+  working agreements and the current phase. To start a phase with Claude Code:
 
-  > Read CLAUDE.md and docs/PLAN.md. We are on Phase 1. Do only that phase.
+  > Read CLAUDE.md and docs/PLAN.md. We are on Phase N. Do only that phase.
 
 - Every feature ships with tests. CI must be green before merging.
-- No secrets in the repo. `.env.example` lists the settings; real values live in `.env` files that
-  Git ignores, and in GitHub Actions secrets.
-- Changing the API: change the code, run `./gradlew integrationTest -PupdateOpenApi` in `backend/`,
-  then `npm run generate:api` in `mobile/`, and commit all three.
-
-## Testing on iPhone from Windows
-
-Windows cannot run the iOS simulator. Since Phase 2 the app needs native code, so an iPhone needs
-an iOS build from Expo's cloud build service (EAS), installed through TestFlight. iPhone testing is
-planned for the end of the project.
-
-## Decisions still open
-
-Listed in section 11 of the plan: app name and domain, first launch city, and the subscription
-policy. Auth is decided: built in-house ([ADR 0006](docs/adr/0006-in-house-authentication.md)). The app
-identifier is `com.liftboard.app` for now; it can change freely until the first store submission.
+- No secrets in the repo. `.env.example` lists the settings. Real values live in `.env` files,
+  which Git ignores, and in GitHub Actions secrets.
+- To change the API: change the code, run `./gradlew integrationTest -PupdateOpenApi` in
+  `backend/`, then `npm run generate:api` in `mobile/`, and commit all three.
