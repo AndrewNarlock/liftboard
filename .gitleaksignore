@@ -2,4 +2,4 @@
 # Explain every entry. Never add a real secret here: rotate it instead (docs/runbooks/leaked-secret.md).
 
 # The RFC 6238 test vector (base32 of "12345678901234567890") in a TOTP unit test, not a key.
-c6f2f848fbe3e3185b6df9488cde1dc8c8042cfe:backend/src/test/java/com/liftboard/auth/domain/TotpTest.java:generic-api-key:97
+cbb3731bb3055390087274836a4387e4cdd44239:backend/src/test/java/com/liftboard/auth/domain/TotpTest.java:generic-api-key:97
