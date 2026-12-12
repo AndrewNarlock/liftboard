@@ -157,3 +157,8 @@ liftboard:
     premium-achievements: ${LIFTBOARD_PREMIUM_ACHIEVEMENTS:false}
     # The public launch date (yyyy-mm-dd), for Founding Lifter. Until it is set, nobody earns it.
     launch-date: ${LIFTBOARD_LAUNCH_DATE:}
+  training:
+    # The workout tracker (docs/PLAN.md section 19, docs/adr/0022): how many routines an account
+    # can have. Nobody has Premium until subscriptions exist (Phase 8).
+    free-routines: 4
+    premium-routines: 50

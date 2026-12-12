@@ -128,6 +128,7 @@ src/test/java/com/liftboard/
 | `GET /api/v1/users/me/progress`; `POST /users/me/progress/seen` | signed in | My level, and new badges and level-ups to celebrate once |
 | `GET /api/v1/users/{username}/achievements` | signed in; badges of private profiles only to followers | Level, showcase and badges (every badge with progress on my own page) |
 | `PUT /api/v1/users/me/showcase`, `/users/me/time-zone` | signed in | Pick up to 3 earned badges to show; send the phone's time zone |
+| `/api/v1/users/me/exercises`, `/routines`, `/workouts` (and `/{id}`, `/routines/{id}/draft`, `/workouts/calendar`) | signed in; your own data only | The private workout tracker: exercises, routines (4 free, 50 Premium), workouts on a calendar (ADR 0022) |
 | `POST /api/v1/admin/auth/sign-in` | public, 10 per IP per 15 min | Staff sign-in: password plus authenticator code |
 | `/api/v1/admin/**` | staff tokens only; the audit log needs the admin role | The admin page's API: queue, actions, users, gym submissions, audit log |
 | `GET /admin/` | public page; its API needs a staff token | The moderators' admin page |

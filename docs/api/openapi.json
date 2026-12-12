@@ -40,6 +40,9 @@
     "description" : "Profiles, settings, account deletion and data export",
     "name" : "Users"
   }, {
+    "description" : "Your private workout tracker: exercises, routines and a workout calendar",
+    "name" : "Training"
+  }, {
     "description" : "The moderators' admin page. Staff tokens only.",
     "name" : "Admin"
   }, {
@@ -3301,6 +3304,125 @@
         "tags" : [ "Users" ]
       }
     },
+    "/api/v1/users/me/exercises" : {
+      "get" : {
+        "description" : "The built-in starter list and the exercises you added, by name.",
+        "operationId" : "getMyExercises",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExerciseList"
+                }
+              }
+            },
+            "description" : "The exercises."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Exercises I can put in a routine",
+        "tags" : [ "Training" ]
+      },
+      "post" : {
+        "description" : "Up to 100 of your own. The name must not already be in your list (case ignored).",
+        "operationId" : "createExercise",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateExerciseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Exercise"
+                }
+              }
+            },
+            "description" : "The new exercise."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The name is blank or longer than 40 characters."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The name is taken, or you have 100 exercises already."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Add an exercise to my list",
+        "tags" : [ "Training" ]
+      }
+    },
+    "/api/v1/users/me/exercises/{id}" : {
+      "delete" : {
+        "description" : "Built-in exercises cannot be deleted. Past workouts keep the name.",
+        "operationId" : "deleteExercise",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The exercise was deleted."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such exercise among yours."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A routine still uses it."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Delete one of my exercises",
+        "tags" : [ "Training" ]
+      }
+    },
     "/api/v1/users/me/export" : {
       "get" : {
         "operationId" : "exportMyData",
@@ -3561,6 +3683,256 @@
         "tags" : [ "Progress" ]
       }
     },
+    "/api/v1/users/me/routines" : {
+      "get" : {
+        "description" : "Oldest first, with how many routines you can have (4 free, 50 with Premium).",
+        "operationId" : "getMyRoutines",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoutineList"
+                }
+              }
+            },
+            "description" : "The routines."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "My routines",
+        "tags" : [ "Training" ]
+      },
+      "post" : {
+        "description" : "1 to 20 exercises with 1 to 10 planned sets each. Free accounts can have 4 routines, Premium accounts 50.",
+        "operationId" : "createRoutine",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveRoutineRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Routine"
+                }
+              }
+            },
+            "description" : "The new routine."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A value was not accepted, or an exercise is not yours."
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "You are at your routine limit."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Make a routine",
+        "tags" : [ "Training" ]
+      }
+    },
+    "/api/v1/users/me/routines/{id}" : {
+      "delete" : {
+        "description" : "Workouts saved from it stay on the calendar.",
+        "operationId" : "deleteRoutine",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The routine was deleted."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such routine among yours."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Delete one of my routines",
+        "tags" : [ "Training" ]
+      },
+      "get" : {
+        "operationId" : "getRoutine",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Routine"
+                }
+              }
+            },
+            "description" : "The routine."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such routine among yours."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "One of my routines",
+        "tags" : [ "Training" ]
+      },
+      "put" : {
+        "description" : "Replaces its name, exercises and sets. Workouts already saved from it do not change.",
+        "operationId" : "updateRoutine",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveRoutineRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Routine"
+                }
+              }
+            },
+            "description" : "The routine afterwards."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A value was not accepted, or an exercise is not yours."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such routine among yours."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Change one of my routines",
+        "tags" : [ "Training" ]
+      }
+    },
+    "/api/v1/users/me/routines/{id}/draft" : {
+      "get" : {
+        "description" : "The routine's exercises and sets. Each set starts with the numbers from the last workout of this routine, when that set was done; otherwise with the routine's numbers.",
+        "operationId" : "getWorkoutDraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkoutDraft"
+                }
+              }
+            },
+            "description" : "The workout to fill in."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such routine among yours."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Start a workout from a routine",
+        "tags" : [ "Training" ]
+      }
+    },
     "/api/v1/users/me/showcase" : {
       "put" : {
         "description" : "Up to 3 earned badges, in the order to show them. An empty list clears the showcase.",
@@ -3632,6 +4004,277 @@
         },
         "summary" : "Set my time zone",
         "tags" : [ "Progress" ]
+      }
+    },
+    "/api/v1/users/me/workouts" : {
+      "get" : {
+        "description" : "In full, in the order they were saved.",
+        "operationId" : "getWorkoutDay",
+        "parameters" : [ {
+          "description" : "YYYY-MM-DD",
+          "example" : "2026-12-07",
+          "in" : "query",
+          "name" : "date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkoutDay"
+                }
+              }
+            },
+            "description" : "The day's workouts."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The date is not YYYY-MM-DD."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "My workouts on one day",
+        "tags" : [ "Training" ]
+      },
+      "post" : {
+        "description" : "From one of your routines, on your calendar day. A set with 0 reps was skipped. At most 10 workouts a day.",
+        "operationId" : "saveWorkout",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SaveWorkoutRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description" : "The saved workout."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A value or the day was not accepted, an exercise is not yours, or the day has 10 workouts already."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such routine among yours."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Save a finished workout to my calendar",
+        "tags" : [ "Training" ]
+      }
+    },
+    "/api/v1/users/me/workouts/calendar" : {
+      "get" : {
+        "operationId" : "getWorkoutCalendar",
+        "parameters" : [ {
+          "description" : "YYYY-MM",
+          "example" : "2026-12",
+          "in" : "query",
+          "name" : "month",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^(20[0-9]{2}|2100)-(0[1-9]|1[0-2])$"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkoutCalendar"
+                }
+              }
+            },
+            "description" : "The workouts by day."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "The month is not YYYY-MM between 2000 and 2100."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "My workouts in a month",
+        "tags" : [ "Training" ]
+      }
+    },
+    "/api/v1/users/me/workouts/{id}" : {
+      "delete" : {
+        "operationId" : "deleteWorkout",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "The workout was deleted."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such workout among yours."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Delete one of my workouts",
+        "tags" : [ "Training" ]
+      },
+      "get" : {
+        "operationId" : "getWorkout",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description" : "The workout."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such workout among yours."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "One of my workouts",
+        "tags" : [ "Training" ]
+      },
+      "put" : {
+        "description" : "Its day and sets. Give the sets of each of its exercises, in order; the exercises themselves stay the same.",
+        "operationId" : "updateWorkout",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateWorkoutRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description" : "The workout afterwards."
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "A value or the day was not accepted, or the number of exercises does not match."
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "No such workout among yours."
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Change one of my workouts",
+        "tags" : [ "Training" ]
       }
     },
     "/api/v1/users/search" : {
@@ -4752,6 +5395,23 @@
         },
         "required" : [ "division", "mine" ]
       },
+      "CalendarWorkout" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "performedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "id", "name", "performedOn" ]
+      },
       "Comment" : {
         "type" : "object",
         "properties" : {
@@ -4800,6 +5460,18 @@
           }
         },
         "required" : [ "body" ]
+      },
+      "CreateExerciseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "example" : "Cable Fly",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
       },
       "CreatePostRequest" : {
         "type" : "object",
@@ -4895,6 +5567,79 @@
           }
         },
         "required" : [ "email" ]
+      },
+      "Exercise" : {
+        "type" : "object",
+        "properties" : {
+          "builtIn" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "builtIn", "id", "name" ]
+      },
+      "ExerciseInput" : {
+        "type" : "object",
+        "properties" : {
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SetInput"
+            },
+            "maxItems" : 10,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "exerciseId", "sets" ]
+      },
+      "ExerciseList" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Exercise"
+            }
+          },
+          "ownCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "ownLimit" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "exercises", "ownCount", "ownLimit" ]
+      },
+      "ExerciseSets" : {
+        "type" : "object",
+        "properties" : {
+          "exerciseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkoutSet"
+            }
+          }
+        },
+        "required" : [ "name", "sets" ]
       },
       "FieldViolation" : {
         "type" : "object",
@@ -5943,6 +6688,118 @@
         },
         "required" : [ "reason", "targetType" ]
       },
+      "Routine" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExerciseSets"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "exercises", "id", "name", "updatedAt" ]
+      },
+      "RoutineList" : {
+        "type" : "object",
+        "properties" : {
+          "limit" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "premium" : {
+            "type" : "boolean"
+          },
+          "routines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RoutineSummary"
+            }
+          }
+        },
+        "required" : [ "limit", "premium", "routines" ]
+      },
+      "RoutineSummary" : {
+        "type" : "object",
+        "properties" : {
+          "exerciseNames" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastDoneOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "setCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "exerciseNames", "id", "name", "setCount" ]
+      },
+      "SaveRoutineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExerciseInput"
+            },
+            "maxItems" : 20,
+            "minItems" : 1
+          },
+          "name" : {
+            "type" : "string",
+            "example" : "Push Day",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "exercises", "name" ]
+      },
+      "SaveWorkoutRequest" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExerciseInput"
+            },
+            "maxItems" : 20,
+            "minItems" : 1
+          },
+          "performedOn" : {
+            "type" : "string",
+            "format" : "date",
+            "example" : "2026-12-07"
+          },
+          "routineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "exercises", "performedOn", "routineId" ]
+      },
       "Session" : {
         "type" : "object",
         "properties" : {
@@ -5980,6 +6837,25 @@
           }
         },
         "required" : [ "uploadId" ]
+      },
+      "SetInput" : {
+        "type" : "object",
+        "properties" : {
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 8,
+            "maximum" : 100,
+            "minimum" : 0
+          },
+          "weightKg" : {
+            "type" : "number",
+            "example" : 60,
+            "maximum" : 1000,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "reps", "weightKg" ]
       },
       "ShowcaseRequest" : {
         "type" : "object",
@@ -6246,6 +7122,25 @@
           }
         }
       },
+      "UpdateWorkoutRequest" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkoutSetsInput"
+            },
+            "maxItems" : 20,
+            "minItems" : 1
+          },
+          "performedOn" : {
+            "type" : "string",
+            "format" : "date",
+            "example" : "2026-12-07"
+          }
+        },
+        "required" : [ "exercises", "performedOn" ]
+      },
       "UploadTicket" : {
         "type" : "object",
         "properties" : {
@@ -6307,6 +7202,111 @@
           }
         },
         "required" : [ "code", "label" ]
+      },
+      "Workout" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExerciseSets"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "performedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "routineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "exercises", "id", "name", "performedOn" ]
+      },
+      "WorkoutCalendar" : {
+        "type" : "object",
+        "properties" : {
+          "month" : {
+            "type" : "string",
+            "example" : "2026-12"
+          },
+          "workouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CalendarWorkout"
+            }
+          }
+        },
+        "required" : [ "month", "workouts" ]
+      },
+      "WorkoutDay" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "workouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Workout"
+            }
+          }
+        },
+        "required" : [ "date", "workouts" ]
+      },
+      "WorkoutDraft" : {
+        "type" : "object",
+        "properties" : {
+          "exercises" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExerciseSets"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "routineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "exercises", "name", "routineId" ]
+      },
+      "WorkoutSet" : {
+        "type" : "object",
+        "properties" : {
+          "reps" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "reps", "weightKg" ]
+      },
+      "WorkoutSetsInput" : {
+        "type" : "object",
+        "properties" : {
+          "sets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SetInput"
+            },
+            "maxItems" : 10,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "sets" ]
       }
     },
     "securitySchemes" : {
