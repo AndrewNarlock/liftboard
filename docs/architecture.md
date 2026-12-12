@@ -201,6 +201,7 @@ Packages under `com.liftboard` are features, plus two shared ones:
 | `moderation` | Reports, moderator actions, the admin page's API (Phase 5) |
 | `notifications` | In-app notifications, push devices and switches, push batching (Phase 5) |
 | `progress` | Levels, the XP ledger, achievements and the badge showcase (Phase 6, [ADR 0021](adr/0021-levels-xp-and-achievements.md)). Nothing depends on it; it reads other features' tables read-only and listens to their outbox events |
+| `training` | The private workout tracker: saved exercises, routines and workouts on a calendar (Phase 6, [ADR 0022](adr/0022-private-workout-tracker.md)). Nothing depends on it and it reads no other feature's tables; who has Premium comes from `common.account.PremiumStatus` |
 
 Inside a feature the layers are `api` (controllers, DTOs), `service` (use cases), `domain`
 (entities, rules) and `repository` (database access). `ArchitectureTest` enforces:

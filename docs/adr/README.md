@@ -26,5 +26,6 @@ To add one, copy `0000-template.md`, take the next number, and add it to this li
 | [0019](0019-tabs-theme-and-image-icons.md) | Bottom tabs from expo-router, a saved light or dark theme, icons as tinted images, a map style per theme |
 | [0020](0020-rank-by-weight-big-three-open-is-everyone.md) | Boards rank by the weight lifted, then reps; only squat, bench and deadlift; the open board is everyone; "my bracket"; the card follows the board's filters |
 | [0021](0021-levels-xp-and-achievements.md) | Levels to 999, an XP ledger, achievements defined in code and a 3-badge showcase, in a `progress` feature |
+| [0022](0022-private-workout-tracker.md) | A private workout tracker (routines, saved exercises, a calendar) in a `training` feature, opened from the profile; 4 routines free, 50 with Premium |
 
 Decisions the plan asks for later: billing integration (before Phase 8).

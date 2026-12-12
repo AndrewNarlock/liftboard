@@ -716,6 +716,7 @@ Everything stays free except one thing: adding lifts to the Verified boards. Pre
 | Gym map and viewing every board, including Verified | Yes | Yes |
 | Logging lifts (they appear on the Unverified board) | Yes | Yes |
 | Uploading a verification video, so a lift moves to the Verified board | No | Yes |
+| Workout tracker routines (section 19) | 4 | 50 |
 | Green check and Verified bests on the profile | Only for lifts verified while subscribed or as an invited tester | Yes |
 | Later extras (progress analytics, bracket comparisons, rival alerts) | Basic | Full |
 
@@ -997,3 +998,38 @@ Invited video testers in Phase 7 can earn these too. They are kept if a subscrip
 - Premium achievements cannot be earned without an approved video. A client cannot grant XP, mark an achievement, or showcase one it has not earned.
 - Privacy: a followers-only profile's showcase and achievements are hidden from non-followers and blocked users, and no response carries body weight.
 - The backfill run twice changes nothing.
+
+## 19. Workout tracker (decided 2026-12-07; built in Phase 6)
+
+The owner asked for a private workout routine tracker, with basic pages that are easy to use. Decision record: `docs/adr/0022-private-workout-tracker.md`.
+
+**19.1 Decisions (2026-12-07)**
+
+- **Where it lives:** a **Tracker** button on your own profile, right under the follow counts. It is never shown on someone else's profile. Tapping it opens the tracker, and the bottom bar shows **Routines** and **Calendar** in place of Map and Feed. Going back (the "Profile" button or the Android back button), or tapping Inbox or You, leaves the tracker and the bar shows Map and Feed again.
+- **Private:** nothing in the tracker goes to the feed, boards, notifications or XP. No XP for workouts for now, because fake workouts would be easy to farm.
+- **Limits:** 4 routines on a free account, 50 with Premium, decided on the server. Nobody has Premium until Phase 8, so the limit is 4 for everyone until then. If Premium ends, extra routines stay usable, but no new one can be made until there are fewer than 4.
+- Several workouts can be saved on one day. Weights follow the kg or lb setting.
+
+**19.2 Pages**
+
+- **Routines tab:** each routine with its exercises, "Last done" date, a Start button and an edit button; "N of 4 routines"; New routine (greyed out at the limit, with the reason).
+- **Routine editor:** a name, then exercises. Each exercise has one row per set (weight and reps) and "Add set", which copies the last row. "Add exercise" opens the exercise list: search, tap to add, or type a new name and add it, which saves it for every routine. Your own exercises can be deleted from the list unless a routine uses them. An existing routine can be deleted at the bottom; its workouts stay on the calendar.
+- **Workout:** opened from Start. The routine's exercises and sets, each set filled in with last time's numbers (from the last workout of that routine, when that set was done), otherwise the routine's numbers. The user changes what is different and taps **Finish and save**. It goes on today's date; arrows move it to an earlier day. 0 reps means the set was skipped.
+- **Calendar tab:** the current month (Sunday first) with arrows for other months. Days with a workout are filled in, today is circled, and "2×" shows days with more than one workout. Tapping a filled day opens it.
+- **Day:** every workout saved that day with each exercise and set ("60 kg × 8", "Body weight × 12", "Skipped"), and Edit (day and sets) and Delete for each.
+
+**19.3 Data and API**
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `exercises` | id, user\_id (null for the 27 built-in ones), name | Name unique per list, case ignored; 100 own exercises at most |
+| `routines`, `routine_exercises`, `routine_sets` | name; exercise per position; weight\_kg and reps per set | 20 exercises, 10 sets each, 0 to 1000 kg, 1 to 100 reps |
+| `workouts`, `workout_exercises`, `workout_sets` | routine\_id, name, performed\_on; exercise id and name; weight\_kg and reps | Names kept when a routine or exercise is deleted; 0 reps is skipped; 10 a day |
+
+Endpoints, all for the signed-in user only: `GET/POST /users/me/exercises`, `DELETE /users/me/exercises/{id}`, `GET/POST /users/me/routines`, `GET/PUT/DELETE /users/me/routines/{id}`, `GET /users/me/routines/{id}/draft`, `GET /users/me/workouts?date=`, `GET /users/me/workouts/calendar?month=`, `POST /users/me/workouts`, `GET/PUT/DELETE /users/me/workouts/{id}`.
+
+**19.4 Tests**
+
+- Rules: name length, 1 to 20 exercises and 1 to 10 sets, weight and rep ranges (0 reps only in a workout), allowed days, the routine limit, and the draft (last time's numbers, skipped sets, an exercise twice, a deleted exercise).
+- End to end: the free limit of 4, another user's routines, workouts and exercises answer 404 and cannot be used, names kept after deletes, an exercise in use cannot be deleted, 10 workouts a day, the calendar and day views, the export and account deletion.
+- App: the Tracker button only on your own profile, the bar swapping Map and Feed for Routines and Calendar, leaving with the back button, the editor (pounds to kilograms, checks before saving, new exercises), the workout (draft, moving the day, server errors), the calendar and the day view.

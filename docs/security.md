@@ -24,6 +24,7 @@ live with for now, with the reason).
 | Reports | `reports` | Who reported whom; retaliation if leaked |
 | Push tokens | `push_tokens` | Send pushes to someone's phone |
 | Notifications | `notifications` | Who interacts with whom; comment text |
+| Workout tracker | `exercises`, `routines`, `workouts` and their set tables | Private training history; never shown to anyone else |
 
 ## 2. Who might attack, and how
 
@@ -136,6 +137,7 @@ live with for now, with the reason).
 | "Appear on gym leaderboards" off removes the lifter from every board and record at once | done |
 | A logged lift may carry the phone's position; the server only computes whether it was more than 300 m from the gym and stores that flag, never the position (a test checks the table has no location column) | done |
 | Lifts are personal data: included in full in the export and deleted (with the lifter's records) when the account is deleted | done |
+| The workout tracker is private: only `/users/me/...` endpoints, every query takes the owner, another user's routine or workout answers 404; its exercises, routines and workouts are in the export and deleted with the account (ADR 0022) | done |
 | At most 20 lifts per lifter in 24 hours, counted in the database under a per-user lock | done |
 | Posts, comments, likes, follows, requests and blocks are personal data: included in the export and deleted when the account is deleted (other people's counts are recounted) | done |
 | The Nearby feed may send the phone's position with that one request, only if the app already has permission (it never asks for it there); the API never stores or logs it. Without it, the server uses the gym of the latest lift | done |
