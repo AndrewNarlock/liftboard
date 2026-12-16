@@ -1,135 +1,63 @@
 1
-00:00:00,450 --> 00:00:01,705
-This is LiftBoard,
+00:00:00,450 --> 00:00:04,600
+This is LiftBoard, where you compete on each gym's leaderboard.
 
 2
-00:00:01,705 --> 00:00:06,700
-an app where you log lifts at real gyms and compete on each gym's leaderboard.
+00:00:05,450 --> 00:00:09,600
+It opens on a map of real gyms near me.
 
 3
-00:00:07,550 --> 00:00:10,369
-The app opens on a map of real gyms near me,
+00:00:10,450 --> 00:00:14,395
+Each gym has boards for squat, bench, deadlift and total.
 
 4
-00:00:10,369 --> 00:00:12,163
-pulled from OpenStreetMap,
+00:00:14,395 --> 00:00:16,733
+I'm first on squat at 405.
 
 5
-00:00:12,163 --> 00:00:14,000
-in a dark or a light theme.
+00:00:17,583 --> 00:00:21,733
+The Beat this card shows what it takes to get first.
 
 6
-00:00:14,850 --> 00:00:19,752
-Tap a gym to see its record boards for squat, bench, deadlift and total.
+00:00:22,583 --> 00:00:26,733
+Log a lift, and the app tells you if you took the record.
 
 7
-00:00:19,752 --> 00:00:23,467
-Here I'm in first on squat at 405 lb.
+00:00:27,583 --> 00:00:30,231
+The feed shows records from people you follow,
 
 8
-00:00:24,317 --> 00:00:28,000
-The Beat this card shows exactly what lift takes first place,
+00:00:30,231 --> 00:00:33,133
+and the inbox tells you when someone passes you.
 
 9
-00:00:28,000 --> 00:00:30,400
-and each board uses its plate color.
+00:00:33,983 --> 00:00:38,133
+Profiles show your best lifts, with search and privacy settings.
 
 10
-00:00:31,250 --> 00:00:34,575
-When I log a lift, the app tells me if I took the record,
+00:00:38,983 --> 00:00:44,333
+Lifting, posting and following earn XP, levels and more than 50 badges.
 
 11
-00:00:34,575 --> 00:00:37,867
-and I can post it to everyone or just my followers.
+00:00:45,183 --> 00:00:49,333
+A private tracker saves routines and logs workouts on a calendar.
 
 12
-00:00:38,717 --> 00:00:42,015
-The feed shows records and posts from people I follow,
+00:00:50,183 --> 00:00:52,489
+Claude Design made three prototypes,
 
 13
-00:00:42,015 --> 00:00:44,467
-with likes, comments and a report button.
+00:00:52,489 --> 00:00:54,900
+I picked one, and Claude Code built it.
 
 14
-00:00:45,317 --> 00:00:48,388
-The inbox tells me when someone follows me, comments,
+00:00:55,750 --> 00:01:02,933
+It's a Spring Boot API, PostgreSQL and an Expo app, with 313 backend tests.
 
 15
-00:00:48,388 --> 00:00:50,200
-or passes me on a board.
+00:01:03,783 --> 00:01:07,540
+It runs on my phone today, and the Play Store comes next.
 
 16
-00:00:51,050 --> 00:00:54,224
-Profiles show your best lifts with progress charts.
-
-17
-00:00:54,224 --> 00:00:57,833
-You can search for lifters and control who sees your lifts.
-
-18
-00:00:58,683 --> 00:01:02,181
-Logging, posting and following earn XP toward levels,
-
-19
-00:01:02,181 --> 00:01:05,000
-and there are more than 50 badges to unlock.
-
-20
-00:01:05,850 --> 00:01:10,533
-Strength badges count the plates on each lift and get flashier at every tier.
-
-21
-00:01:11,383 --> 00:01:13,605
-There's also a private workout tracker,
-
-22
-00:01:13,605 --> 00:01:16,033
-where I build routines I can reuse.
-
-23
-00:01:16,883 --> 00:01:17,931
-I log each set,
-
-24
-00:01:17,931 --> 00:01:20,566
-and every workout lands on a month calendar.
-
-25
-00:01:21,417 --> 00:01:23,172
-The first version felt clunky,
-
-26
-00:01:23,172 --> 00:01:26,002
-so Claude Design made three prototypes.
-
-27
-00:01:26,002 --> 00:01:27,771
-I picked the map first design,
-
-28
-00:01:27,771 --> 00:01:29,500
-and Claude Code built it.
-
-29
-00:01:30,350 --> 00:01:33,365
-Claude Code built it in phases from a written plan.
-
-30
-00:01:33,365 --> 00:01:37,011
-A Spring Boot API, PostgreSQL, and an Expo app,
-
-31
-00:01:37,011 --> 00:01:40,033
-backed by 313 backend tests.
-
-32
-00:01:40,883 --> 00:01:43,222
-LiftBoard runs on my phone today.
-
-33
-00:01:43,222 --> 00:01:46,678
-The Play Store and lift video verification come next.
-
-34
-00:01:46,678 --> 00:01:48,033
+00:01:07,540 --> 00:01:08,900
 Thanks for watching.

@@ -1,6 +1,6 @@
 # Demo video
 
-`liftboard-demo.mp4` is a narrated, captioned demo of LiftBoard (about 1:48) for the TCSS 490 Artifact 5
+`liftboard-demo.mp4` is a narrated, captioned demo of LiftBoard (about 1:09) for the TCSS 490 Artifact 5
 demo video. It is made by `make_demo.py`, which Claude wrote and ran.
 
 What the script does:
@@ -16,7 +16,7 @@ What the script does:
    each subtitle while its phrase is spoken, joins the scenes and adds the narration. The
    same captions are written to `captions.srt` and added to the mp4 as a caption track
    players can turn on and off. `ffprobe` checks the length, and the script fails if the
-   video is under 60 or over 120 seconds.
+   video is under 60 or over 90 seconds (the assignment allows up to 120).
 
 ## Run it
 

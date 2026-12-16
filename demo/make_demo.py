@@ -11,7 +11,7 @@
    each scene with its subtitles burned in, each shown while its phrase is spoken, joins
    the scenes and adds the narration track. The same captions go into captions.srt and
    into the mp4 as a caption track that players can turn on and off. ffprobe then checks
-   that the video is between 60 and 120 seconds.
+   that the video is between 60 and 90 seconds.
 
 Needs Python 3.9+, ffmpeg + ffprobe on PATH (or the FFMPEG / FFPROBE environment
 variables), and:  pip install pillow numpy soundfile kokoro-onnx
@@ -41,6 +41,7 @@ MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model
 VOICE, SPEED = "am_michael", 1.1
 SAMPLE_RATE = 24000
 LEAD_IN, TAIL = 0.45, 0.7      # silence before and after a scene's narration, in seconds
+MIN_SCENE = 5.0                # no scene shorter than this, so the screens can be read
 GAP_COMMA, GAP_STOP = 0.12, 0.3  # pause after a phrase ending in a comma / a full stop
 
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
@@ -48,7 +49,7 @@ FFPROBE = os.environ.get("FFPROBE", "ffprobe")
 
 W, H, FPS = 1920, 1080, 30
 FADE = 0.4
-MIN_LEN, MAX_LEN = 60.0, 120.0
+MIN_LEN, MAX_LEN = 60.0, 90.0  # the assignment allows 60-120 s; this cut aims for 90 s or less
 CAPTION_BOTTOM = 1010  # bottom edge of the subtitle box; taller captions grow upward
 
 # Colors: the app's dark background and its competition plate colors.
@@ -67,98 +68,66 @@ GREEN = (52, 199, 120)
 # narrator should pronounce each phrase, e.g. numbers spelled out.
 SCENES = [
     {"kind": "title",
-     "lines": ["This is LiftBoard,",
-               "an app where you log lifts at real gyms and compete on each gym's leaderboard."]},
+     "lines": ["This is LiftBoard, where you compete on each gym's leaderboard."]},
     {
         "shots": ["beta-map-dark", "beta-map-light"],
         "kicker": "THE MAP",
         "title": "It opens on a map of real gyms",
-        "lines": ["The app opens on a map of real gyms near me,",
-                  "pulled from OpenStreetMap,",
-                  "in a dark or a light theme."],
+        "lines": ["It opens on a map of real gyms near me."],
         "accent": SQUAT,
     },
     {
         "shots": ["beta-board-squat"],
         "kicker": "LEADERBOARDS",
         "title": "Every gym has its own record boards",
-        "lines": ["Tap a gym to see its record boards for squat, bench, deadlift and total.",
-                  "Here I'm in first on squat at 405 lb."],
-        "say": ["Tap a gym to see its record boards for squat, bench, deadlift and total.",
-                "Here I'm in first on squat at four hundred and five pounds."],
+        "lines": ["Each gym has boards for squat, bench, deadlift and total.",
+                  "I'm first on squat at 405."],
+        "say": ["Each gym has boards for squat, bench, deadlift and total.",
+                "I'm first on squat at four oh five."],
         "accent": SQUAT,
     },
     {
         "shots": ["beta-board-light", "beta-board-deadlift", "beta-board-total"],
         "kicker": "BEAT THIS",
         "title": "Know exactly what it takes",
-        "lines": ["The Beat this card shows exactly what lift takes first place,",
-                  "and each board uses its plate color."],
+        "lines": ["The Beat this card shows what it takes to get first."],
         "accent": DEADLIFT,
     },
     {
         "shots": ["beta-lift-logged"],
         "kicker": "LOG A LIFT",
         "title": "Log a lift and watch your rank move",
-        "lines": ["When I log a lift, the app tells me if I took the record,",
-                  "and I can post it to everyone or just my followers."],
+        "lines": ["Log a lift, and the app tells you if you took the record."],
         "accent": GREEN,
     },
     {
-        "shots": ["beta-feed", "beta-post"],
-        "kicker": "FEED",
-        "title": "A feed of records and posts",
-        "lines": ["The feed shows records and posts from people I follow,",
-                  "with likes, comments and a report button."],
+        "shots": ["beta-feed", "beta-inbox"],
+        "kicker": "FEED AND INBOX",
+        "title": "Records, posts and notifications",
+        "lines": ["The feed shows records from people you follow,",
+                  "and the inbox tells you when someone passes you."],
         "accent": BENCH,
-    },
-    {
-        "shots": ["beta-inbox"],
-        "kicker": "INBOX",
-        "title": "Find out when someone passes you",
-        "lines": ["The inbox tells me when someone follows me, comments,",
-                  "or passes me on a board."],
-        "accent": DEADLIFT,
     },
     {
         "shots": ["beta-profile", "beta-find-lifters", "beta-settings"],
         "kicker": "PROFILES",
         "title": "Profiles, follows and privacy",
-        "lines": ["Profiles show your best lifts with progress charts.",
-                  "You can search for lifters and control who sees your lifts."],
+        "lines": ["Profiles show your best lifts, with search and privacy settings."],
         "accent": SQUAT,
     },
     {
-        "shots": ["final-profile-level", "final-achievements"],
-        "kicker": "LEVELS AND XP",
+        "shots": ["final-profile-level", "final-achievements", "final-strength-badges"],
+        "kicker": "LEVELS AND BADGES",
         "title": "Levels, XP and achievements",
-        "lines": ["Logging, posting and following earn XP toward levels,",
-                  "and there are more than 50 badges to unlock."],
-        "say": ["Logging, posting and following earn X P toward levels,",
-                "and there are more than fifty badges to unlock."],
+        "lines": ["Lifting, posting and following earn XP, levels and more than 50 badges."],
+        "say": ["Lifting, posting and following earn X P, levels, and more than fifty badges."],
         "accent": BENCH,
     },
     {
-        "shots": ["final-strength-badges"],
-        "kicker": "STRENGTH BADGES",
-        "title": "Badges get flashier as you get stronger",
-        "lines": ["Strength badges count the plates on each lift and get flashier at every tier."],
-        "accent": DEADLIFT,
-    },
-    {
-        "shots": ["final-routines", "final-new-routine"],
+        "shots": ["final-routines", "final-log-workout", "final-calendar"],
         "kicker": "WORKOUT TRACKER",
         "title": "A private workout tracker",
-        "lines": ["There's also a private workout tracker,",
-                  "where I build routines I can reuse."],
-        "accent": GREEN,
-    },
-    {
-        "shots": ["final-log-workout", "final-calendar"],
-        "kicker": "WORKOUT TRACKER",
-        "title": "Log it set by set",
-        "lines": ["I log each set,",
-                  "and every workout lands on a month calendar."],
+        "lines": ["A private tracker saves routines and logs workouts on a calendar."],
         "accent": GREEN,
     },
     {
@@ -166,22 +135,15 @@ SCENES = [
         "labels": ["Before (Nov 27)", "Before (Nov 27)", "After (Dec 4)"],
         "kicker": "REDESIGN",
         "title": "Before and after the redesign",
-        "lines": ["The first version felt clunky,",
-                  "so Claude Design made three prototypes.",
-                  "I picked the map first design,",
-                  "and Claude Code built it."],
+        "lines": ["Claude Design made three prototypes,",
+                  "I picked one, and Claude Code built it."],
         "accent": SQUAT,
     },
     {"kind": "built",
-     "lines": ["Claude Code built it in phases from a written plan.",
-               "A Spring Boot API, PostgreSQL, and an Expo app,",
-               "backed by 313 backend tests."],
-     "say": ["Claude Code built it in phases from a written plan.",
-             "A Spring Boot A P I, Postgres Q L, and an Expo app,",
-             "backed by three hundred and thirteen backend tests."]},
+     "lines": ["It's a Spring Boot API, PostgreSQL and an Expo app, with 313 backend tests."],
+     "say": ["It's a Spring Boot A P I, Postgres Q L, and an Expo app, with three hundred and thirteen backend tests."]},
     {"kind": "end",
-     "lines": ["LiftBoard runs on my phone today.",
-               "The Play Store and lift video verification come next.",
+     "lines": ["It runs on my phone today, and the Play Store comes next.",
                "Thanks for watching."]},
 ]
 
@@ -571,7 +533,7 @@ def main():
     print("narration")
     spans = narrate()
     # each scene lasts as long as its narration plus a pause, rounded to whole frames
-    durations = [round((LEAD_IN + s[-1][1] + TAIL) * FPS) / FPS for s in spans]
+    durations = [round(max(MIN_SCENE, LEAD_IN + s[-1][1] + TAIL) * FPS) / FPS for s in spans]
     planned = sum(durations)
     print(f"planned length {planned:.1f}s")
     if not MIN_LEN <= planned <= MAX_LEN:
@@ -614,7 +576,7 @@ def main():
          "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:v", "copy",
          "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "160k",
          "-c:s", "mov_text", "-metadata:s:s:0", "language=eng",
-         "-shortest", "-movflags", "+faststart", str(tmp)])
+         "-movflags", "+faststart", str(tmp)])
     tmp.replace(OUT)
 
     length = probe_seconds(OUT)
@@ -624,7 +586,7 @@ def main():
         raise SystemExit(f"FAIL: video is {length:.2f}s, outside {MIN_LEN}-{MAX_LEN}s")
     if size_mb >= 100:
         raise SystemExit("FAIL: video is over GitHub's 100 MB file limit")
-    print("OK: length is within 60-120 s (checked with ffprobe)")
+    print(f"OK: length is within {MIN_LEN:.0f}-{MAX_LEN:.0f} s (checked with ffprobe)")
 
 
 if __name__ == "__main__":
