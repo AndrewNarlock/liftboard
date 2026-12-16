@@ -9,6 +9,8 @@
 .gradle/
 build/
 out/
+# Compiled by the VS Code Java extension
+backend/bin/
 *.class
 *.jar
 !**/gradle/wrapper/gradle-wrapper.jar
