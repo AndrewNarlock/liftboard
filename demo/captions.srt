@@ -1,0 +1,135 @@
+1
+00:00:00,450 --> 00:00:01,705
+This is LiftBoard,
+
+2
+00:00:01,705 --> 00:00:06,700
+an app where you log lifts at real gyms and compete on each gym's leaderboard.
+
+3
+00:00:07,550 --> 00:00:10,369
+The app opens on a map of real gyms near me,
+
+4
+00:00:10,369 --> 00:00:12,163
+pulled from OpenStreetMap,
+
+5
+00:00:12,163 --> 00:00:14,000
+in a dark or a light theme.
+
+6
+00:00:14,850 --> 00:00:19,752
+Tap a gym to see its record boards for squat, bench, deadlift and total.
+
+7
+00:00:19,752 --> 00:00:23,467
+Here I'm in first on squat at 405 lb.
+
+8
+00:00:24,317 --> 00:00:28,000
+The Beat this card shows exactly what lift takes first place,
+
+9
+00:00:28,000 --> 00:00:30,400
+and each board uses its plate color.
+
+10
+00:00:31,250 --> 00:00:34,575
+When I log a lift, the app tells me if I took the record,
+
+11
+00:00:34,575 --> 00:00:37,867
+and I can post it to everyone or just my followers.
+
+12
+00:00:38,717 --> 00:00:42,015
+The feed shows records and posts from people I follow,
+
+13
+00:00:42,015 --> 00:00:44,467
+with likes, comments and a report button.
+
+14
+00:00:45,317 --> 00:00:48,388
+The inbox tells me when someone follows me, comments,
+
+15
+00:00:48,388 --> 00:00:50,200
+or passes me on a board.
+
+16
+00:00:51,050 --> 00:00:54,224
+Profiles show your best lifts with progress charts.
+
+17
+00:00:54,224 --> 00:00:57,833
+You can search for lifters and control who sees your lifts.
+
+18
+00:00:58,683 --> 00:01:02,181
+Logging, posting and following earn XP toward levels,
+
+19
+00:01:02,181 --> 00:01:05,000
+and there are more than 50 badges to unlock.
+
+20
+00:01:05,850 --> 00:01:10,533
+Strength badges count the plates on each lift and get flashier at every tier.
+
+21
+00:01:11,383 --> 00:01:13,605
+There's also a private workout tracker,
+
+22
+00:01:13,605 --> 00:01:16,033
+where I build routines I can reuse.
+
+23
+00:01:16,883 --> 00:01:17,931
+I log each set,
+
+24
+00:01:17,931 --> 00:01:20,566
+and every workout lands on a month calendar.
+
+25
+00:01:21,417 --> 00:01:23,172
+The first version felt clunky,
+
+26
+00:01:23,172 --> 00:01:26,002
+so Claude Design made three prototypes.
+
+27
+00:01:26,002 --> 00:01:27,771
+I picked the map first design,
+
+28
+00:01:27,771 --> 00:01:29,500
+and Claude Code built it.
+
+29
+00:01:30,350 --> 00:01:33,365
+Claude Code built it in phases from a written plan.
+
+30
+00:01:33,365 --> 00:01:37,011
+A Spring Boot API, PostgreSQL, and an Expo app,
+
+31
+00:01:37,011 --> 00:01:40,033
+backed by 313 backend tests.
+
+32
+00:01:40,883 --> 00:01:43,222
+LiftBoard runs on my phone today.
+
+33
+00:01:43,222 --> 00:01:46,678
+The Play Store and lift video verification come next.
+
+34
+00:01:46,678 --> 00:01:48,033
+Thanks for watching.
